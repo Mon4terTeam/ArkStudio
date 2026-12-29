@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>待确认地块外观审核</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121926;
+      --card: #151e2e;
+      --border: #25334a;
+      --border-hi: #38bdf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --sky: #0ea5e9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(17, 23, 34, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .stat-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0e1420;
+      color: var(--muted);
+    }
+    .stat-pill b { color: #f8fafc; }
+    .stat-pill.pending b { color: #fbbf24; }
+    .stat-pill.approved b { color: #34d399; }
+    .stat-pill.rejected b { color: #f87171; }
+    .nav-link {
+      color: #7dd3fc;
+      text-decoration: none;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid #263854;
+      background: #141e30;
+      font-size: 12px;
+    }
+    .nav-link:hover { background: #1d2b44; color: #fff; }
+    .controls {
+      max-width: 1680px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .tab-group {
+      display: inline-flex;
+      background: #0c111b;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--sky);
+      color: #fff;
+      font-weight: 600;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+      max-width: 420px;
+      background: #0c111b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--border-hi); }
+    .bg-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .chips-wrap {
+      max-width: 1680px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 92px;
+      overflow-y: auto;
+      padding-bottom: 2px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #141c2b;
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chip:hover { border-color: #475569; color: #fff; }
+    .chip.active {
+      background: rgba(14, 165, 233, 0.22);
+      border-color: #38bdf8;
+      color: #bae6fd;
+      font-weight: 600;
+    }
+    .chip .cnt {
+      font-size: 10px;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 0 5px;
+      border-radius: 999px;
+    }
+    main {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 16px 20px 60px;
+    }
+    .toolbar-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s;
+    }
+    .card:hover { border-color: #3b5173; }
+    .card.status-approved { border-color: rgba(16, 185, 129, 0.55); }
+    .card.status-rejected { opacity: 0.7; border-color: rgba(239, 68, 68, 0.45); }
+    .card-body {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      align-items: flex-start;
+    }
+    .thumb-box {
+      width: 118px;
+      height: 118px;
+      border-radius: 8px;
+      border: 1px solid #2b3c57;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: zoom-in;
+      position: relative;
+    }
+    .thumb-box.bg-checker {
+      background-color: #1a2232;
+      background-image:
+        linear-gradient(45deg, #243045 25%, transparent 25%),
+        linear-gradient(-45deg, #243045 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #243045 75%),
+        linear-gradient(-45deg, transparent 75%, #243045 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+    .thumb-box.bg-dark { background: #070a10; }
+    .thumb-box.bg-light { background: #cbd5e1; }
+    .thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .meta-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tk-badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .status-badge {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .status-badge.pending { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .status-badge.approved { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .status-badge.rejected { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .provenance {
+      background: #0e1522;
+      border: 1px solid #223047;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .prov-row {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+    }
+    .prov-k {
+      color: var(--dim);
+      flex-shrink: 0;
+      width: 52px;
+    }
+    .prov-v {
+      color: #f1f5f9;
+      word-break: break-word;
+    }
+    .prov-v.coords {
+      color: #fbbf24;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 600;
+    }
+    .prov-v.mono {
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+    }
+    .reason {
+      font-size: 11px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.09);
+      border-left: 2px solid #f59e0b;
+      padding: 4px 8px;
+      border-radius: 0 5px 5px 0;
+    }
+    .card-actions {
+      border-top: 1px solid #1f2b3e;
+      padding: 8px 12px;
+      background: #111826;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #192438;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { background: #22314a; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.approve {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    .btn.approve:hover { background: rgba(16, 185, 129, 0.32); color: #fff; }
+    .btn.reject {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .btn.reject:hover { background: rgba(239, 68, 68, 0.3); color: #fff; }
+    .btn.reset {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: #475569;
+      color: #cbd5e1;
+    }
+    .reclass-select {
+      margin-left: auto;
+      max-width: 135px;
+      background: #0c111b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-size: 11px;
+    }
+    .empty {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      background: #101724;
+    }
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-card {
+      background: #131b2b;
+      border: 1px solid #334869;
+      border-radius: 12px;
+      max-width: 560px;
+      width: 100%;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lightbox-img {
+      width: 280px;
+      height: 280px;
+      margin: 0 auto;
+      border-radius: 10px;
+      border: 1px solid #2e405e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lightbox-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 70;
+      background: #132033;
+      border: 1px solid #38bdf8;
+      color: #e0f2fe;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="title-group">
+        <h1>待确认地块外观清单</h1>
+        <div class="stats" id="statsBar">
+          <span class="stat-pill">加载中…</span>
+        </div>
+      </div>
+      <a class="nav-link" href="/editor/">← 返回地图编辑器</a>
+    </div>
+
+    <div class="controls">
+      <div class="tab-group" id="statusTabs">
+        <button class="tab-btn active" data-status="pending">待确认</button>
+        <button class="tab-btn" data-status="approved">已确认入库</button>
+        <button class="tab-btn" data-status="rejected">已排除</button>
+        <button class="tab-btn" data-status="all">全部</button>
+      </div>
+      <input
+        id="searchInput"
+        class="search-input"
+        type="text"
+        placeholder="搜索活动名、关卡编号/名、坐标、模型名或原因…"
+      />
+      <div class="bg-switch">
+        <span>缩略图底色：</span>
+        <div class="tab-group" id="bgTabs">
+          <button class="tab-btn active" data-bg="bg-checker">棋盘</button>
+          <button class="tab-btn" data-bg="bg-dark">深黑</button>
+          <button class="tab-btn" data-bg="bg-light">浅灰</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips-wrap" id="tileChips"></div>
+  </header>
+
+  <main>
+    <div class="toolbar-sub">
+      <span id="resultCount">正在载入候选列表…</span>
+      <span>提示：点击缩略图可放大；审核结果会实时同步到编辑器，随时可撤销</span>
+    </div>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <div id="lightbox" class="lightbox">
+    <div class="lightbox-card" id="lightboxCard"></div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      items: [],
+      tileNameMap: {},
+      tileList: [],
+      statusFilter: "pending",
+      tileKeyFilter: "",
+      query: "",
+      bgClass: "bg-checker",
+      busyId: null,
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatCells(cells) {
+      if (!Array.isArray(cells) || cells.length === 0) return "未记录";
+      return cells.map((rc) => `第 ${rc[0]} 行，第 ${rc[1]} 列`).join(" / ");
+    }
+
+    function formatStage(it) {
+      const parts = [];
+      if (it.source_activity) parts.push(it.source_activity);
+      const codeName = [it.source_stage_code, it.source_stage_name].filter(Boolean).join(" ");
+      if (codeName && codeName !== it.source_activity) parts.push(codeName);
+      else if (!parts.length && it.label) parts.push(it.label);
+      if (it.source_stage_id && !codeName) parts.push(it.source_stage_id);
+      return parts.join(" · ") || "未知关卡";
+    }
+
+    function formatSize(sz) {
+      if (!Array.isArray(sz) || sz.length < 3) return "";
+      return `${Number(sz[0]).toFixed(2)} × ${Number(sz[1]).toFixed(2)} × ${Number(sz[2]).toFixed(2)}`;
+    }
+
+    function tileLabel(tk) {
+      return state.tileNameMap[tk] || tk;
+    }
+
+    async function loadAll() {
+      const [tilesRes, ambRes] = await Promise.all([
+        fetch("/api/tiles").then((r) => r.json()),
+        fetch("/api/tile_skins/ambiguous?include_decided=1").then((r) => r.json()),
+      ]);
+      const tiles = tilesRes.tiles || [];
+      state.tileList = tiles;
+      state.tileNameMap = {};
+      for (const t of tiles) state.tileNameMap[t.tile_key] = t.name;
+      state.items = ambRes.ambiguous || [];
+      renderAll();
+    }
+
+    function getFilteredItems() {
+      const q = state.query.trim().toLowerCase();
+      return state.items.filter((it) => {
+        if (state.statusFilter !== "all" && it.review_status !== state.statusFilter) return false;
+        if (state.tileKeyFilter && it.tile_key !== state.tileKeyFilter) return false;
+        if (!q) return true;
+        const hay = [
+          it.tile_key,
+          tileLabel(it.tile_key),
+          it.source_activity,
+          it.source_stage_code,
+          it.source_stage_name,
+          it.source_stage_id,
+          it.source_go,
+          it.reason,
+          formatCells(it.verified_cells),
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderStats() {
+      let pending = 0, approved = 0, rejected = 0;
+      for (const it of state.items) {
+        if (it.review_status === "approved") approved++;
+        else if (it.review_status === "rejected") rejected++;
+        else pending++;
+      }
+      document.getElementById("statsBar").innerHTML = `
+        <span class="stat-pill">总候选 <b>${state.items.length}</b></span>
+        <span class="stat-pill pending">待确认 <b>${pending}</b></span>
+        <span class="stat-pill approved">已确认入库 <b>${approved}</b></span>
+        <span class="stat-pill rejected">已排除 <b>${rejected}</b></span>
+      `;
+    }
+
+    function renderChips() {
+      const byTk = {};
+      let baseTotal = 0;
+      for (const it of state.items) {
+        if (state.statusFilter !== "all" && it.review_status !== state.statusFilter) continue;
+        baseTotal++;
+        byTk[it.tile_key] = (byTk[it.tile_key] || 0) + 1;
+      }
+      const sorted = Object.entries(byTk).sort((a, b) => b[1] - a[1]);
+      let html = `<button class="chip ${state.tileKeyFilter === "" ? "active" : ""}" data-tk="">全部类型 <span class="cnt">${baseTotal}</span></button>`;
+      for (const [tk, cnt] of sorted) {
+        html += `<button class="chip ${state.tileKeyFilter === tk ? "active" : ""}" data-tk="${esc(tk)}">${esc(tileLabel(tk))} <span class="cnt">${cnt}</span></button>`;
+      }
+      const wrap = document.getElementById("tileChips");
+      wrap.innerHTML = html;
+      wrap.querySelectorAll(".chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.tileKeyFilter = btn.getAttribute("data-tk") || "";
+          renderAll();
+        });
+      });
+    }
+
+    function renderGrid() {
+      const list = getFilteredItems();
+      document.getElementById("resultCount").textContent = `当前显示 ${list.length} 项`;
+      const grid = document.getElementById("grid");
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="empty">当前筛选条件下没有候选条目</div>`;
+        return;
+      }
+      const tkOpts = state.tileList
+        .map((t) => `<option value="${esc(t.tile_key)}">${esc(t.name)}</option>`)
+        .join("");
+
+      grid.innerHTML = list.map((it) => {
+        const st = it.review_status || "pending";
+        const stText = st === "approved" ? "已确认入库" : st === "rejected" ? "已排除" : "待确认";
+        const sz = formatSize(it.size_xyz);
+        const kindCn = it.kind === "overlay_mesh" ? "地表贴片/叠加模型" : "立体替换模型";
+        const disabled = state.busyId === it.candidate_id ? "disabled" : "";
+        return `
+          <div class="card status-${st}" data-cid="${esc(it.candidate_id)}">
+            <div class="card-body">
+              <div class="thumb-box ${state.bgClass}" data-zoom="${esc(it.candidate_id)}">
+                <img src="${esc(it.thumb_url)}" alt="" loading="lazy" />
+              </div>
+              <div class="meta">
+                <div class="meta-head">
+                  <span class="tk-badge">${esc(tileLabel(it.tile_key))}</span>
+                  <span class="status-badge ${st}">${stText}</span>
+                </div>
+                <div class="provenance">
+                  <div class="prov-row">
+                    <span class="prov-k">出自关卡</span>
+                    <span class="prov-v">${esc(formatStage(it))}</span>
+                  </div>
+                  <div class="prov-row">
+                    <span class="prov-k">出自地块</span>
+                    <span class="prov-v coords">${esc(formatCells(it.verified_cells))}</span>
+                  </div>
+                  <div class="prov-row">
+                    <span class="prov-k">场景物件</span>
+                    <span class="prov-v mono">${esc(it.source_go || "—")}${sz ? ` · ${esc(sz)}` : ""}</span>
+                  </div>
+                  <div class="prov-row">
+                    <span class="prov-k">挂载形式</span>
+                    <span class="prov-v">${kindCn}${it.hide_base_cell ? "（替换底砖）" : "（保留底砖）"}</span>
+                  </div>
+                </div>
+                ${it.reason ? `<div class="reason">${esc(it.reason)}</div>` : ""}
+              </div>
+            </div>
+            <div class="card-actions">
+              ${st !== "approved" ? `<button class="btn approve" data-act="approve" ${disabled}>✓ 确认为此地块皮肤</button>` : ""}
+              ${st !== "rejected" ? `<button class="btn reject" data-act="reject" ${disabled}>✕ 排除</button>` : ""}
+              ${st !== "pending" ? `<button class="btn reset" data-act="reset" ${disabled}>↺ 撤销回待定</button>` : ""}
+              <select class="reclass-select" title="可改归属到其他地块类型并确认">
+                <option value="">改归类并确认…</option>
+                ${tkOpts}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".card").forEach((card) => {
+        const cid = card.getAttribute("data-cid");
+        const item = state.items.find((x) => x.candidate_id === cid);
+        if (!item) return;
+
+        card.querySelectorAll("[data-act]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const act = btn.getAttribute("data-act");
+            void submitDecision(cid, act, item.tile_key);
+          });
+        });
+
+        const sel = card.querySelector(".reclass-select");
+        if (sel) {
+          sel.addEventListener("change", () => {
+            const targetTk = sel.value;
+            if (!targetTk) return;
+            sel.value = "";
+            void submitDecision(cid, "approve", targetTk);
+          });
+        }
+
+        const zoomEl = card.querySelector("[data-zoom]");
+        if (zoomEl) {
+          zoomEl.addEventListener("click", () => openLightbox(item));
+        }
+      });
+    }
+
+    function openLightbox(it) {
+      const lb = document.getElementById("lightbox");
+      const card = document.getElementById("lightboxCard");
+      const sz = formatSize(it.size_xyz);
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="tk-badge">${esc(tileLabel(it.tile_key))}</span>
+          <button class="btn" id="lbClose">关闭 (Esc)</button>
+        </div>
+        <div class="lightbox-img ${state.bgClass}">
+          <img src="${esc(it.thumb_url)}" alt="" />
+        </div>
+        <div class="provenance">
+          <div class="prov-row"><span class="prov-k">出自关卡</span><span class="prov-v">${esc(formatStage(it))}</span></div>
+          <div class="prov-row"><span class="prov-k">出自地块</span><span class="prov-v coords">${esc(formatCells(it.verified_cells))}</span></div>
+          <div class="prov-row"><span class="prov-k">场景物件</span><span class="prov-v mono">${esc(it.source_go || "—")}${sz ? ` · ${esc(sz)}` : ""}</span></div>
+          <div class="prov-row"><span class="prov-k">候选编号</span><span class="prov-v mono">${esc(it.candidate_id)}</span></div>
+        </div>
+        ${it.reason ? `<div class="reason">${esc(it.reason)}</div>` : ""}
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn approve" id="lbApprove">✓ 确认为此地块皮肤</button>
+          <button class="btn reject" id="lbReject">✕ 排除</button>
+        </div>
+      `;
+      lb.classList.add("open");
+      document.getElementById("lbClose").onclick = () => lb.classList.remove("open");
+      document.getElementById("lbApprove").onclick = () => { lb.classList.remove("open"); void submitDecision(it.candidate_id, "approve", it.tile_key); };
+      document.getElementById("lbReject").onclick = () => { lb.classList.remove("open"); void submitDecision(it.candidate_id, "reject", it.tile_key); };
+    }
+
+    async function submitDecision(cid, action, tileKey) {
+      state.busyId = cid;
+      renderGrid();
+      try {
+        const res = await fetch("/api/tile_skins/review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ candidate_id: cid, action, tile_key: tileKey }),
+        });
+        if (!res.ok) throw new Error(`请求失败 (${res.status})`);
+        const item = state.items.find((x) => x.candidate_id === cid);
+        if (item) {
+          if (action === "approve") {
+            item.review_status = "approved";
+            if (tileKey) item.tile_key = tileKey;
+          } else if (action === "reject") {
+            item.review_status = "rejected";
+          } else {
+            item.review_status = "pending";
+            if (item.original_tile_key) item.tile_key = item.original_tile_key;
+          }
+        }
+        showToast(
+          action === "approve"
+            ? `已确认为「${tileLabel(tileKey)}」皮肤并加入编辑器库`
+            : action === "reject"
+            ? "已排除该候选"
+            : "已撤销，恢复为待确认"
+        );
+      } catch (err) {
+        showToast("操作失败：" + err.message);
+      } finally {
+        state.busyId = null;
+        renderAll();
+      }
+    }
+
+    function renderAll() {
+      renderStats();
+      renderChips();
+      renderGrid();
+    }
+
+    document.getElementById("statusTabs").querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("statusTabs").querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.statusFilter = btn.getAttribute("data-status") || "pending";
+        renderAll();
+      });
+    });
+
+    document.getElementById("bgTabs").querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("bgTabs").querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.bgClass = btn.getAttribute("data-bg") || "bg-checker";
+        renderGrid();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.query = e.target.value || "";
+      renderGrid();
+    });
+
+    document.getElementById("lightbox").addEventListener("click", (e) => {
+      if (e.target.id === "lightbox") e.target.classList.remove("open");
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") document.getElementById("lightbox").classList.remove("open");
+    });
+
+    void loadAll();
+  </script>
+</body>
+</html>

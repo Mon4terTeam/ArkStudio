@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="520" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">Unit 单位状态机流转总览（Character / Enemy 核心状态与抢占）</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">常规出生与常态（BORN / IDLE / MOVE）</text><line x1="288" y1="52" x2="306" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="312" y="56" font-size="12" fill="#6b7280">交战与技能态（ATTACK / COMBAT / SKILL）</text><line x1="576" y1="52" x2="594" y2="52" stroke="#f97316" stroke-width="2.2" stroke-dasharray="4 3"/><text x="600" y="56" font-size="12" fill="#6b7280">控制、失衡与落穴抢占</text><line x1="734" y1="52" x2="752" y2="52" stroke="#ec4899" stroke-width="2.2" stroke-dasharray="4 3"/><text x="758" y="56" font-size="12" fill="#6b7280">假死重生（REBORN）与死亡/撤退</text>
+  <rect x="20" y="74" width="920" height="114" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">出生初始化与常态待机 / 行进</text><rect x="20" y="210" width="920" height="128" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="236.5" font-size="13.5" font-weight="700" fill="#111827">战斗交互态：普攻、阻挡交战与主动技能</text><rect x="20" y="360" width="920" height="140" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="386.5" font-size="13.5" font-weight="700" fill="#111827">异常控制抢占、落穴、假死重生与终结态</text>
+  <g>
+  <defs><clipPath id="clip_36_114_0"><rect x="36" y="114" width="210" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="114" width="210" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="114" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_36_114_0)"/>
+  <text x="49" y="135" font-size="12.5" font-weight="700" fill="#111827">BORN（出生 / 落地）</text>
+  <text x="49" y="151.0" font-size="11.2" fill="#4b5563">Character(7) / Enemy(6)</text>
+  <text x="49" y="166.5" font-size="11.2" fill="#4b5563">播放入场动画与初始化</text>
+</g><g>
+  <defs><clipPath id="clip_294_114_1"><rect x="294" y="114" width="274" height="58" rx="8"/></clipPath></defs>
+  <rect x="294" y="114" width="274" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="294" y="114" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_294_114_1)"/>
+  <text x="307" y="135" font-size="12.5" font-weight="700" fill="#111827">IDLE（干员待机）</text>
+  <text x="307" y="151.0" font-size="11.2" fill="#4b5563">Character 落地部署完成</text>
+  <text x="307" y="166.5" font-size="11.2" fill="#4b5563">等待索敌、阻挡或开启技能</text>
+</g><g>
+  <defs><clipPath id="clip_616_114_2"><rect x="616" y="114" width="308" height="58" rx="8"/></clipPath></defs>
+  <rect x="616" y="114" width="308" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="616" y="114" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_616_114_2)"/>
+  <text x="629" y="135" font-size="12.5" font-weight="700" fill="#111827">MOVE（敌人行进）</text>
+  <text x="629" y="151.0" font-size="11.2" fill="#4b5563">Enemy 沿 SPFA 路径移动</text>
+  <text x="629" y="166.5" font-size="11.2" fill="#4b5563">抵达蓝门转 REACH_EXIT</text>
+</g><g>
+  <defs><clipPath id="clip_36_250_3"><rect x="36" y="250" width="276" height="72" rx="8"/></clipPath></defs>
+  <rect x="36" y="250" width="276" height="72" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="36" y="250" width="4.5" height="72" fill="#22c55e" clip-path="url(#clip_36_250_3)"/>
+  <text x="49" y="271" font-size="12.5" font-weight="700" fill="#111827">ATTACK（远程 / 索敌攻击）</text>
+  <text x="49" y="289.0" font-size="11.2" fill="#4b5563">_SearchAttackTarget 命中触发</text>
+  <text x="49" y="306.0" font-size="11.2" fill="#4b5563">Enemy 可同步触发 EnemySkill</text>
+</g><g>
+  <defs><clipPath id="clip_342_250_4"><rect x="342" y="250" width="276" height="72" rx="8"/></clipPath></defs>
+  <rect x="342" y="250" width="276" height="72" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="342" y="250" width="4.5" height="72" fill="#22c55e" clip-path="url(#clip_342_250_4)"/>
+  <text x="355" y="271" font-size="12.5" font-weight="700" fill="#111827">COMBAT（阻挡近战交战）</text>
+  <text x="355" y="289.0" font-size="11.2" fill="#4b5563">干员 m_blockedEnemies 非空</text>
+  <text x="355" y="306.0" font-size="11.2" fill="#4b5563">敌人被阻挡进入近战交战</text>
+</g><g>
+  <defs><clipPath id="clip_648_250_5"><rect x="648" y="250" width="276" height="72" rx="8"/></clipPath></defs>
+  <rect x="648" y="250" width="276" height="72" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="648" y="250" width="4.5" height="72" fill="#22c55e" clip-path="url(#clip_648_250_5)"/>
+  <text x="661" y="271" font-size="12.5" font-weight="700" fill="#111827">SKILL（干员主动技能）</text>
+  <text x="661" y="289.0" font-size="11.2" fill="#4b5563">手动 / 自动触发 BasicSkill</text>
+  <text x="661" y="306.0" font-size="11.2" fill="#4b5563">可从 IDLE / ATTACK / COMBAT 切入</text>
+</g><g>
+  <defs><clipPath id="clip_36_400_6"><rect x="36" y="400" width="274" height="84" rx="8"/></clipPath></defs>
+  <rect x="36" y="400" width="274" height="84" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="400" width="4.5" height="84" fill="#f97316" clip-path="url(#clip_36_400_6)"/>
+  <text x="49" y="421" font-size="12.5" font-weight="700" fill="#111827">异常控制 / 失衡态</text>
+  <text x="49" y="437.0" font-size="11.2" fill="#4b5563">干员：DOZE &gt; STUN &gt; FROZEN</text>
+  <text x="49" y="452.5" font-size="11.2" fill="#4b5563">敌人：STUN / FROZEN / LEVITATE</text>
+  <text x="49" y="468.0" font-size="11.2" fill="#4b5563">UNBALANCE（位移失衡）/ PALSY</text>
+</g><g>
+  <defs><clipPath id="clip_336_400_7"><rect x="336" y="400" width="174" height="84" rx="8"/></clipPath></defs>
+  <rect x="336" y="400" width="174" height="84" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="336" y="400" width="4.5" height="84" fill="#f97316" clip-path="url(#clip_336_400_7)"/>
+  <text x="349" y="421" font-size="12.5" font-weight="700" fill="#111827">FALLDOWN（落穴）</text>
+  <text x="349" y="437.0" font-size="11.2" fill="#4b5563">Enemy 失衡踩中</text>
+  <text x="349" y="452.5" font-size="11.2" fill="#4b5563">isHoleLike 地块</text>
+  <text x="349" y="468.0" font-size="11.2" fill="#4b5563">坠坑直接死亡结算</text>
+</g><g>
+  <defs><clipPath id="clip_536_400_8"><rect x="536" y="400" width="186" height="84" rx="8"/></clipPath></defs>
+  <rect x="536" y="400" width="186" height="84" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="536" y="400" width="4.5" height="84" fill="#a855f7" clip-path="url(#clip_536_400_8)"/>
+  <text x="549" y="421" font-size="12.5" font-weight="700" fill="#111827">REBORN（假死重生）</text>
+  <text x="549" y="437.0" font-size="11.2" fill="#4b5563">OnHpZero 且</text>
+  <text x="549" y="452.5" font-size="11.2" fill="#4b5563">CheckReborn == true</text>
+  <text x="549" y="468.0" font-size="11.2" fill="#4b5563">完成后回 IDLE / MOVE</text>
+</g><g>
+  <defs><clipPath id="clip_748_400_9"><rect x="748" y="400" width="176" height="84" rx="8"/></clipPath></defs>
+  <rect x="748" y="400" width="176" height="84" rx="8" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.2"/>
+  <rect x="748" y="400" width="4.5" height="84" fill="#ec4899" clip-path="url(#clip_748_400_9)"/>
+  <text x="761" y="421" font-size="12.5" font-weight="700" fill="#111827">DYING / DEAD</text>
+  <text x="761" y="437.0" font-size="11.2" fill="#4b5563">CheckReborn == false</text>
+  <text x="761" y="452.5" font-size="11.2" fill="#4b5563">或干员主动撤退</text>
+  <text x="761" y="468.0" font-size="11.2" fill="#4b5563">进入回收与退场</text>
+</g>
+  <polyline points="246,143 294,143" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="141,172 141,196 770,196 770,172" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="380,172 380,224 174,224 174,250" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="431,172 431,250" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="720,172 720,224 520,224 520,250" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="770,172 770,232 240,232 240,250" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-green)"/><polyline points="312,286 342,286" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-start="url(#arr-start-green)" marker-end="url(#arr-green)"/><polyline points="618,286 648,286" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="520,172 520,206 786,206 786,250" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-green)"/><polyline points="174,322 174,400" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-orange)"/><polyline points="310,442 336,442" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-orange)"/><polyline points="629,400 629,348 480,348 480,172" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-purple)"/><polyline points="786,322 786,376 836,376 836,400" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-pink)"/>
+  <g><rect x="248.0" y="117.0" width="44" height="20" rx="4" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/><text x="270.0" y="131.0" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">干员</text></g><g><rect x="433.0" y="186.0" width="44" height="20" rx="4" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/><text x="455.0" y="200.0" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">敌人</text></g><g><rect x="94.0" y="346.0" width="60" height="20" rx="4" fill="#ffffff" stroke="#fdba74" stroke-width="1"/><text x="124.0" y="360.0" text-anchor="middle" font-size="11" font-weight="600" fill="#ea580c">控制抢占</text></g><g><rect x="517.5" y="338.0" width="95" height="20" rx="4" fill="#ffffff" stroke="#d8b4fe" stroke-width="1"/><text x="565.0" y="352.0" text-anchor="middle" font-size="11" font-weight="600" fill="#7e22ce">DoReborn 复位</text></g><g><rect x="795.5" y="346.0" width="105" height="20" rx="4" fill="#ffffff" stroke="#f9a8d4" stroke-width="1"/><text x="848.0" y="360.0" text-anchor="middle" font-size="11" font-weight="600" fill="#db2777">OnHpZero / 撤退</text></g>
+</svg>

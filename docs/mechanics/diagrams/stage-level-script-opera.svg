@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 444" width="100%" style="max-width:920px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="444" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">关卡脚本（LevelScript）、战中演出（Opera）与剧情控制概览</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">关卡节点图脚本（LevelScript）</text><line x1="243" y1="52" x2="261" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="267" y="56" font-size="12" fill="#6b7280">战中演出控制（Opera）</text><line x1="412" y1="52" x2="430" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="436" y="56" font-size="12" fill="#6b7280">对话、时间轴与全局总线</text>
+  <rect x="20" y="72" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="98.5" font-size="13.5" font-weight="700" fill="#111827">关卡节点图脚本（阶段 3 推进）</text><rect x="20" y="196" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="222.5" font-size="13.5" font-weight="700" fill="#111827">战中演出与强介入指令（PLAY_OPERA）</text><rect x="20" y="320" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="346.5" font-size="13.5" font-weight="700" fill="#111827">战中对话、Timeline 过场与全局总线</text>
+  <g>
+  <defs><clipPath id="clip_36_108_0"><rect x="36" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="108" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="108" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_36_108_0)"/>
+  <text x="49" y="129" font-size="12.5" font-weight="700" fill="#111827">五路加载与事件注册</text>
+  <text x="49" y="145.0" font-size="11.2" fill="#4b5563">干员/敌人/关卡/模式/符文</text>
+  <text x="49" y="160.5" font-size="11.2" fill="#4b5563">解析 JSON 节点图后卸资源</text>
+</g><g>
+  <defs><clipPath id="clip_330_108_1"><rect x="330" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="108" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="330" y="108" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_330_108_1)"/>
+  <text x="343" y="129" font-size="12.5" font-weight="700" fill="#111827">同步首帧与挂起队列</text>
+  <text x="343" y="145.0" font-size="11.2" fill="#4b5563">事件触发即同步跑首帧</text>
+  <text x="343" y="160.5" font-size="11.2" fill="#4b5563">遇延时挂起转入帧循环</text>
+</g><g>
+  <defs><clipPath id="clip_624_108_2"><rect x="624" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="108" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="624" y="108" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_624_108_2)"/>
+  <text x="637" y="129" font-size="12.5" font-weight="700" fill="#111827">图执行与参数绑定</text>
+  <text x="637" y="145.0" font-size="11.2" fill="#4b5563">单帧上限 1024 步防死循环</text>
+  <text x="637" y="160.5" font-size="11.2" fill="#4b5563">支持常量、Getter 与黑板</text>
+</g><g>
+  <defs><clipPath id="clip_36_232_3"><rect x="36" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="232" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="232" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_36_232_3)"/>
+  <text x="49" y="253" font-size="12.5" font-weight="700" fill="#111827">非阻塞触发与互斥锁</text>
+  <text x="49" y="269.0" font-size="11.2" fill="#4b5563">波次仅让 1 帧不等时长</text>
+  <text x="49" y="284.5" font-size="11.2" fill="#4b5563">锁定期间新调用直接忽略</text>
+</g><g>
+  <defs><clipPath id="clip_330_232_4"><rect x="330" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="232" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="330" y="232" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_330_232_4)"/>
+  <text x="343" y="253" font-size="12.5" font-weight="700" fill="#111827">清场与静默撤退</text>
+  <text x="343" y="269.0" font-size="11.2" fill="#4b5563">清敌跳过重生并可筛 Boss</text>
+  <text x="343" y="284.5" font-size="11.2" fill="#4b5563">清我方静默撤退仍返半费</text>
+</g><g>
+  <defs><clipPath id="clip_624_232_5"><rect x="624" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="232" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="624" y="232" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_624_232_5)"/>
+  <text x="637" y="253" font-size="12.5" font-weight="700" fill="#111827">区域改图与镜头演出</text>
+  <text x="637" y="269.0" font-size="11.2" fill="#4b5563">改图跳过连通校验不驱逐</text>
+  <text x="637" y="284.5" font-size="11.2" fill="#4b5563">支持运镜、暂停与区域 Buff</text>
+</g><g>
+  <defs><clipPath id="clip_36_356_6"><rect x="36" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="356" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="356" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_36_356_6)"/>
+  <text x="49" y="377" font-size="12.5" font-weight="700" fill="#111827">对话阻塞与代理跳过</text>
+  <text x="49" y="393.0" font-size="11.2" fill="#4b5563">代理回放自动跳过战前对话</text>
+  <text x="49" y="408.5" font-size="11.2" fill="#4b5563">进对话无条件锁费，按需暂停</text>
+</g><g>
+  <defs><clipPath id="clip_330_356_7"><rect x="330" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="356" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="330" y="356" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_330_356_7)"/>
+  <text x="343" y="377" font-size="12.5" font-weight="700" fill="#111827">Timeline 与单位隐显</text>
+  <text x="343" y="393.0" font-size="11.2" fill="#4b5563">过场前快照并隐藏全单位</text>
+  <text x="343" y="408.5" font-size="11.2" fill="#4b5563">结束幂等恢复渲染与指示器</text>
+</g><g>
+  <defs><clipPath id="clip_624_356_8"><rect x="624" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="356" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="624" y="356" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_624_356_8)"/>
+  <text x="637" y="377" font-size="12.5" font-weight="700" fill="#111827">事件总线与全局黑板</text>
+  <text x="637" y="393.0" font-size="11.2" fill="#4b5563">65 项 BattleEvent + 插件偏移</text>
+  <text x="637" y="408.5" font-size="11.2" fill="#4b5563">7 频道懒初始化全局黑板</text>
+</g>
+  <polyline points="296,137 330,137" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="590,137 624,137" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="296,261 330,261" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="590,261 624,261" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="296,385 330,385" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="590,385 624,385" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-blue)"/><polyline points="754,356 754,310 460,310 460,290" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-blue)"/>
+  
+</svg>

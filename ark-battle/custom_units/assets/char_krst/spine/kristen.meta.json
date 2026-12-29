@@ -1,0 +1,134 @@
+{
+  "source_unit_id": "enemy_1543_cstlrs",
+  "source_bundle": "enm_art_17.31a629.ab",
+  "exported_files": [
+    "kristen.skel",
+    "kristen.json",
+    "kristen.atlas.txt",
+    "kristen.png"
+  ],
+  "external_spine": {
+    "skeleton_file": "assets/char_custom_astral_architect/spine/kristen.skel",
+    "atlas_file": "assets/char_custom_astral_architect/spine/kristen.atlas.txt",
+    "textures": [
+      "assets/char_custom_astral_architect/spine/kristen.png"
+    ],
+    "scale": 0.01,
+    "graphic_scale": 0.27,
+    "graphic_offset": [
+      0.0,
+      -0.2,
+      -0.06
+    ],
+    "default_face": "LEFT",
+    "muzzle_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hit_pos": [
+      0.0,
+      1.8,
+      0.0
+    ],
+    "head_pos": [
+      0.0,
+      4.0,
+      0.0
+    ],
+    "straight_alpha": false,
+    "animations": [
+      {
+        "anim_key": "Die",
+        "anim_name": "Die",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Attack_A",
+        "anim_name": "Attack_A",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Attack_B",
+        "anim_name": "Attack_B",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Default",
+        "anim_name": "Default_A",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Default_B",
+        "anim_name": "Default_B",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Idle",
+        "anim_name": "Idle_A",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Idle_B",
+        "anim_name": "Idle_B",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Move",
+        "anim_name": "Move_A",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Move_B",
+        "anim_name": "Move_B",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Revive_Start",
+        "anim_name": "Revive_1",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Revive_Loop",
+        "anim_name": "Revive_2",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Revive_End",
+        "anim_name": "Revive_3",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_A",
+        "anim_name": "Skill_A",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      }
+    ]
+  }
+}

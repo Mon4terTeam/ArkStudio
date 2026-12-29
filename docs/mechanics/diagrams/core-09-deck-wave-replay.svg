@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="520" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">待部署区、费用回复、波次调度与代理重放管线</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">开局确定性初始化</text><line x1="157" y1="52" x2="175" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="181" y="56" font-size="12" fill="#6b7280">30 Hz 逻辑帧费用、手牌与波次推进</text><line x1="389" y1="52" x2="407" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="413" y="56" font-size="12" fill="#6b7280">手操录制 vs 代理回放分流</text><line x1="570" y1="52" x2="588" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="594" y="56" font-size="12" fill="#6b7280">目标生命、终局判定与日志上传</text>
+  <rect x="20" y="74" width="920" height="110" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">开局初始化（LoadGame / LoadAutoReplayGame）</text><rect x="20" y="206" width="920" height="174" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="232.5" font-size="13.5" font-weight="700" fill="#111827">BattleController.OnTick 单帧推进（30 Hz）</text><rect x="20" y="402" width="920" height="102" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="428.5" font-size="13.5" font-weight="700" fill="#111827">目标生命扣减、终局判定与战斗日志输出</text>
+  <g>
+  <defs><clipPath id="clip_36_114_0"><rect x="36" y="114" width="206" height="54" rx="8"/></clipPath></defs>
+  <rect x="36" y="114" width="206" height="54" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="114" width="4.5" height="54" fill="#a855f7" clip-path="url(#clip_36_114_0)"/>
+  <text x="49" y="135" font-size="12.5" font-weight="700" fill="#111827">确定性随机种子</text>
+  <text x="49" y="153.0" font-size="11.2" fill="#4b5563">m_randomSeed → s_randomImp</text>
+</g><g>
+  <defs><clipPath id="clip_262_114_1"><rect x="262" y="114" width="214" height="54" rx="8"/></clipPath></defs>
+  <rect x="262" y="114" width="214" height="54" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="262" y="114" width="4.5" height="54" fill="#a855f7" clip-path="url(#clip_262_114_1)"/>
+  <text x="275" y="135" font-size="12.5" font-weight="700" fill="#111827">关卡全局参数</text>
+  <text x="275" y="153.0" font-size="11.2" fill="#4b5563">LevelData.Options → Cost/Life</text>
+</g><g>
+  <defs><clipPath id="clip_496_114_2"><rect x="496" y="114" width="208" height="54" rx="8"/></clipPath></defs>
+  <rect x="496" y="114" width="208" height="54" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="496" y="114" width="4.5" height="54" fill="#a855f7" clip-path="url(#clip_496_114_2)"/>
+  <text x="509" y="135" font-size="12.5" font-weight="700" fill="#111827">待部署区初始化</text>
+  <text x="509" y="153.0" font-size="11.2" fill="#4b5563">Deck.PreprocessDeck &amp; 排序</text>
+</g><g>
+  <defs><clipPath id="clip_724_114_3"><rect x="724" y="114" width="200" height="54" rx="8"/></clipPath></defs>
+  <rect x="724" y="114" width="200" height="54" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="724" y="114" width="4.5" height="54" fill="#a855f7" clip-path="url(#clip_724_114_3)"/>
+  <text x="737" y="135" font-size="12.5" font-weight="700" fill="#111827">波次调度表构建</text>
+  <text x="737" y="153.0" font-size="11.2" fill="#4b5563">Scheduler.CalculateStates</text>
+</g><g>
+  <defs><clipPath id="clip_36_246_4"><rect x="36" y="246" width="206" height="54" rx="8"/></clipPath></defs>
+  <rect x="36" y="246" width="206" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="246" width="4.5" height="54" fill="#3b82f6" clip-path="url(#clip_36_246_4)"/>
+  <text x="49" y="267" font-size="12.5" font-weight="700" fill="#111827">自然回费</text>
+  <text x="49" y="285.0" font-size="11.0" fill="#4b5563">BattleCostManager.UpdateCost</text>
+</g><g>
+  <defs><clipPath id="clip_262_246_5"><rect x="262" y="246" width="214" height="54" rx="8"/></clipPath></defs>
+  <rect x="262" y="246" width="214" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="262" y="246" width="4.5" height="54" fill="#3b82f6" clip-path="url(#clip_262_246_5)"/>
+  <text x="275" y="267" font-size="12.5" font-weight="700" fill="#111827">手牌与再部署冷却</text>
+  <text x="275" y="285.0" font-size="11.2" fill="#4b5563">Deck.OnFixedUpdate → Card</text>
+</g><g>
+  <defs><clipPath id="clip_496_246_6"><rect x="496" y="246" width="208" height="54" rx="8"/></clipPath></defs>
+  <rect x="496" y="246" width="208" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="496" y="246" width="4.5" height="54" fill="#3b82f6" clip-path="url(#clip_496_246_6)"/>
+  <text x="509" y="267" font-size="12.5" font-weight="700" fill="#111827">在场对象帧更新</text>
+  <text x="509" y="285.0" font-size="11.2" fill="#4b5563">ObjectManager.OnFixedUpdate</text>
+</g><g>
+  <defs><clipPath id="clip_724_246_7"><rect x="724" y="246" width="200" height="54" rx="8"/></clipPath></defs>
+  <rect x="724" y="246" width="200" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="724" y="246" width="4.5" height="54" fill="#3b82f6" clip-path="url(#clip_724_246_7)"/>
+  <text x="737" y="267" font-size="12.5" font-weight="700" fill="#111827">波次协程调度</text>
+  <text x="737" y="285.0" font-size="10.9" fill="#4b5563">Scheduler / Wave / ActionData</text>
+</g><g>
+  <defs><clipPath id="clip_36_316_8"><rect x="36" y="316" width="428" height="50" rx="8"/></clipPath></defs>
+  <rect x="36" y="316" width="428" height="50" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="36" y="316" width="4.5" height="50" fill="#22c55e" clip-path="url(#clip_36_316_8)"/>
+  <text x="49" y="337" font-size="12.5" font-weight="700" fill="#111827">手操路径：PlayerOperationQueue.Drain</text>
+  <text x="49" y="353.0" font-size="11.2" fill="#4b5563">执行 Spawn / Withdraw / Skill，并由 BattleLogger 实时录制操作</text>
+</g><g>
+  <defs><clipPath id="clip_496_316_9"><rect x="496" y="316" width="428" height="50" rx="8"/></clipPath></defs>
+  <rect x="496" y="316" width="428" height="50" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="496" y="316" width="4.5" height="50" fill="#22c55e" clip-path="url(#clip_496_316_9)"/>
+  <text x="509" y="337" font-size="12.5" font-weight="700" fill="#111827">代理路径：ReplayController.Tick(fixedPlayTime)</text>
+  <text x="509" y="353.0" font-size="11.2" fill="#4b5563">按时间戳将历史操作入队 m_readyLogs，并执行失步检测与自愈</text>
+</g><g>
+  <defs><clipPath id="clip_36_440_10"><rect x="36" y="440" width="276" height="50" rx="8"/></clipPath></defs>
+  <rect x="36" y="440" width="276" height="50" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="440" width="4.5" height="50" fill="#f97316" clip-path="url(#clip_36_440_10)"/>
+  <text x="49" y="461" font-size="12.5" font-weight="700" fill="#111827">目标生命与蓝门结算</text>
+  <text x="49" y="477.0" font-size="11.2" fill="#4b5563">OnEnemyReachedExit / ModifyLifePoint</text>
+</g><g>
+  <defs><clipPath id="clip_342_440_11"><rect x="342" y="440" width="306" height="50" rx="8"/></clipPath></defs>
+  <rect x="342" y="440" width="306" height="50" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="342" y="440" width="4.5" height="50" fill="#f97316" clip-path="url(#clip_342_440_11)"/>
+  <text x="355" y="461" font-size="12.5" font-weight="700" fill="#111827">胜负终局判定 → _DoFinishGame</text>
+  <text x="355" y="477.0" font-size="9.9" fill="#4b5563">LifePoint&lt;=0 (LOSE) 或 Scheduler._IsAllFinished (WIN)</text>
+</g><g>
+  <defs><clipPath id="clip_678_440_12"><rect x="678" y="440" width="246" height="50" rx="8"/></clipPath></defs>
+  <rect x="678" y="440" width="246" height="50" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="678" y="440" width="4.5" height="50" fill="#64748b" clip-path="url(#clip_678_440_12)"/>
+  <text x="691" y="461" font-size="12.5" font-weight="700" fill="#111827">战斗日志压缩上传</text>
+  <text x="691" y="477.0" font-size="10.0" fill="#4b5563">BattleLogger.AchieveJournal → BattleLog</text>
+</g>
+  <polyline points="480,184 480,200 139,200 139,246" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="242,273 262,273" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="476,273 496,273" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="704,273 724,273" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="824,300 824,308 250,308 250,316" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="824,308 710,308 710,316" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="250,366 250,390 174,390 174,440" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="710,366 710,390 195,390 195,440" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-orange)"/><polyline points="312,465 342,465" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="648,465 678,465" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-slate)"/>
+  
+</svg>

@@ -1,0 +1,40 @@
+aegis.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+ring_outer
+  rotate: false
+  xy: 8, 8
+  size: 240, 240
+  orig: 240, 240
+  offset: 0, 0
+  index: -1
+ring_inner
+  rotate: false
+  xy: 260, 8
+  size: 200, 200
+  orig: 200, 200
+  offset: 0, 0
+  index: -1
+shield_back_rim
+  rotate: false
+  xy: 8, 260
+  size: 240, 160
+  orig: 240, 160
+  offset: 0, 0
+  index: -1
+shield_front_lip
+  rotate: false
+  xy: 260, 260
+  size: 240, 110
+  orig: 240, 110
+  offset: 0, 0
+  index: -1
+orb_node
+  rotate: false
+  xy: 260, 384
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 444" width="100%" style="max-width:920px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="444" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">天赋体系与模组装配概念概览</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">模组融合与白值</text><line x1="145" y1="52" x2="163" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="169" y="56" font-size="12" fill="#6b7280">角色初始化装配</text><line x1="266" y1="52" x2="284" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="290" y="56" font-size="12" fill="#6b7280">典型天赋机制</text><line x1="375" y1="52" x2="393" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="399" y="56" font-size="12" fill="#6b7280">手牌与特殊边界</text>
+  <rect x="20" y="72" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="98.5" font-size="13.5" font-weight="700" fill="#111827">战前模组（UniEquip）装配</text><rect x="20" y="196" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="222.5" font-size="13.5" font-weight="700" fill="#111827">干员实例化与挂载</text><rect x="20" y="320" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="346.5" font-size="13.5" font-weight="700" fill="#111827">核心天赋子类（54 类）</text>
+  <g>
+  <defs><clipPath id="clip_36_108_0"><rect x="36" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="108" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="108" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_36_108_0)"/>
+  <text x="49" y="129" font-size="12.5" font-weight="700" fill="#111827">模组数据融合</text>
+  <text x="49" y="145.0" font-size="11.2" fill="#4b5563">替换或追加天赋数据</text>
+  <text x="49" y="160.5" font-size="11.2" fill="#4b5563">同键名走 _override 覆盖</text>
+</g><g>
+  <defs><clipPath id="clip_330_108_1"><rect x="330" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="108" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="330" y="108" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_330_108_1)"/>
+  <text x="343" y="129" font-size="12.5" font-weight="700" fill="#111827">预制体动态注入</text>
+  <text x="343" y="145.0" font-size="11.2" fill="#4b5563">特性最多挂 1 个预制体</text>
+  <text x="343" y="160.5" font-size="11.2" fill="#4b5563">天赋按名称替换或追加</text>
+</g><g>
+  <defs><clipPath id="clip_624_108_2"><rect x="624" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="108" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="624" y="108" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_624_108_2)"/>
+  <text x="637" y="129" font-size="12.5" font-weight="700" fill="#111827">模组白值加法层</text>
+  <text x="637" y="145.0" font-size="11.2" fill="#4b5563">独立于局外百分比乘区</text>
+  <text x="637" y="160.5" font-size="11.2" fill="#4b5563">最终相加后再钳制</text>
+</g><g>
+  <defs><clipPath id="clip_36_232_3"><rect x="36" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="232" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="232" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_36_232_3)"/>
+  <text x="49" y="253" font-size="12.5" font-weight="700" fill="#111827">预处理与数据流</text>
+  <text x="49" y="269.0" font-size="11.2" fill="#4b5563">先模组特性，后天赋技能</text>
+  <text x="49" y="284.5" font-size="11.2" fill="#4b5563">DataFlow 覆写黑板与范围</text>
+</g><g>
+  <defs><clipPath id="clip_330_232_4"><rect x="330" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="232" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="330" y="232" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_330_232_4)"/>
+  <text x="343" y="253" font-size="12.5" font-weight="700" fill="#111827">技能绑定与赋值</text>
+  <text x="343" y="269.0" font-size="11.2" fill="#4b5563">按主技能索引筛有效天赋</text>
+  <text x="343" y="284.5" font-size="11.2" fill="#4b5563">生成缩放黑板注入能力</text>
+</g><g>
+  <defs><clipPath id="clip_624_232_5"><rect x="624" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="232" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="624" y="232" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_624_232_5)"/>
+  <text x="637" y="253" font-size="12.5" font-weight="700" fill="#111827">形态门控挂载</text>
+  <text x="637" y="269.0" font-size="11.2" fill="#4b5563">常驻 Root + 形态 Mode</text>
+  <text x="637" y="284.5" font-size="11.2" fill="#4b5563">切形态动态卸旧挂新</text>
+</g><g>
+  <defs><clipPath id="clip_36_356_6"><rect x="36" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="356" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="356" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_36_356_6)"/>
+  <text x="49" y="377" font-size="12.5" font-weight="700" fill="#111827">假死重生天赋</text>
+  <text x="49" y="393.0" font-size="11.2" fill="#4b5563">致死进 RebornState</text>
+  <text x="49" y="408.5" font-size="11.2" fill="#4b5563">免阻 + 无敌，到期复活</text>
+</g><g>
+  <defs><clipPath id="clip_330_356_7"><rect x="330" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="356" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="330" y="356" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_330_356_7)"/>
+  <text x="343" y="377" font-size="12.5" font-weight="700" fill="#111827">沉默与概率触发</text>
+  <text x="343" y="393.0" font-size="11.2" fill="#4b5563">天赋沉默控制能力装卸</text>
+  <text x="343" y="408.5" font-size="11.2" fill="#4b5563">概率替换用纯随机非 PRD</text>
+</g><g>
+  <defs><clipPath id="clip_624_356_8"><rect x="624" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="356" width="260" height="58" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="624" y="356" width="4.5" height="58" fill="#22c55e" clip-path="url(#clip_624_356_8)"/>
+  <text x="637" y="377" font-size="12.5" font-weight="700" fill="#111827">复合范围与手牌桥</text>
+  <text x="637" y="393.0" font-size="11.2" fill="#4b5563">动态叠加攻击范围格</text>
+  <text x="637" y="408.5" font-size="11.2" fill="#4b5563">4 类手牌天赋直通卡组</text>
+</g>
+  <polyline points="296,137 330,137" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="590,137 624,137" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-purple)"/><polyline points="460,166 460,186 166,186 166,232" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="296,261 330,261" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="590,261 624,261" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="754,290 754,310 166,310 166,356" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="460,310 460,356" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="754,310 754,356" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-green)"/>
+  
+</svg>

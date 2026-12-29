@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 444" width="100%" style="max-width:920px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="444" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">通用能力组件（Ability）与条件触发器体系概览</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">条件开关与被动触发</text><line x1="170" y1="52" x2="188" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="194" y="56" font-size="12" fill="#6b7280">地块监听与动态范围</text><line x1="316" y1="52" x2="334" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="340" y="56" font-size="12" fill="#6b7280">属性窃取与伤害拆分</text><line x1="462" y1="52" x2="480" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="486" y="56" font-size="12" fill="#6b7280">多路选择与光环底座</text>
+  <rect x="20" y="72" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="98.5" font-size="13.5" font-weight="700" fill="#111827">条件开关被动与触发门控</text><rect x="20" y="196" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="222.5" font-size="13.5" font-weight="700" fill="#111827">空间监听：地块附着与动态攻击范围</text><rect x="20" y="320" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="346.5" font-size="13.5" font-weight="700" fill="#111827">属性窃取、伤害拆分与多路能力组</text>
+  <g>
+  <defs><clipPath id="clip_36_108_0"><rect x="36" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="108" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="108" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_36_108_0)"/>
+  <text x="49" y="129" font-size="12.5" font-weight="700" fill="#111827">条件开关引擎（30 类）</text>
+  <text x="49" y="145.0" font-size="11.2" fill="#4b5563">事件或帧轮询翻转 Buff</text>
+  <text x="49" y="160.5" font-size="11.2" fill="#4b5563">支持反相、延迟与单次锁死</text>
+</g><g>
+  <defs><clipPath id="clip_330_108_1"><rect x="330" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="108" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="330" y="108" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_330_108_1)"/>
+  <text x="343" y="129" font-size="12.5" font-weight="700" fill="#111827">阻挡与复合条件</text>
+  <text x="343" y="145.0" font-size="11.2" fill="#4b5563">可双向给阻挡目标挂 Buff</text>
+  <text x="343" y="160.5" font-size="11.2" fill="#4b5563">复合开关任意命中即暂停</text>
+</g><g>
+  <defs><clipPath id="clip_624_108_2"><rect x="624" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="108" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="624" y="108" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_624_108_2)"/>
+  <text x="637" y="129" font-size="12.5" font-weight="700" fill="#111827">受击触发门控</text>
+  <text x="637" y="145.0" font-size="11.2" fill="#4b5563">过滤已取消与免回 SP 段</text>
+  <text x="637" y="160.5" font-size="11.2" fill="#4b5563">多段拆分攻击仅首段触发</text>
+</g><g>
+  <defs><clipPath id="clip_36_232_3"><rect x="36" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="232" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="232" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_36_232_3)"/>
+  <text x="49" y="253" font-size="12.5" font-weight="700" fill="#111827">地块附着监听</text>
+  <text x="49" y="269.0" font-size="11.2" fill="#4b5563">按地块注册进出与驻留 Buff</text>
+  <text x="49" y="284.5" font-size="11.2" fill="#4b5563">多格敌人靠占格计数防重加</text>
+</g><g>
+  <defs><clipPath id="clip_330_232_4"><rect x="330" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="232" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="330" y="232" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_330_232_4)"/>
+  <text x="343" y="253" font-size="12.5" font-weight="700" fill="#111827">限时租约与积雪</text>
+  <text x="343" y="269.0" font-size="11.2" fill="#4b5563">TimedTileLease 上限 128 格</text>
+  <text x="343" y="284.5" font-size="11.2" fill="#4b5563">支持多级特效与到期回收</text>
+</g><g>
+  <defs><clipPath id="clip_624_232_5"><rect x="624" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="232" width="260" height="58" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="624" y="232" width="4.5" height="58" fill="#f97316" clip-path="url(#clip_624_232_5)"/>
+  <text x="637" y="253" font-size="12.5" font-weight="700" fill="#111827">动态范围监听（6 类）</text>
+  <text x="637" y="269.0" font-size="11.2" fill="#4b5563">追踪友方攻击格点变化</text>
+  <text x="637" y="284.5" font-size="11.2" fill="#4b5563">驱动共享范围与起飞重构</text>
+</g><g>
+  <defs><clipPath id="clip_36_356_6"><rect x="36" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="356" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="356" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_36_356_6)"/>
+  <text x="49" y="377" font-size="12.5" font-weight="700" fill="#111827">属性窃取（Steal）</text>
+  <text x="49" y="393.0" font-size="11.2" fill="#4b5563">按目标建账并写入指定乘区</text>
+  <text x="49" y="408.5" font-size="11.2" fill="#4b5563">可配置死后收回或永久保留</text>
+</g><g>
+  <defs><clipPath id="clip_330_356_7"><rect x="330" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="356" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="330" y="356" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_330_356_7)"/>
+  <text x="343" y="377" font-size="12.5" font-weight="700" fill="#111827">多段拆分与承伤分摊</text>
+  <text x="343" y="393.0" font-size="11.2" fill="#4b5563">输出次段免 SP；分伤防递归</text>
+  <text x="343" y="408.5" font-size="11.2" fill="#4b5563">分伤节点与减伤节点成对用</text>
+</g><g>
+  <defs><clipPath id="clip_624_356_8"><rect x="624" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="356" width="260" height="58" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="624" y="356" width="4.5" height="58" fill="#22c55e" clip-path="url(#clip_624_356_8)"/>
+  <text x="637" y="377" font-size="12.5" font-weight="700" fill="#111827">多路选择与光环</text>
+  <text x="637" y="393.0" font-size="11.2" fill="#4b5563">SelectableGroup 择一施放</text>
+  <text x="637" y="408.5" font-size="11.2" fill="#4b5563">常规光环与全图光环分流</text>
+</g>
+  <polyline points="296,137 330,137" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="590,137 624,137" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-blue)"/><polyline points="296,261 330,261" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="590,261 624,261" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-orange)"/><polyline points="460,290 460,310 166,310 166,356" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-purple)"/><polyline points="460,310 460,356" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-purple)"/><polyline points="460,310 754,310 754,356" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-green)"/>
+  
+</svg>

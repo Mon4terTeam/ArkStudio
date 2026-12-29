@@ -1,0 +1,1427 @@
+{
+  "schema": "ark-custom-operator-runtime-v2",
+  "id": "char_custom_test1",
+  "name": "测试干员1",
+  "description": "擅长在受击闪避中蓄势反击的本源近卫。可在承受物理与法术攻击时逐步积攒闪避并强化攻势，凭借冻结反击、持续输出与狂躁损伤爆发时的元素伤害兼顾前线生存与攻坚。",
+  "trait_description": "能够阻挡两个敌人，可以造成<@ba.kw>元素伤害</>",
+  "rarity": 6,
+  "chassis": {
+    "base_operator": "",
+    "skin_id": null,
+    "avatar_file": "assets/char_custom_test1/ui/avatar.png",
+    "portrait_file": "assets/char_custom_test1/ui/portrait.png",
+    "external_spine": {
+      "skeleton_file": "assets/char_custom_test1/spine/sharp.skel",
+      "atlas_file": "assets/char_custom_test1/spine/sharp.atlas.txt",
+      "textures": [
+        "assets/char_custom_test1/spine/sharp.png"
+      ],
+      "scale": 0.01,
+      "graphic_scale": 0.27,
+      "graphic_offset": [
+        0.0,
+        -0.16,
+        -0.1
+      ],
+      "default_face": "LEFT",
+      "muzzle_pos": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "hit_pos": [
+        0.0,
+        1.8,
+        0.0
+      ],
+      "head_pos": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "straight_alpha": false,
+      "initial_skin": "",
+      "animations": [
+        {
+          "anim_key": "Start",
+          "anim_name": "Start",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Born",
+          "anim_name": "Start",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Default",
+          "anim_name": "Default",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Idle",
+          "anim_name": "Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Attack",
+          "anim_name": "Attack",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Die",
+          "anim_name": "Die",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        }
+      ],
+      "mix_settings": []
+    },
+    "skin_animations": [],
+    "skin_mix_settings": [],
+    "profession": "WARRIOR",
+    "sub_profession_id": "primguard",
+    "position": "MELEE",
+    "occupy_deploy_cnt": true,
+    "need_specify_direction": true,
+    "exclude_occupied_by_walk_enemy": false,
+    "withdraw_cost_recover_ratio": 0.5,
+    "max_withdraw_cost_ratio_of_raw_cost": 1.0,
+    "motion_mode": "WALK",
+    "block_mode": "WALK"
+  },
+  "stats": {
+    "max_hp": 2000,
+    "atk": 500,
+    "def": 500,
+    "magic_resistance": 20.0,
+    "cost": 12,
+    "block_cnt": 2,
+    "base_attack_time": 1.2,
+    "attack_speed": 100.0,
+    "respawn_time": 70,
+    "taunt_level": 0,
+    "hp_recovery_per_sec": 0.0,
+    "sp_recovery_per_sec": 1.0,
+    "max_deploy_count": 1,
+    "stun_immune": false,
+    "silence_immune": false,
+    "sleep_immune": false,
+    "frozen_immune": false,
+    "levitate_immune": false,
+    "immunes": []
+  },
+  "base_range_id": "1-1",
+  "base_attack": {
+    "enabled": true,
+    "ability_class": "MeleeAttack",
+    "range_id": "",
+    "max_targets": 0,
+    "max_targets_by_block": false,
+    "limit_target_num": null,
+    "use_blocked_selector": null,
+    "keep_target": null,
+    "target_motion": "",
+    "target_side": "",
+    "target_priority": "",
+    "ignore_camouflage": null,
+    "damage_type": "PHYSICAL",
+    "atk_scale": 0.0,
+    "atk_scale_key": "",
+    "projectile_key": "",
+    "reset_attack_cd": false,
+    "disable_combat_attack": false
+  },
+  "custom_ranges": [],
+  "custom_elements": [],
+  "custom_effects": [],
+  "custom_buffs": [
+    {
+      "buff_key": "test1_t1_phys_dodge",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {
+        "prob": 0.0,
+        "prob_step": 0.2,
+        "prob_max": 1.0
+      },
+      "events": {
+        "ON_TAKE_DAMAGE": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "PHYSICAL",
+                "int": 2
+              },
+              "_filterAttackType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "node_type": "Evade",
+            "fields": {
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "PHYSICAL",
+                "int": 2
+              },
+              "_applyWayFilter": {
+                "__enum__": "SourceApplyWay",
+                "value": "ALL",
+                "int": 3
+              }
+            }
+          },
+          {
+            "node_type": "IfNot",
+            "fields": {}
+          },
+          {
+            "node_type": "BlackboardAdd",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_additionKey": "prob_step",
+              "_isFloat": true,
+              "_outputKey": "prob",
+              "_maxKey": "prob_max"
+            }
+          }
+        ],
+        "ON_EVADE_DAMAGE": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "PHYSICAL",
+                "int": 2
+              },
+              "_filterAttackType": false,
+              "_filterModifierCancelled": false
+            }
+          },
+          {
+            "node_type": "AssignValueToBB",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_blackboardSource": {
+                "__enum__": "Nodes.ActionBlackboardSource",
+                "value": "CURRENT",
+                "int": 0
+              },
+              "_keySource": {
+                "__enum__": "Nodes.ActionBlackboardKeySource",
+                "value": "CONSTANT",
+                "int": 0
+              },
+              "_keyTargetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "TARGET",
+                "int": 0
+              },
+              "_value": 0.0,
+              "_assignString": false
+            }
+          },
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "test1_t1_atk_stack",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_t1_mag_dodge",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {
+        "prob": 0.0,
+        "prob_step": 0.2,
+        "prob_max": 1.0
+      },
+      "events": {
+        "ON_TAKE_DAMAGE": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "MAGICAL",
+                "int": 4
+              },
+              "_filterAttackType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "node_type": "Evade",
+            "fields": {
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "MAGICAL",
+                "int": 4
+              },
+              "_applyWayFilter": {
+                "__enum__": "SourceApplyWay",
+                "value": "ALL",
+                "int": 3
+              }
+            }
+          },
+          {
+            "node_type": "IfNot",
+            "fields": {}
+          },
+          {
+            "node_type": "BlackboardAdd",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_additionKey": "prob_step",
+              "_isFloat": true,
+              "_outputKey": "prob",
+              "_maxKey": "prob_max"
+            }
+          }
+        ],
+        "ON_EVADE_DAMAGE": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "MAGICAL",
+                "int": 4
+              },
+              "_filterAttackType": false,
+              "_filterModifierCancelled": false
+            }
+          },
+          {
+            "node_type": "AssignValueToBB",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_blackboardSource": {
+                "__enum__": "Nodes.ActionBlackboardSource",
+                "value": "CURRENT",
+                "int": 0
+              },
+              "_keySource": {
+                "__enum__": "Nodes.ActionBlackboardKeySource",
+                "value": "CONSTANT",
+                "int": 0
+              },
+              "_keyTargetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "TARGET",
+                "int": 0
+              },
+              "_value": 0.0,
+              "_assignString": false
+            }
+          },
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "test1_t1_atk_stack",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_t1_atk_stack",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "STACK",
+      "max_stack_cnt": 4,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 0.05,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {}
+    },
+    {
+      "buff_key": "test1_t2_dodge_empower_trigger",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {
+        "ON_EVADE_DAMAGE": [
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "test1_t2_empower_buff",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_t2_empower_buff",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "EXTEND",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "LIMITED",
+      "take_snapshot_when_extend": false,
+      "duration_key": "t2_empower_duration",
+      "remaining_time_key": "",
+      "life_time": 3.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {
+        "damage_scale": 1.2,
+        "ep_damage_ratio": 0.2
+      },
+      "events": {
+        "ON_OUTPUT_DAMAGE": [
+          {
+            "node_type": "DamageScale",
+            "fields": {
+              "_filterDamageType": false,
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "ANY_ATTACK",
+                "int": 46
+              },
+              "_isOneMinus": false,
+              "_isStackable": false,
+              "_customKey": "damage_scale"
+            }
+          }
+        ],
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "node_type": "ApplyElementDamageBasedOnDamageValue",
+            "fields": {
+              "_elementType": {
+                "__enum__": "ElementType",
+                "value": "ANGER",
+                "int": 5
+              },
+              "_sourceType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              },
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "MODIFIER_TARGET",
+                "int": 4
+              },
+              "_filterDamageType": false,
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "ANY_ATTACK",
+                "int": 46
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_s1_active",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "test1_s1_stance",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          }
+        ],
+        "ON_BUFF_FINISH": [
+          {
+            "node_type": "FinishBuffsById",
+            "fields": {
+              "_buffKey": "test1_s1_stance",
+              "_decCntIfStack": false,
+              "_updateOverrideMap": true,
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              }
+            }
+          },
+          {
+            "node_type": "AlwaysNext",
+            "fields": {}
+          },
+          {
+            "node_type": "FinishBuffsById",
+            "fields": {
+              "_buffKey": "test1_s1_counter_cnt",
+              "_decCntIfStack": false,
+              "_updateOverrideMap": true,
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              }
+            }
+          },
+          {
+            "node_type": "AlwaysNext",
+            "fields": {}
+          },
+          {
+            "node_type": "FinishBuffsById",
+            "fields": {
+              "_buffKey": "test1_s1_phase2",
+              "_decCntIfStack": false,
+              "_updateOverrideMap": true,
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_s1_stance",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": true,
+      "on_event_priority": "HIGH_PRIORITY",
+      "audio_signal": "",
+      "life_time_type": "LIMITED",
+      "take_snapshot_when_extend": false,
+      "duration_key": "stance_duration",
+      "remaining_time_key": "",
+      "life_time": 10.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [
+        {
+          "name": "DISARMED",
+          "int": 11
+        }
+      ],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {
+        "c2e_freeze": 2.0,
+        "atk_scale": 3.5
+      },
+      "events": {
+        "ON_TAKE_DAMAGE": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": false,
+              "_filterAttackType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "node_type": "IfTargetSide",
+            "fields": {
+              "_sideMask": {
+                "__enum__": "SideType",
+                "value": "ENEMY",
+                "int": 2
+              },
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "MODIFIER_SOURCE",
+                "int": 5
+              }
+            }
+          },
+          {
+            "node_type": "AdvancedApplyDamage",
+            "fields": {
+              "_sourceType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              },
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "MODIFIER_SOURCE",
+                "int": 5
+              },
+              "_damageType": {
+                "__enum__": "DamageType",
+                "value": "PHYSICAL",
+                "int": 1
+              },
+              "_atkScaleVar": "atk_scale",
+              "_defaultAtkScale": 3.5,
+              "_applyWay": {
+                "__enum__": "SourceApplyWay",
+                "value": "MELEE",
+                "int": 1
+              },
+              "_attackType": {
+                "__enum__": "Modifier.SourceAttackType",
+                "value": "ADDITION",
+                "int": 8
+              },
+              "_skipModifierEvent": false,
+              "_ignoreForSp": true
+            }
+          },
+          {
+            "node_type": "AlwaysNext",
+            "fields": {}
+          },
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "c2e_freeze[double_cold][freeze_key]",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "MODIFIER_SOURCE"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          },
+          {
+            "node_type": "AlwaysNext",
+            "fields": {}
+          },
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "test1_s1_counter_cnt",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          },
+          {
+            "node_type": "FilterByBuffStackCount",
+            "fields": {
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              },
+              "_buffKey": "test1_s1_counter_cnt",
+              "_stackCount": 3,
+              "_condType": {
+                "__enum__": "CompareType",
+                "value": "GE",
+                "int": 3
+              }
+            }
+          },
+          {
+            "node_type": "FinishBuffsById",
+            "fields": {
+              "_buffKey": "test1_s1_stance",
+              "_decCntIfStack": false,
+              "_updateOverrideMap": true,
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              }
+            }
+          }
+        ],
+        "ON_BUFF_FINISH": [
+          {
+            "node_type": "CheckContainsBuff",
+            "fields": {
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              },
+              "_buffKeys": [
+                "test1_s1_active"
+              ],
+              "isAND": true
+            }
+          },
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "test1_s1_phase2",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          },
+          {
+            "node_type": "AlwaysNext",
+            "fields": {}
+          },
+          {
+            "node_type": "FinishBuffsById",
+            "fields": {
+              "_buffKey": "test1_s1_counter_cnt",
+              "_decCntIfStack": false,
+              "_updateOverrideMap": true,
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_s1_counter_cnt",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "STACK",
+      "max_stack_cnt": 3,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {}
+    },
+    {
+      "buff_key": "test1_s1_phase2",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 1.2,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {
+        "cold": 3.0,
+        "atk_scale": 2.0,
+        "ep_damage_scale": 0.2,
+        "heal_scale": 0.2,
+        "max_es_ratio": 3.0
+      },
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "node_type": "SetCharacterMaxEs",
+            "fields": {
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              },
+              "_blackboardKey": "max_es_ratio",
+              "_maxEsRatio": 3.0
+            }
+          }
+        ],
+        "ON_CALCULATE_DAMAGE": [
+          {
+            "node_type": "AtkScaleUp",
+            "fields": {
+              "_defaultValue": 2.0,
+              "_atkScaleKey": "atk_scale",
+              "_overwriteAtkScale": false
+            }
+          },
+          {
+            "node_type": "IsTargetInEPBreakRecovery",
+            "fields": {
+              "_target": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "TARGET",
+                "int": 0
+              },
+              "_checkRecoveryType": true,
+              "_elementType": {
+                "__enum__": "ElementType",
+                "value": "ANGER",
+                "int": 5
+              }
+            }
+          },
+          {
+            "node_type": "ModifyDamageType",
+            "fields": {
+              "_damageType": {
+                "__enum__": "DamageType",
+                "value": "ELEMENT",
+                "int": 5
+              }
+            }
+          }
+        ],
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterAttackType": true,
+              "_attackTypeFilter": {
+                "__enum__": "Modifier.SourceAttackType",
+                "value": "NORMAL",
+                "int": 1
+              },
+              "_filterDamageType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "node_type": "CreateBuffById",
+            "fields": {
+              "_buffKey": "c2e_cold",
+              "_buffOwner": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "MODIFIER_TARGET"
+              },
+              "_isDerivedBuff": false,
+              "_loadFromBlackboard": false,
+              "_finishDerivedBuffIfParentFinish": false
+            }
+          },
+          {
+            "node_type": "AlwaysNext",
+            "fields": {}
+          },
+          {
+            "node_type": "ApplyElementDamage",
+            "fields": {
+              "_elementDamageType": {
+                "__enum__": "ElementType",
+                "value": "ANGER",
+                "int": 5
+              },
+              "_sourceType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              },
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "MODIFIER_TARGET",
+                "int": 4
+              },
+              "_isFixedEpDamage": false,
+              "_epDamageScale": "ep_damage_scale"
+            }
+          },
+          {
+            "node_type": "AlwaysNext",
+            "fields": {}
+          },
+          {
+            "node_type": "HealViaDamage",
+            "fields": {
+              "_filterModifierCancelled": true,
+              "_healType": {
+                "__enum__": "Nodes.HealViaDamage.HealType",
+                "value": "DAMAGE_SCALE",
+                "int": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "auras": [],
+  "projectile_auras": [],
+  "talents": [
+    {
+      "id": "t1_stacking_dodge",
+      "name": "敏锐本能",
+      "description": "每次受到物理或法术伤害时，分别使自身获得可叠加的20%物理闪避或法术闪避（最高100%）；成功触发对应闪避后重置该项闪避加成，并使攻击力+5%（最多叠加4层）",
+      "range_id": "",
+      "buff_keys": [
+        "test1_t1_phys_dodge",
+        "test1_t1_mag_dodge"
+      ]
+    },
+    {
+      "id": "t2_dodge_empower",
+      "name": "狂躁反噬",
+      "description": "成功闪避后的3秒内，造成的伤害提升至120%，且造成伤害时附带相当于伤害值20%的<$ba.dt.rampage2>狂躁损伤</>",
+      "range_id": "",
+      "buff_keys": [
+        "test1_t2_dodge_empower_trigger"
+      ]
+    }
+  ],
+  "on_born_buff_keys": [
+    "test1_t1_phys_dodge",
+    "test1_t1_mag_dodge",
+    "test1_t2_dodge_empower_trigger"
+  ],
+  "skills": [
+    {
+      "slot": 1,
+      "id": "sk_custom_test1_1",
+      "name": "预备！",
+      "description": "开启后<@ba.vdown>停止攻击</><@ba.vup>10</>秒，期间受到敌人攻击时反击攻击来源，造成相当于攻击力<@ba.vup>350%</>的物理伤害并使其<$ba.frozen>冻结</><@ba.vup>2</>秒；触发<@ba.vup>3</>次反击或时间结束后进入攻击形态：攻击力<@ba.vup>+120%</>，每次攻击造成相当于攻击力<@ba.vup>200%</>的物理伤害，对目标施加<@ba.vup>3</>秒<$ba.cold>寒冷</>与相当于攻击力<@ba.vup>20%</>的<$ba.dt.rampage2>狂躁损伤</>（若目标处于<$ba.dt.rampage2>狂躁损伤</>爆发期间，则改为造成元素伤害），并回复自身相当于造成伤害<@ba.vup>20%</>的生命，超出生命上限部分的<@ba.vup>33%</>转化为在<@ba.vup>10</>秒内持续衰减的<$ba.barrier>屏障</>（最高不超过最大生命的<@ba.vup>300%</>）\n<@ba.rem>攻击装有10发弹药，打完后结束（期间可随时停止技能）</>",
+      "icon_id": "skchr_graceb_2",
+      "icon_file": "assets/char_custom_test1/ui/skill_1_sk_custom_test1_1.png",
+      "skill_class": "CastSkillWithLimitTimes",
+      "skill_type": "MANUAL",
+      "sp_type": "INCREASE_WITH_TIME",
+      "init_sp": 20,
+      "sp_cost": 40,
+      "max_charge": 1,
+      "sp_increment": 1.0,
+      "duration_type": "AMMO",
+      "duration": -1.0,
+      "ammo_count": 10,
+      "can_discard_remaining": true,
+      "check_buff_early_finish": false,
+      "allow_no_target": true,
+      "is_overload_skill": false,
+      "play_skill_begin_anim": false,
+      "switch_to_state": false,
+      "check_finished_buff_when_stop_affect": false,
+      "recover_sp_if_target_dead": true,
+      "cancel_if_search_target_failed": false,
+      "restart_fsm_on_end": false,
+      "skill_level": null,
+      "range_id": null,
+      "buff_keys": [
+        "test1_s1_active"
+      ],
+      "passive_buff_keys": [],
+      "during_buff_keys": [],
+      "after_buff_keys": [],
+      "discard_buff_keys": [],
+      "begin_effects": [],
+      "blackboard": {},
+      "auras": [],
+      "projectile_auras": [],
+      "replacement_attack": null,
+      "attack_override": null
+    },
+    {
+      "slot": 2,
+      "id": "sk_custom_test1_2",
+      "name": "破锋连击",
+      "description": "下次攻击<@ba.vup>连续攻击两次</>，每次造成相当于攻击力<@ba.vup>180%</>的物理伤害",
+      "icon_id": "skchr_graceb_1",
+      "icon_file": "assets/char_custom_test1/ui/skill_2_sk_custom_test1_2.png",
+      "skill_class": "ReplacementSkill",
+      "skill_type": "AUTO",
+      "sp_type": "INCREASE_WHEN_ATTACK",
+      "init_sp": 0,
+      "sp_cost": 3,
+      "max_charge": 1,
+      "sp_increment": 1.0,
+      "duration_type": "NONE",
+      "duration": 0.0,
+      "ammo_count": 0,
+      "can_discard_remaining": true,
+      "check_buff_early_finish": false,
+      "allow_no_target": true,
+      "is_overload_skill": false,
+      "play_skill_begin_anim": false,
+      "switch_to_state": false,
+      "check_finished_buff_when_stop_affect": false,
+      "recover_sp_if_target_dead": true,
+      "cancel_if_search_target_failed": false,
+      "restart_fsm_on_end": false,
+      "skill_level": null,
+      "range_id": null,
+      "buff_keys": [],
+      "passive_buff_keys": [],
+      "during_buff_keys": [],
+      "after_buff_keys": [],
+      "discard_buff_keys": [],
+      "begin_effects": [],
+      "blackboard": {},
+      "auras": [],
+      "projectile_auras": [],
+      "replacement_attack": {
+        "ability_class": "MultiMeleeAttack",
+        "damage_type": "PHYSICAL",
+        "atk_scale": 1.8,
+        "element_damage_type": "NONE",
+        "ep_damage_ratio": 0.0,
+        "additional_times": 1,
+        "trigger_delta": 0.133,
+        "split_damage": false,
+        "projectile_key": "",
+        "anim_key": "Attack",
+        "active_buff_keys": []
+      },
+      "attack_override": null
+    }
+  ],
+  "traps": [],
+  "tokens": [],
+  "enemies": [],
+  "script": "// @ts-check\n/// <reference path=\"../../native/ark-engine.d.ts\" />\n\n/**\n * char_custom_test1 — 「测试干员1」\n *\n * Strictly zero-`tick` event-driven helper scoped ONLY to the beyond-vanilla\n * S1 Phase 2 overheal-to-decaying-barrier tranche math:\n *   - All talents (T1 stacking dodge/reset/ATK, T2 post-dodge empower),\n *     S1 ammo (`CastSkillWithLimitTimes`), Phase 1 counter + official `c2e_freeze[double_cold][freeze_key]`,\n *     Phase 2 ATK/200%/official `c2e_cold`/ANGER EP/ELEMENT conversion/20% `HealViaDamage`,\n *     and S2 (`ReplacementSkill` + `MultiMeleeAttack`) run 100% natively in C#/C++!\n *   - Vanilla `SharedFlag.HEAL_CAN_GENERAL_SHIELD` converts 100% (not 33%) of overheal\n *     and does not support independent 10-second linear-decaying barrier tranches on `Entity.m_es`.\n *   - This script intercepts ONLY `test1_s1_phase2` self-lifesteal overheal via `afterApplyModifier`\n *     and drives deterministic 1s (30-frame) linear decay steps via `ark.stageSchedule` (ZERO `tick`).\n */\n\n/** @typedef {{ rem: number; ratePerSec: number; stepsLeft: number }} BarrierTranche */\n/** @typedef {{ tranches: BarrierTranche[]; scheduled: boolean }} UnitBarrierState */\n\nconst OVERHEAL_BARRIER_RATIO = 0.33;\nconst MAX_ES_RATIO = 3.0;\nconst DECAY_SECONDS = 10;\nconst FRAMES_PER_SEC = 30;\nconst DECAY_TIMER_TAG = \"test1_barrier_decay\";\n\n/** @type {Map<number, UnitBarrierState>} */\nconst barrierStates = new Map();\n\n/**\n * Reconcile tracked tranches against live `Entity.m_es` (FIFO absorption when enemy damage reduced `es`).\n * @param {UnitBarrierState} st\n * @param {number} liveEs\n */\nfunction reconcileWithLiveEs(st, liveEs) {\n  let tracked = 0.0;\n  for (let i = 0; i < st.tranches.length; i++) {\n    tracked += st.tranches[i].rem;\n  }\n  let absorbed = tracked - liveEs;\n  if (absorbed <= 1e-4) return;\n  for (let i = 0; i < st.tranches.length && absorbed > 1e-4; i++) {\n    const t = st.tranches[i];\n    const take = Math.min(t.rem, absorbed);\n    t.rem -= take;\n    absorbed -= take;\n  }\n  st.tranches = st.tranches.filter((t) => t.rem > 1e-4 && t.stepsLeft > 0);\n}\n\n/**\n * Ensure one deterministic 30-frame decay timer is pending for `uid`.\n * @param {number} uid\n * @param {UnitBarrierState} st\n */\nfunction ensureDecayScheduled(uid, st) {\n  if (st.scheduled || st.tranches.length === 0) return;\n  st.scheduled = true;\n  ark.stageSchedule(\n    FRAMES_PER_SEC,\n    DECAY_TIMER_TAG,\n    { uid },\n    { groupKey: \"test1_barrier_\" + uid }\n  );\n}\n\nark.on(\"afterApplyModifier\", (ctx) => {\n  const mod = ctx.mod;\n  if (!ctx.applied || mod.isCancelled || !mod.isHeal || mod.value <= 0) return;\n  if (mod.sourceUid !== ctx.targetUid) return;\n  if (!ark.hasBuff(ctx.targetUid, \"test1_s1_phase2\")) return;\n\n  const ent = ark.getEntity(ctx.targetUid);\n  if (!ent || !ent.alive) return;\n\n  const missingHp = Math.max(0.0, ent.maxHp - ctx.hpBefore);\n  const overheal = Math.max(0.0, mod.value - missingHp);\n  if (overheal <= 1e-4) return;\n\n  let st = barrierStates.get(ent.uid);\n  if (!st) {\n    st = { tranches: [], scheduled: false };\n    barrierStates.set(ent.uid, st);\n  }\n  reconcileWithLiveEs(st, ent.es);\n\n  const maxEs = ent.maxHp * MAX_ES_RATIO;\n  const rawGrant = overheal * OVERHEAL_BARRIER_RATIO;\n  const actualGrant = Math.min(rawGrant, Math.max(0.0, maxEs - ent.es));\n  if (actualGrant <= 1e-4) return;\n\n  st.tranches.push({\n    rem: actualGrant,\n    ratePerSec: actualGrant / DECAY_SECONDS,\n    stepsLeft: DECAY_SECONDS,\n  });\n  ark.setEs(ent.uid, Math.min(maxEs, ent.es + actualGrant));\n  ark.incMetric(\"test1_overheal_barrier_grants\");\n  ark.incMetric(\"test1_overheal_barrier_total\", actualGrant);\n  ensureDecayScheduled(ent.uid, st);\n});\n\nark.on(\"stageTimer\", (ev) => {\n  if (ev.tag !== DECAY_TIMER_TAG || !ev.payload) return;\n  const uid = Number(ev.payload.uid || 0);\n  const st = barrierStates.get(uid);\n  if (!st) return;\n  st.scheduled = false;\n\n  const ent = ark.getEntity(uid);\n  if (!ent || !ent.alive) {\n    barrierStates.delete(uid);\n    return;\n  }\n\n  reconcileWithLiveEs(st, ent.es);\n  let expiredSum = 0.0;\n  for (let i = 0; i < st.tranches.length; i++) {\n    const t = st.tranches[i];\n    const prevRem = t.rem;\n    t.stepsLeft -= 1;\n    t.rem = t.stepsLeft <= 0 ? 0.0 : Math.max(0.0, t.rem - t.ratePerSec);\n    expiredSum += prevRem - t.rem;\n  }\n  st.tranches = st.tranches.filter((t) => t.rem > 1e-4 && t.stepsLeft > 0);\n\n  ark.setEs(uid, Math.max(0.0, ent.es - expiredSum));\n  ark.incMetric(\"test1_barrier_decay_steps\");\n\n  if (st.tranches.length > 0) {\n    ensureDecayScheduled(uid, st);\n  } else {\n    barrierStates.delete(uid);\n  }\n});\n\nark.on(\"entityFinish\", (ent) => {\n  if (barrierStates.has(ent.uid)) {\n    barrierStates.delete(ent.uid);\n    ark.stageCancelScheduled(\"test1_barrier_\" + ent.uid);\n  }\n});\n",
+  "script_file": "scripts/char_custom_test1.js",
+  "extra_effects": [],
+  "external_assets": {},
+  "ab_dependencies": {
+    "base_operator": "",
+    "extra_skills": [
+      "sktok_empty"
+    ],
+    "extra_enemies": [],
+    "extra_skill_icons": [
+      "skchr_graceb_1",
+      "skchr_graceb_2"
+    ],
+    "extra_skins": [],
+    "extra_buffs": [
+      "c2e_cold",
+      "c2e_freeze[double_cold][freeze_key]"
+    ],
+    "extra_tokens": [],
+    "extra_projectiles": [],
+    "extra_effects": []
+  },
+  "acceptance_criteria": [
+    {
+      "description": "Zero runtime errors",
+      "metric": "runtime_errors_count",
+      "op": "==",
+      "expected": 0
+    },
+    {
+      "description": "Base max_hp == 2000",
+      "metric": "stats_idle.max_hp",
+      "op": "==",
+      "expected": 2000
+    },
+    {
+      "description": "Base atk == 500",
+      "metric": "stats_idle.atk",
+      "op": "==",
+      "expected": 500
+    },
+    {
+      "description": "Base def == 500",
+      "metric": "stats_idle.def",
+      "op": "==",
+      "expected": 500
+    },
+    {
+      "description": "Base magic_resistance == 20",
+      "metric": "stats_idle.magic_resistance",
+      "op": "==",
+      "expected": 20
+    },
+    {
+      "description": "Base cost == 12",
+      "metric": "stats_idle.cost",
+      "op": "==",
+      "expected": 12
+    },
+    {
+      "description": "Base block_cnt == 2",
+      "metric": "stats_idle.block_cnt",
+      "op": "==",
+      "expected": 2
+    }
+  ]
+}

@@ -1,0 +1,3852 @@
+{
+  "schema": "ark-custom-enemy-runtime-v2",
+  "id": "enemy_custom_arsenal_arbiter",
+  "name": "女妖之主",
+  "appellation": "BANSHEE",
+  "description": "纯原生双形态弹道劫持与手牌敕令首领（零底盘逻各斯 Spine + 复用原版逻各斯特效池 + 原生 ProjectileAuraAbility 半径 0.7 格弹道捕获光环 + 原生 BuffData 计时器 + 官方 BuffDB \"stun\" + 零 tick 事件驱动 QuickJS-NG）：通过原生 CircleRange(0.7) 弹道光环捕获飞入自身 0.7 格内的我方弹道（最多 3 枚），沿切入方位无缝环绕自身并快照保留原发射干员当时的实时攻击力与物/法伤害类型；每 10 秒施放技能将 1 枚捕获弹道以原发射干员的攻击力反发射向原射手（或最近干员）；生命值首次归零时触发 2 秒无敌转阶段并回满生命值进入二阶段御空形态（+25% 最大生命、+20% 攻击力），随后每 18 秒点名待部署区手牌（优先特种 > 辅助 > 其他），将其费用改为 0 并置至最左；若部署被点名干员，立刻消除首领全部捕获弹道并施加官方 3 秒眩晕（\"stun\"，含官方眩晕星光特效与抗性结算）；若在响应点名前部署其他干员，每部署一张即为全场我方干员叠加一层持续至下次点名的每秒法术持续伤害。",
+  "chassis": {
+    "base_enemy": "",
+    "external_spine": {
+      "skeleton_file": "assets/enemy_custom_arsenal_arbiter/spine/logos_boss.json",
+      "atlas_file": "assets/enemy_custom_arsenal_arbiter/spine/logos_boss.atlas.txt",
+      "textures": [
+        "assets/enemy_custom_arsenal_arbiter/spine/logos_boss.png"
+      ],
+      "scale": 0.01,
+      "graphic_scale": 0.32,
+      "graphic_offset": [
+        0.0,
+        -0.16,
+        -0.1
+      ],
+      "default_face": "LEFT",
+      "muzzle_pos": [
+        0.83,
+        1.76,
+        0.0
+      ],
+      "hit_pos": [
+        0.0,
+        1.8,
+        0.0
+      ],
+      "head_pos": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "straight_alpha": true,
+      "initial_skin": "",
+      "animations": [
+        {
+          "anim_key": "Default",
+          "anim_name": "Default",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Born",
+          "anim_name": "Start",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Idle",
+          "anim_name": "Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Move",
+          "anim_name": "Move",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Move_2",
+          "anim_name": "Move_2",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Attack",
+          "anim_name": "Attack_1",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Skill_3_Idle",
+          "anim_name": "Skill_3_Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Skill_3_Attack",
+          "anim_name": "Skill_3_Attack",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Volley",
+          "anim_name": "Volley",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Edict",
+          "anim_name": "Edict",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Phase_Shift",
+          "anim_name": "Phase_Shift",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Stun",
+          "anim_name": "Stun",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Die",
+          "anim_name": "Die",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        }
+      ],
+      "mix_settings": []
+    },
+    "apply_way": "MELEE",
+    "motion": "WALK",
+    "level_type": "BOSS",
+    "range_radius": -1.0,
+    "view_radius": -1.0,
+    "life_point_reduce": 2,
+    "side_type_index": "ENEMY",
+    "specific_block_mask": "NONE",
+    "can_not_exit": false,
+    "not_count_in_total": false,
+    "mark_unharmful": false,
+    "dont_log_in_stats": false,
+    "enemy_tags": [
+      "boss",
+      "arsenal_arbiter",
+      "banshee_lord"
+    ]
+  },
+  "base_attack": null,
+  "custom_ranges": [],
+  "stats": {
+    "max_hp": 30000,
+    "atk": 1000,
+    "def": 500,
+    "magic_resistance": 30.0,
+    "move_speed": 0.45,
+    "attack_speed": 100.0,
+    "base_attack_time": 2.2,
+    "block_cnt": 0,
+    "mass_level": 5,
+    "hp_recovery_per_sec": 0.0,
+    "ep_damage_resistance": 0.0,
+    "ep_resistance": 0.0,
+    "stun_immune": false,
+    "silence_immune": true,
+    "sleep_immune": true,
+    "frozen_immune": false,
+    "levitate_immune": true,
+    "immunes": []
+  },
+  "on_born_buff_keys": [
+    "arbiter_volley_timer",
+    "arbiter_on_hit_vfx"
+  ],
+  "projectile_auras": [
+    {
+      "id": "banshee_capture_aura",
+      "active_when": "always",
+      "radius": 0.7,
+      "offset": [
+        0.0,
+        0.0,
+        -0.25
+      ],
+      "range_id": "",
+      "target_side": "ENEMY",
+      "verify_projectile_type": false,
+      "projectile_type": 0,
+      "graphic_exclude": false,
+      "projectile_keys": [],
+      "only_source_is_me": false,
+      "effects": [],
+      "move_scale": null,
+      "attract_to_owner": false,
+      "eliminate_on_exit": false,
+      "keep_alive_if_trace_target": false,
+      "prob_eliminate": false,
+      "eliminate_on_enter": true,
+      "effect_on_eliminate_pos": "",
+      "audio_signal_when_eliminate": ""
+    }
+  ],
+  "custom_elements": [],
+  "custom_buffs": [
+    {
+      "buff_key": "arbiter_on_hit_vfx",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": false,
+              "_damageMask": {
+                "__enum__": "DamageTypeMask",
+                "value": "ANY_ATTACK",
+                "int": 46
+              },
+              "_filterAttackType": true,
+              "_filterModifierCancelled": true,
+              "_attackTypeFilter": {
+                "__enum__": "Modifier.SourceAttackType",
+                "value": "NORMAL",
+                "int": 1
+              }
+            }
+          },
+          {
+            "node_type": "CreateEffect",
+            "fields": {
+              "_targetType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "MODIFIER_TARGET",
+                "int": 4
+              },
+              "_sourceType": {
+                "__enum__": "Nodes.ActionTargetType",
+                "value": "BUFF_OWNER",
+                "int": 3
+              },
+              "_effectKey": "logos_attack_hit_01",
+              "_playbackSpeed": 1.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_volley_timer",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": true,
+      "is_freezable": true,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": 10.0,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.arbiter.fire_volley"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_call_timer",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": 18.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.arbiter.call_card"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_punish_dot",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "logos_talent_debuff_01",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "STACK",
+      "max_stack_cnt": 99,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": 1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.arbiter.punish_dot_tick"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_cast_lock",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "EXTEND",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "LIMITED",
+      "take_snapshot_when_extend": false,
+      "duration_key": "duration",
+      "remaining_time_key": "",
+      "life_time": 1.6,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [
+        {
+          "name": "UNMOVABLE",
+          "int": 13
+        },
+        {
+          "name": "DISARMED",
+          "int": 11
+        }
+      ],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {}
+    },
+    {
+      "buff_key": "arbiter_transition_invuln",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "logos_skill3_range_01",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "LIMITED",
+      "take_snapshot_when_extend": false,
+      "duration_key": "arbiter_transition_duration",
+      "remaining_time_key": "",
+      "life_time": 2.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [
+        {
+          "name": "INVINCIBLE",
+          "int": 5
+        },
+        {
+          "name": "TARGET_FREE",
+          "int": 2
+        },
+        {
+          "name": "DISARMED",
+          "int": 11
+        },
+        {
+          "name": "UNMOVABLE",
+          "int": 13
+        },
+        {
+          "name": "BLOCK_FREE",
+          "int": 3
+        }
+      ],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {}
+    },
+    {
+      "buff_key": "arbiter_phase2_attrs",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": "NO",
+      "template_key": "",
+      "effect_key": "logos_skill3_buff_01",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": "UNIQUE",
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": "DEFAULT",
+      "audio_signal": "",
+      "life_time_type": "INFINITY",
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": null,
+      "trigger_cnt": 0,
+      "trigger_interval": null,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": null,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": "MAX_HP",
+          "formula_item": "MULTIPLIER",
+          "value": 0.25,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        },
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 0.2,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": {},
+      "events": {}
+    }
+  ],
+  "tokens": [],
+  "script": "// @ts-check\n/// <reference path=\"../../native/ark-engine.d.ts\" />\n\n/**\n * enemy_custom_arsenal_arbiter — 「女妖之主」\n *\n * Pure-Native 2.8.01 Event-Driven Boss Best Practice:\n *   - STRICTLY ZERO `ark.on(\"tick\", ...)` per-frame polling!\n *   - Native-first:\n *       * 10s volley timer (`arbiter_volley_timer`), 18s Phase 2 hand-call timer (`arbiter_call_timer`),\n *         1s stacking magical DoT (`arbiter_punish_dot`), 2s rebirth invuln (`arbiter_transition_invuln`),\n *         and Phase 2 permanent stat buffs (`arbiter_phase2_attrs`: +25% MAX_HP, +20% ATK) ALL run natively!\n *       * Answered hand-card call inflicts OFFICIAL `BuffDB` `\"stun\"` (`{ stun: 3.0 }`, carrying official\n *         `OverrideEffectKey=\"buff_stun\"` dizzy-stars VFX and native `StatusResistable`)!\n *   - Event-driven QuickJS-NG (`beforeSetHp`, `stageTimer`, `projectileAuraEnter`, `characterBorn`, `actionNode`, `buffFinish`)\n *     implements strictly the custom mechanics:\n *       1. Passive spatial projectile hijacking via native `ProjectileAuraAbility` (`CircleRange(0.7)`):\n *          captures up to 3 friendly projectiles entering 0.7 tiles of Boss and seamlessly curves them into orbit\n *          from their exact entry angle, snapshotting shooter ATK & damage type.\n *       2. 10s rebound volley launching 1 captured projectile back at its shooter / nearest operator\n *       3. Phase 1->2 `beforeSetHp` rebirth interception (2s invuln, HP refill, Phase 2 attrs & call timer)\n *       4. Phase 2 periodic hand-card calling (`SPECIAL > SUPPORT > OTHER`, raw cost -> 0, moved to index 0);\n *          deploying the called card clears all captured projectiles and inflicts official 3s `\"stun\"`,\n *          while deploying any other operator card before answering stacks field-wide magical DoT until the next call.\n */\n\nconst BOSS_ID = \"enemy_custom_arsenal_arbiter\";\nconst BUFF_INVULN = \"arbiter_transition_invuln\";\nconst BUFF_CAST_LOCK = \"arbiter_cast_lock\";\nconst BUFF_PHASE2 = \"arbiter_phase2_attrs\";\nconst BUFF_CALL_TIMER = \"arbiter_call_timer\";\nconst BUFF_PUNISH_DOT = \"arbiter_punish_dot\";\n\nconst MAX_CAPTURED_PROJECTILES = 3;\nconst CAPTURE_AURA_ID = \"banshee_capture_aura\";\nconst CAPTURE_ORBIT_RADIUS = 0.7;\nconst VOLLEY_RANGE = 4.0;\nconst VOLLEY_SPEED = 3.6;\nconst VOLLEY_HIT_RADIUS = 0.5;\nconst VOLLEY_CAST_LOCK_SEC = 1.55;\nconst EDICT_CAST_LOCK_SEC = 1.8;\nconst PUNISH_DOT_ATK_SCALE_PER_STACK = 0.1;\nconst REBIRTH_FRAMES = 60; // 2.0s @ 30Hz\n\n/** @typedef {{ uid: number; shooterUid: number; shooterId: string; key: string; capturedAtk: number; damageType: number }} CapturedProj */\n\n/** @type {number} */\nlet bossUid = 0;\n/** @type {boolean} */\nlet inPhase2 = false;\n/** @type {boolean} */\nlet bossInvuln = false;\n/** @type {boolean} */\nlet transitioning = false;\n/** @type {boolean} */\nlet callTimerStarted = false;\n/** @type {string} */\nlet calledCardKey = \"\";\n/** @type {number} */\nlet punishStacks = 0;\n/** @type {CapturedProj[]} */\nlet captured = [];\n/** @type {Set<number>} */\nconst capturedSet = new Set();\n/** @type {Set<number>} */\nconst firedSet = new Set();\n\nfunction syncCapturedMetric() {\n  ark.setMetric(\"captured_count\", captured.length);\n}\n\n/**\n * Remove a projectile UID from the captured queue if present.\n * @param {number} puid\n */\nfunction removeCapturedUid(puid) {\n  if (!capturedSet.has(puid)) return;\n  capturedSet.delete(puid);\n  /** @type {CapturedProj[]} */\n  const next = [];\n  for (let i = 0; i < captured.length; i++) {\n    if (captured[i].uid !== puid) next.push(captured[i]);\n  }\n  captured = next;\n  syncCapturedMetric();\n}\n\n/**\n * Destroy all currently orbiting captured projectiles.\n * @returns {number}\n */\nfunction clearAllCapturedProjectiles() {\n  const toStop = captured.slice();\n  captured = [];\n  capturedSet.clear();\n  for (let i = 0; i < toStop.length; i++) {\n    ark.stopProjectile(toStop[i].uid);\n  }\n  syncCapturedMetric();\n  return toStop.length;\n}\n\n/**\n * Clear punishment DoT buff from all live operators.\n */\nfunction clearAllPunishDots() {\n  const ops = ark.listOperators();\n  for (let i = 0; i < ops.length; i++) {\n    ark.removeBuff(ops[i].uid, BUFF_PUNISH_DOT);\n  }\n  punishStacks = 0;\n  ark.setMetric(\"punish_stacks\", 0);\n}\n\n/**\n * Select the nearest live operator within `maxRange` tiles of `(x, y)`.\n * @param {number} x\n * @param {number} y\n * @param {number} maxRange\n * @returns {ArkEntitySnapshot | null}\n */\nfunction findNearestOperator(x, y, maxRange) {\n  const ops = ark.listOperators();\n  /** @type {ArkEntitySnapshot | null} */\n  let best = null;\n  let bestDist = maxRange + 1e-6;\n  for (let i = 0; i < ops.length; i++) {\n    const op = ops[i];\n    if (!op.alive || op.side !== ark.SideType.ALLY) continue;\n    const d = ark.dist(x, y, op.x, op.y);\n    if (d <= bestDist) {\n      bestDist = d;\n      best = op;\n    }\n  }\n  return best;\n}\n\n/**\n * Restore the Boss's phase-appropriate animation overrides and resume looping locomotion cleanly.\n */\nfunction restorePhaseAnimsAndMove() {\n  if (bossUid === 0 || bossInvuln || transitioning) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n  if (ark.hasBuff(bossUid, \"stun\")) return;\n  if (inPhase2) {\n    ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true);\n    ark.playAnim(bossUid, \"Move_2\");\n  } else {\n    ark.replaceAnim(bossUid, {}, true);\n    ark.playAnim(bossUid, \"Move\");\n  }\n}\n\n/**\n * Stop Boss in place via native `arbiter_cast_lock` and map `Idle -> castAnimKey` so Enemy's\n * native IDLE transition never cuts off the non-looping cast animation early.\n * @param {string} castAnimKey\n * @param {number} durationSec\n */\nfunction playStopCastAnim(castAnimKey, durationSec) {\n  if (bossUid === 0) return;\n  if (inPhase2) {\n    ark.replaceAnim(\n      bossUid,\n      { Move: \"Move_2\", Idle: castAnimKey, Attack: \"Skill_3_Attack\" },\n      true\n    );\n  } else {\n    ark.replaceAnim(bossUid, { Idle: castAnimKey }, true);\n  }\n  ark.addBuff(bossUid, BUFF_CAST_LOCK, bossUid, { duration: durationSec });\n  ark.playAnim(bossUid, castAnimKey);\n}\n\n/**\n * Compute Phase 2 card-call priority rank: SPECIAL (0) > SUPPORT (1) > OTHER (2).\n * @param {number} prof\n * @returns {number}\n */\nfunction cardPriorityRank(prof) {\n  if (prof === ark.ProfessionCategory.SPECIAL) return 0;\n  if (prof === ark.ProfessionCategory.SUPPORT) return 1;\n  return 2;\n}\n\n/**\n * Execute one Phase 2 hand-card call: clear previous round's DoT, pick highest-priority\n * ready operator card (`SPECIAL > SUPPORT > OTHER`), override raw cost to 0, and move to leftmost (`index 0`).\n */\nfunction performCardCall() {\n  if (bossUid === 0 || !inPhase2 || bossInvuln) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n\n  clearAllPunishDots();\n  calledCardKey = \"\";\n  ark.stageCancelScheduled(\"arbiter_cost_clear\");\n  ark.clearRawCostOverride();\n\n  const cards = ark.listDeckCards();\n  const nonOpMask = ark.ProfessionCategory.TOKEN | ark.ProfessionCategory.TRAP;\n  /** @type {ArkCardInfo | null} */\n  let picked = null;\n  let bestRank = 99;\n\n  for (let i = 0; i < cards.length; i++) {\n    const c = cards[i];\n    if (c.isTokenCard || c.isHidden) continue;\n    if (!c.readyToSpawn || c.remainingCnt <= 0 || c.state !== 1) continue;\n    if ((c.profession & nonOpMask) !== 0) continue;\n    const rank = cardPriorityRank(c.profession);\n    if (rank < bestRank) {\n      bestRank = rank;\n      picked = c;\n      if (rank === 0) break;\n    }\n  }\n\n  if (!picked) {\n    ark.pushEvent({ kind: \"card_call_skipped\", reason: \"no_ready_operator_card\" });\n    return;\n  }\n\n  calledCardKey = picked.key;\n  /** @type {Record<string, number>} */\n  const costMap = {};\n  costMap[picked.key] = 0;\n  ark.overrideRawCosts(\"arbiter_call_card\", costMap, -1);\n  ark.sortDeck();\n  ark.moveCardToIndex(picked.key, 0);\n  playStopCastAnim(\"Edict\", EDICT_CAST_LOCK_SEC);\n  ark.spawnEffect(\"logos_skill2_start_01\", bossUid, { source: bossUid });\n  ark.spawnEffect(\"logos_skill2_buff_01\", bossUid, { source: bossUid });\n\n  ark.incMetric(\"card_calls\", 1);\n  ark.pushEvent({\n    kind: \"card_called\",\n    cardKey: picked.key,\n    profession: picked.profession,\n    rank: bestRank,\n  });\n}\n\n/**\n * Fire 1 captured projectile at its original shooter (or nearest live operator).\n */\nfunction fireCapturedVolley() {\n  if (bossUid === 0 || bossInvuln) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n  if (ark.hasBuff(bossUid, \"stun\")) return;\n\n  /** @type {CapturedProj | null} */\n  let item = null;\n  /** @type {ArkProjectileSnapshot | null} */\n  let pSnap = null;\n  while (captured.length > 0) {\n    const cand = captured.shift();\n    if (!cand) break;\n    capturedSet.delete(cand.uid);\n    const snap = ark.getProjectile(cand.uid);\n    if (snap && !snap.isStopped) {\n      item = cand;\n      pSnap = snap;\n      break;\n    }\n  }\n  syncCapturedMetric();\n  if (!item || !pSnap) return;\n\n  /** @type {ArkEntitySnapshot | null} */\n  let target = ark.getEntity(item.shooterUid);\n  if (\n    !target ||\n    !target.alive ||\n    target.side !== ark.SideType.ALLY ||\n    ark.dist(boss.x, boss.y, target.x, target.y) > VOLLEY_RANGE\n  ) {\n    target = findNearestOperator(boss.x, boss.y, VOLLEY_RANGE);\n  }\n  if (!target) {\n    captured.unshift(item);\n    capturedSet.add(item.uid);\n    syncCapturedMetric();\n    return;\n  }\n\n  const dx = target.x - pSnap.x;\n  const dy = target.y - pSnap.y;\n  const dist = Math.sqrt(dx * dx + dy * dy);\n  const ux = dist > 0.01 ? dx / dist : -1.0;\n  const uy = dist > 0.01 ? dy / dist : 0.0;\n\n  // Preserve the original shooter's snapshotted ATK via `atkScale = capturedAtk / boss.atk`\n  // so BattleFormula computes full DEF/MR mitigation directly from the hijacked shot's real ATK!\n  const effectiveAtkScale =\n    item.capturedAtk > 0 && boss.atk > 0 ? item.capturedAtk / boss.atk : 1.0;\n\n  // Stop in place cleanly while flinging the captured projectile back at a clearly readable speed.\n  playStopCastAnim(\"Volley\", VOLLEY_CAST_LOCK_SEC);\n  ark.setProjectileLifeTime(item.uid, pSnap.currentTime + 6.0);\n  ark.setProjectileTrajectory(item.uid, {\n    kind: \"rebound\",\n    vx: ux * VOLLEY_SPEED,\n    vy: uy * VOLLEY_SPEED,\n    maxBounces: 0,\n    bounceOnHighland: false,\n    bounceOnBounds: true,\n    dealDamage: true,\n    targetSide: ark.SideType.ALLY,\n    hitRadius: VOLLEY_HIT_RADIUS,\n    hitCooldown: 0.5,\n    damageType: item.damageType,\n    atkScale: effectiveAtkScale,\n    sourceUid: bossUid,\n  });\n  firedSet.add(item.uid);\n  ark.spawnEffect(\"logos_skill3_start_02\", bossUid, { source: bossUid });\n\n  ark.incMetric(\"volley_fired\", 1);\n  ark.pushEvent({\n    kind: \"volley_fired\",\n    projUid: item.uid,\n    shooterId: item.shooterId,\n    capturedAtk: item.capturedAtk,\n    damageType: item.damageType,\n    targetId: target.id,\n    targetUid: target.uid,\n    remaining: captured.length,\n  });\n}\n\n// ============================================================================\n// Event Hooks (100% Discrete Event-Driven — ZERO `tick`!)\n// ============================================================================\n\nark.on(\"enemyBorn\", (e) => {\n  if (e.id !== BOSS_ID) return;\n  bossUid = e.uid;\n  inPhase2 = false;\n  bossInvuln = false;\n  transitioning = false;\n  callTimerStarted = false;\n  calledCardKey = \"\";\n  punishStacks = 0;\n  captured = [];\n  capturedSet.clear();\n  firedSet.clear();\n  ark.setMetric(\"phase\", 1);\n  ark.setMetric(\"rebirths\", 0);\n  ark.setMetric(\"captured_count\", 0);\n  ark.setMetric(\"punish_stacks\", 0);\n});\n\nark.on(\"beforeSetHp\", (ctx) => {\n  if (bossUid === 0 || ctx.uid !== bossUid) return;\n  if (ctx.value > 0) return;\n\n  if (bossInvuln) {\n    return 1;\n  }\n  if (!inPhase2 && !transitioning) {\n    transitioning = true;\n    bossInvuln = true;\n    ark.addBuff(bossUid, BUFF_INVULN, bossUid, null);\n    ark.replaceAnim(bossUid, { Move: \"Phase_Shift\", Idle: \"Phase_Shift\" }, true);\n    ark.playAnim(bossUid, \"Phase_Shift\");\n    ark.spawnEffect(\"logos_skill3_start_01_l\", bossUid, { source: bossUid });\n    ark.incMetric(\"rebirths\", 1);\n    ark.pushEvent({ kind: \"phase_transition_start\", fromPhase: 1, toPhase: 2 });\n    ark.stageCancelScheduled(\"arbiter_rebirth\");\n    ark.stageSchedule(1, \"arbiter_refill_hp\", { uid: bossUid }, { groupKey: \"arbiter_rebirth\" });\n    ark.stageSchedule(REBIRTH_FRAMES, \"arbiter_enter_p2\", { uid: bossUid }, { groupKey: \"arbiter_rebirth\" });\n    return 1;\n  }\n});\n\nark.on(\"stageTimer\", (ev) => {\n  const payload = /** @type {{ uid?: number }} */ (ev.payload || {});\n  if (ev.tag === \"arbiter_clear_cost_override\") {\n    if (calledCardKey === \"\") {\n      ark.clearRawCostOverride();\n    }\n    return;\n  }\n  if (bossUid === 0 || payload.uid !== bossUid) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n\n  if (ev.tag === \"arbiter_refill_hp\") {\n    if (boss.maxHp > 0) {\n      ark.setHp(bossUid, boss.maxHp);\n    }\n    return;\n  }\n  if (ev.tag === \"arbiter_enter_p2\") {\n    transitioning = false;\n    bossInvuln = false;\n    inPhase2 = true;\n    ark.removeBuff(bossUid, BUFF_INVULN);\n    ark.addBuff(bossUid, BUFF_PHASE2, bossUid, null);\n    ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true);\n    ark.playAnim(bossUid, \"Move_2\");\n    const refreshed = ark.getEntity(bossUid);\n    if (refreshed && refreshed.alive && refreshed.maxHp > 0) {\n      ark.setHp(bossUid, refreshed.maxHp);\n    }\n    ark.setMetric(\"phase\", 2);\n    if (!callTimerStarted) {\n      callTimerStarted = true;\n      ark.addBuff(bossUid, BUFF_CALL_TIMER, bossUid, null);\n    }\n    ark.pushEvent({\n      kind: \"phase_entered\",\n      phase: 2,\n      maxHp: refreshed ? refreshed.maxHp : boss.maxHp,\n      atk: refreshed ? refreshed.atk : boss.atk,\n    });\n  }\n});\n\nark.on(\"projectileAuraEnter\", (proj, owner, auraId) => {\n  if (bossUid === 0 || bossInvuln) return;\n  if (!owner || owner.uid !== bossUid || auraId !== CAPTURE_AURA_ID) return;\n  if (captured.length >= MAX_CAPTURED_PROJECTILES) return;\n  if (capturedSet.has(proj.uid) || firedSet.has(proj.uid)) return;\n\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n  if (ark.hasBuff(bossUid, \"stun\")) return;\n\n  const src = ark.getEntity(proj.sourceUid);\n  if (!src || src.side !== ark.SideType.ALLY) return;\n  if (src.profession === ark.ProfessionCategory.MEDIC) return;\n\n  // Seamlessly curve the incoming projectile into orbit from its exact entry angle on the 0.7-tile perimeter!\n  const dx = proj.x - boss.x;\n  const dy = proj.y - boss.y;\n  const captureDist = Math.hypot(dx, dy);\n  const startAngle =\n    captureDist > 1e-4\n      ? Math.atan2(dy, dx)\n      : captured.length * ((Math.PI * 2) / MAX_CAPTURED_PROJECTILES);\n  ark.setProjectileLifeTime(proj.uid, proj.currentTime + 60.0);\n  const ok = ark.setProjectileTrajectory(proj.uid, {\n    kind: \"orbit\",\n    centerUid: bossUid,\n    radius: CAPTURE_ORBIT_RADIUS,\n    angularSpeed: 3.2,\n    startAngle,\n    dealDamage: false,\n    hitRadius: 0.0,\n    sourceUid: bossUid,\n  });\n  if (!ok) return;\n\n  ark.spawnEffect(\"logos_talent_hit_01\", bossUid, { source: bossUid });\n  const capturedAtk = src.atk > 0 ? src.atk : boss.atk;\n  const isArtsShooter =\n    src.profession === ark.ProfessionCategory.CASTER ||\n    src.profession === ark.ProfessionCategory.SUPPORT;\n  const damageType = isArtsShooter ? ark.DamageType.MAGICAL : ark.DamageType.PHYSICAL;\n\n  captured.push({\n    uid: proj.uid,\n    shooterUid: proj.sourceUid,\n    shooterId: src.id,\n    key: proj.key,\n    capturedAtk,\n    damageType,\n  });\n  capturedSet.add(proj.uid);\n  ark.incMetric(\"captured_total\", 1);\n  syncCapturedMetric();\n  ark.pushEvent({\n    kind: \"projectile_captured\",\n    projUid: proj.uid,\n    key: proj.key,\n    shooterUid: proj.sourceUid,\n    shooterId: src.id,\n    capturedAtk,\n    damageType,\n    captureDist: Math.round(captureDist * 1000) / 1000,\n    count: captured.length,\n  });\n});\n\nark.on(\"projectileCustomHit\", (proj, target, damage) => {\n  if (!firedSet.has(proj.uid)) return;\n  firedSet.delete(proj.uid);\n  ark.stopProjectile(proj.uid);\n  ark.spawnEffect(\"logos_skill3_hit_01\", target.uid, { source: bossUid });\n  ark.incMetric(\"volley_hits\", 1);\n  ark.pushEvent({\n    kind: \"volley_hit\",\n    projUid: proj.uid,\n    targetId: target.id,\n    targetUid: target.uid,\n    damage,\n  });\n});\n\nark.on(\"projectileStop\", (proj) => {\n  removeCapturedUid(proj.uid);\n  firedSet.delete(proj.uid);\n});\n\nark.on(\"buffStart\", (buffKey, ownerUid) => {\n  if (ownerUid !== bossUid) return;\n  if (buffKey === \"stun\") {\n    ark.replaceAnim(bossUid, { Move: \"Stun\", Idle: \"Stun\" }, true);\n    ark.playAnim(bossUid, \"Stun\");\n  }\n});\n\nark.on(\"buffFinish\", (buffKey, ownerUid) => {\n  if (ownerUid !== bossUid) return;\n  if (buffKey === BUFF_CAST_LOCK) {\n    restorePhaseAnimsAndMove();\n    return;\n  }\n  if (buffKey === \"stun\") {\n    if (inPhase2) {\n      ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true);\n      ark.playAnim(bossUid, \"Move_2\");\n    } else {\n      ark.replaceAnim(bossUid, {}, true);\n      ark.playAnim(bossUid, \"Move\");\n    }\n    // Clear the 0-cost override cleanly after the official stun window (safely after deploy DP deduction)\n    // as long as a new call hasn't started.\n    if (calledCardKey === \"\") {\n      ark.clearRawCostOverride();\n    }\n  }\n});\n\nark.on(\"actionNode\", (actionName, snapshot) => {\n  if (actionName === \"ark.js.arbiter.fire_volley\") {\n    fireCapturedVolley();\n    return true;\n  }\n  if (actionName === \"ark.js.arbiter.call_card\") {\n    performCardCall();\n    return true;\n  }\n  if (actionName === \"ark.js.arbiter.punish_dot_tick\") {\n    if (bossUid === 0 || punishStacks <= 0) return true;\n    const boss = ark.getEntity(bossUid);\n    if (!boss || !boss.alive) return true;\n    const tgtUid =\n      snapshot.targetUid !== 0 && snapshot.targetUid !== bossUid\n        ? snapshot.targetUid\n        : snapshot.sourceUid;\n    if (tgtUid === 0 || tgtUid === bossUid) return true;\n    const dmg = ark.dealDamage(\n      bossUid,\n      tgtUid,\n      ark.DamageType.MAGICAL,\n      PUNISH_DOT_ATK_SCALE_PER_STACK * punishStacks,\n      ark.ApplyWay.RANGED,\n      ark.AttackType.BUFF\n    );\n    ark.spawnEffect(\"logos_talent_hit_01\", tgtUid, { source: bossUid });\n    ark.incMetric(\"punish_dot_ticks\", 1);\n    ark.incMetric(\"punish_dot_damage\", dmg);\n    return true;\n  }\n  return true;\n});\n\nark.on(\"characterBorn\", (ent) => {\n  if (bossUid === 0 || !inPhase2 || bossInvuln) return;\n  if (ent.side !== ark.SideType.ALLY || ent.isToken || ent.isTrap || ent.isAllyMover) return;\n\n  if (calledCardKey !== \"\") {\n    if (ent.id === calledCardKey) {\n      // Answered the call: clear captured projectiles & inflict official 3s BuffDB `\"stun\"`!\n      // Note: Do NOT clearRawCostOverride() synchronously inside characterBorn,\n      // because BattleController deducts card.cost immediately after OnBorn;\n      // schedule a 1-frame clear so 0-cost override clears immediately after DP deduction\n      // even if `\"stun\"` is resisted or prevented (also guarded in `buffFinish(\"stun\")`).\n      const answeredKey = calledCardKey;\n      calledCardKey = \"\";\n      const cleared = clearAllCapturedProjectiles();\n      ark.spawnEffect(\"logos_skill3_range_end_01\", bossUid, { source: bossUid });\n      ark.addBuff(bossUid, \"stun\", ent.uid, { stun: 3.0 });\n      ark.stageCancelScheduled(\"arbiter_cost_clear\");\n      ark.stageSchedule(1, \"arbiter_clear_cost_override\", { uid: bossUid }, { groupKey: \"arbiter_cost_clear\" });\n      ark.incMetric(\"call_answered\", 1);\n      ark.pushEvent({\n        kind: \"call_answered\",\n        cardKey: answeredKey,\n        clearedProjectiles: cleared,\n      });\n      return;\n    }\n\n    // Wrong card played while a call is active: stack field-wide magical DoT until next call!\n    punishStacks += 1;\n    ark.setMetric(\"punish_stacks\", punishStacks);\n    ark.incMetric(\"wrong_card_deploys\", 1);\n    const ops = ark.listOperators();\n    for (let i = 0; i < ops.length; i++) {\n      const op = ops[i];\n      if (!op.alive) continue;\n      if (op.uid === ent.uid) {\n        for (let k = 0; k < punishStacks; k++) {\n          ark.addBuff(op.uid, BUFF_PUNISH_DOT, bossUid, null);\n        }\n      } else {\n        ark.addBuff(op.uid, BUFF_PUNISH_DOT, bossUid, null);\n      }\n    }\n    ark.pushEvent({\n      kind: \"wrong_card_punish\",\n      cardKey: ent.id,\n      expectedKey: calledCardKey,\n      punishStacks,\n    });\n    return;\n  }\n\n  if (punishStacks > 0) {\n    for (let k = 0; k < punishStacks; k++) {\n      ark.addBuff(ent.uid, BUFF_PUNISH_DOT, bossUid, null);\n    }\n  }\n});\n\nark.on(\"entityFinish\", (ent, _reason) => {\n  if (ent.uid !== bossUid) return;\n  ark.stageCancelScheduled(\"arbiter_rebirth\");\n  ark.stageCancelScheduled(\"arbiter_cost_clear\");\n  calledCardKey = \"\";\n  ark.clearRawCostOverride();\n  clearAllPunishDots();\n  clearAllCapturedProjectiles();\n  bossUid = 0;\n  inPhase2 = false;\n  bossInvuln = false;\n  transitioning = false;\n  callTimerStarted = false;\n});\n",
+  "script_file": "scripts/enemy_custom_arsenal_arbiter.js",
+  "script_ast": {
+    "ok": true,
+    "tsVersion": "5.9.3",
+    "helpers": [
+      {
+        "name": "syncCapturedMetric",
+        "params": [],
+        "startLine": 68,
+        "endLine": 70
+      },
+      {
+        "name": "removeCapturedUid",
+        "params": [
+          "puid"
+        ],
+        "startLine": 76,
+        "endLine": 86
+      },
+      {
+        "name": "clearAllCapturedProjectiles",
+        "params": [],
+        "startLine": 92,
+        "endLine": 101
+      },
+      {
+        "name": "clearAllPunishDots",
+        "params": [],
+        "startLine": 106,
+        "endLine": 113
+      },
+      {
+        "name": "findNearestOperator",
+        "params": [
+          "x",
+          "y",
+          "maxRange"
+        ],
+        "startLine": 122,
+        "endLine": 137
+      },
+      {
+        "name": "restorePhaseAnimsAndMove",
+        "params": [],
+        "startLine": 142,
+        "endLine": 154
+      },
+      {
+        "name": "playStopCastAnim",
+        "params": [
+          "castAnimKey",
+          "durationSec"
+        ],
+        "startLine": 162,
+        "endLine": 175
+      },
+      {
+        "name": "cardPriorityRank",
+        "params": [
+          "prof"
+        ],
+        "startLine": 182,
+        "endLine": 186
+      },
+      {
+        "name": "performCardCall",
+        "params": [],
+        "startLine": 192,
+        "endLine": 244
+      },
+      {
+        "name": "fireCapturedVolley",
+        "params": [],
+        "startLine": 249,
+        "endLine": 333
+      }
+    ],
+    "handlers": [
+      {
+        "event": "enemyBorn",
+        "params": [
+          "e"
+        ],
+        "startLine": 339,
+        "endLine": 355,
+        "telemetrySkipped": 4,
+        "stateWrites": [
+          "bossInvuln",
+          "bossUid",
+          "callTimerStarted",
+          "calledCardKey",
+          "captured",
+          "inPhase2",
+          "punishStacks",
+          "transitioning"
+        ],
+        "nodes": [
+          {
+            "id": "h1_enemyBorn_ev_1",
+            "kind": "event",
+            "event": "enemyBorn",
+            "params": [
+              "e"
+            ],
+            "line": 339,
+            "endLine": 355,
+            "label": "ark.on(\"enemyBorn\")"
+          },
+          {
+            "id": "h1_enemyBorn_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "e.id !== BOSS_ID",
+            "line": 340,
+            "label": "前置守卫：若 e.id !== BOSS_ID 则跳过"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h1_enemyBorn_e_1",
+            "source": "h1_enemyBorn_ev_1",
+            "target": "h1_enemyBorn_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          }
+        ]
+      },
+      {
+        "event": "beforeSetHp",
+        "params": [
+          "ctx"
+        ],
+        "startLine": 357,
+        "endLine": 378,
+        "telemetrySkipped": 2,
+        "stateWrites": [
+          "bossInvuln",
+          "transitioning"
+        ],
+        "nodes": [
+          {
+            "id": "h2_beforeSetHp_ev_1",
+            "kind": "event",
+            "event": "beforeSetHp",
+            "params": [
+              "ctx"
+            ],
+            "line": 357,
+            "endLine": 378,
+            "label": "ark.on(\"beforeSetHp\")"
+          },
+          {
+            "id": "h2_beforeSetHp_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "bossUid === 0 || ctx.uid !== bossUid",
+            "line": 358,
+            "label": "前置守卫：若 bossUid === 0 || ctx.uid !== bossUid 则跳过"
+          },
+          {
+            "id": "h2_beforeSetHp_cond_3",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "ctx.value > 0",
+            "line": 359,
+            "label": "前置守卫：若 ctx.value > 0 则跳过"
+          },
+          {
+            "id": "h2_beforeSetHp_cond_4",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "bossInvuln",
+            "line": 361,
+            "label": "条件：bossInvuln"
+          },
+          {
+            "id": "h2_beforeSetHp_ret_5",
+            "kind": "return",
+            "expr": "1",
+            "line": 362,
+            "label": "return 1"
+          },
+          {
+            "id": "h2_beforeSetHp_cond_6",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "!inPhase2 && !transitioning",
+            "line": 364,
+            "label": "条件：!inPhase2 && !transitioning"
+          },
+          {
+            "id": "h2_beforeSetHp_act_7",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "bossUid",
+              "BUFF_INVULN",
+              "bossUid",
+              "null"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 367,
+            "label": "ark.addBuff(bossUid, BUFF_INVULN, bossUid, null)"
+          },
+          {
+            "id": "h2_beforeSetHp_act_8",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Move: \"Phase_Shift\", Idle: \"Phase_Shift\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 368,
+            "label": "ark.replaceAnim(bossUid, { Move: \"Phase_Shift\", Idle: \"Phase_Shift\" }, true)"
+          },
+          {
+            "id": "h2_beforeSetHp_act_9",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Phase_Shift\""
+            ],
+            "literalArgs": [
+              null,
+              "Phase_Shift"
+            ],
+            "line": 369,
+            "label": "ark.playAnim(bossUid, \"Phase_Shift\")"
+          },
+          {
+            "id": "h2_beforeSetHp_act_10",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_skill3_start_01_l\"",
+              "bossUid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_skill3_start_01_l",
+              null,
+              null
+            ],
+            "line": 370,
+            "label": "ark.spawnEffect(\"logos_skill3_start_01_l\", bossUid, { source: bossUid })"
+          },
+          {
+            "id": "h2_beforeSetHp_act_11",
+            "kind": "action",
+            "api": "ark.stageCancelScheduled",
+            "apiName": "stageCancelScheduled",
+            "category": "state",
+            "args": [
+              "\"arbiter_rebirth\""
+            ],
+            "literalArgs": [
+              "arbiter_rebirth"
+            ],
+            "line": 373,
+            "label": "ark.stageCancelScheduled(\"arbiter_rebirth\")"
+          },
+          {
+            "id": "h2_beforeSetHp_act_12",
+            "kind": "action",
+            "api": "ark.stageSchedule",
+            "apiName": "stageSchedule",
+            "category": "state",
+            "args": [
+              "1",
+              "\"arbiter_refill_hp\"",
+              "{ uid: bossUid }",
+              "{ groupKey: \"arbiter_rebirth\" }"
+            ],
+            "literalArgs": [
+              1,
+              "arbiter_refill_hp",
+              null,
+              null
+            ],
+            "line": 374,
+            "label": "ark.stageSchedule(1, \"arbiter_refill_hp\", { uid: bossUid }, { groupKey: \"arbiter_rebirth\" })"
+          },
+          {
+            "id": "h2_beforeSetHp_act_13",
+            "kind": "action",
+            "api": "ark.stageSchedule",
+            "apiName": "stageSchedule",
+            "category": "state",
+            "args": [
+              "REBIRTH_FRAMES",
+              "\"arbiter_enter_p2\"",
+              "{ uid: bossUid }",
+              "{ groupKey: \"arbiter_rebirth\" }"
+            ],
+            "literalArgs": [
+              null,
+              "arbiter_enter_p2",
+              null,
+              null
+            ],
+            "line": 375,
+            "label": "ark.stageSchedule(REBIRTH_FRAMES, \"arbiter_enter_p2\", { uid: bossUid }, { groupKey: \"arbiter_rebirth\" })"
+          },
+          {
+            "id": "h2_beforeSetHp_ret_14",
+            "kind": "return",
+            "expr": "1",
+            "line": 376,
+            "label": "return 1"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h2_beforeSetHp_e_1",
+            "source": "h2_beforeSetHp_ev_1",
+            "target": "h2_beforeSetHp_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_2",
+            "source": "h2_beforeSetHp_cond_2",
+            "target": "h2_beforeSetHp_cond_3",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h2_beforeSetHp_e_3",
+            "source": "h2_beforeSetHp_cond_3",
+            "target": "h2_beforeSetHp_cond_4",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h2_beforeSetHp_e_4",
+            "source": "h2_beforeSetHp_cond_4",
+            "target": "h2_beforeSetHp_ret_5",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h2_beforeSetHp_e_5",
+            "source": "h2_beforeSetHp_cond_4",
+            "target": "h2_beforeSetHp_cond_6",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_6",
+            "source": "h2_beforeSetHp_cond_6",
+            "target": "h2_beforeSetHp_act_7",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h2_beforeSetHp_e_7",
+            "source": "h2_beforeSetHp_act_7",
+            "target": "h2_beforeSetHp_act_8",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_8",
+            "source": "h2_beforeSetHp_act_8",
+            "target": "h2_beforeSetHp_act_9",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_9",
+            "source": "h2_beforeSetHp_act_9",
+            "target": "h2_beforeSetHp_act_10",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_10",
+            "source": "h2_beforeSetHp_act_10",
+            "target": "h2_beforeSetHp_act_11",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_11",
+            "source": "h2_beforeSetHp_act_11",
+            "target": "h2_beforeSetHp_act_12",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_12",
+            "source": "h2_beforeSetHp_act_12",
+            "target": "h2_beforeSetHp_act_13",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h2_beforeSetHp_e_13",
+            "source": "h2_beforeSetHp_act_13",
+            "target": "h2_beforeSetHp_ret_14",
+            "edgeType": "exec",
+            "label": ""
+          }
+        ]
+      },
+      {
+        "event": "stageTimer",
+        "params": [
+          "ev"
+        ],
+        "startLine": 380,
+        "endLine": 422,
+        "telemetrySkipped": 2,
+        "stateWrites": [
+          "bossInvuln",
+          "callTimerStarted",
+          "inPhase2",
+          "transitioning"
+        ],
+        "nodes": [
+          {
+            "id": "h3_stageTimer_ev_1",
+            "kind": "event",
+            "event": "stageTimer",
+            "params": [
+              "ev"
+            ],
+            "line": 380,
+            "endLine": 422,
+            "label": "ark.on(\"stageTimer\")"
+          },
+          {
+            "id": "h3_stageTimer_cond_2",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "ev.tag === \"arbiter_clear_cost_override\"",
+            "line": 382,
+            "label": "条件：ev.tag === \"arbiter_clear_cost_override\""
+          },
+          {
+            "id": "h3_stageTimer_cond_3",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "calledCardKey === \"\"",
+            "line": 383,
+            "label": "条件：calledCardKey === \"\""
+          },
+          {
+            "id": "h3_stageTimer_act_4",
+            "kind": "action",
+            "api": "ark.clearRawCostOverride",
+            "apiName": "clearRawCostOverride",
+            "category": "api",
+            "args": [],
+            "literalArgs": [],
+            "line": 384,
+            "label": "ark.clearRawCostOverride()"
+          },
+          {
+            "id": "h3_stageTimer_cond_5",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "bossUid === 0 || payload.uid !== bossUid",
+            "line": 388,
+            "label": "前置守卫：若 bossUid === 0 || payload.uid !== bossUid 则跳过"
+          },
+          {
+            "id": "h3_stageTimer_cond_6",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "!boss || !boss.alive",
+            "line": 390,
+            "label": "前置守卫：若 !boss || !boss.alive 则跳过"
+          },
+          {
+            "id": "h3_stageTimer_cond_7",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "ev.tag === \"arbiter_refill_hp\"",
+            "line": 392,
+            "label": "条件：ev.tag === \"arbiter_refill_hp\""
+          },
+          {
+            "id": "h3_stageTimer_cond_8",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "boss.maxHp > 0",
+            "line": 393,
+            "label": "条件：boss.maxHp > 0"
+          },
+          {
+            "id": "h3_stageTimer_act_9",
+            "kind": "action",
+            "api": "ark.setHp",
+            "apiName": "setHp",
+            "category": "state",
+            "args": [
+              "bossUid",
+              "boss.maxHp"
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 394,
+            "label": "ark.setHp(bossUid, boss.maxHp)"
+          },
+          {
+            "id": "h3_stageTimer_cond_10",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "ev.tag === \"arbiter_enter_p2\"",
+            "line": 398,
+            "label": "条件：ev.tag === \"arbiter_enter_p2\""
+          },
+          {
+            "id": "h3_stageTimer_act_11",
+            "kind": "action",
+            "api": "ark.removeBuff",
+            "apiName": "removeBuff",
+            "category": "buff",
+            "args": [
+              "bossUid",
+              "BUFF_INVULN"
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 402,
+            "label": "ark.removeBuff(bossUid, BUFF_INVULN)"
+          },
+          {
+            "id": "h3_stageTimer_act_12",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "bossUid",
+              "BUFF_PHASE2",
+              "bossUid",
+              "null"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 403,
+            "label": "ark.addBuff(bossUid, BUFF_PHASE2, bossUid, null)"
+          },
+          {
+            "id": "h3_stageTimer_act_13",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 404,
+            "label": "ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true)"
+          },
+          {
+            "id": "h3_stageTimer_act_14",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Move_2\""
+            ],
+            "literalArgs": [
+              null,
+              "Move_2"
+            ],
+            "line": 405,
+            "label": "ark.playAnim(bossUid, \"Move_2\")"
+          },
+          {
+            "id": "h3_stageTimer_cond_15",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "refreshed && refreshed.alive && refreshed.maxHp > 0",
+            "line": 407,
+            "label": "条件：refreshed && refreshed.alive && refreshed.maxHp > 0"
+          },
+          {
+            "id": "h3_stageTimer_act_16",
+            "kind": "action",
+            "api": "ark.setHp",
+            "apiName": "setHp",
+            "category": "state",
+            "args": [
+              "bossUid",
+              "refreshed.maxHp"
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 408,
+            "label": "ark.setHp(bossUid, refreshed.maxHp)"
+          },
+          {
+            "id": "h3_stageTimer_cond_17",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "!callTimerStarted",
+            "line": 411,
+            "label": "条件：!callTimerStarted"
+          },
+          {
+            "id": "h3_stageTimer_act_18",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "bossUid",
+              "BUFF_CALL_TIMER",
+              "bossUid",
+              "null"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 413,
+            "label": "ark.addBuff(bossUid, BUFF_CALL_TIMER, bossUid, null)"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h3_stageTimer_e_1",
+            "source": "h3_stageTimer_ev_1",
+            "target": "h3_stageTimer_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_2",
+            "source": "h3_stageTimer_cond_2",
+            "target": "h3_stageTimer_cond_3",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h3_stageTimer_e_3",
+            "source": "h3_stageTimer_cond_3",
+            "target": "h3_stageTimer_act_4",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h3_stageTimer_e_4",
+            "source": "h3_stageTimer_cond_2",
+            "target": "h3_stageTimer_cond_5",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_5",
+            "source": "h3_stageTimer_cond_5",
+            "target": "h3_stageTimer_cond_6",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h3_stageTimer_e_6",
+            "source": "h3_stageTimer_cond_6",
+            "target": "h3_stageTimer_cond_7",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h3_stageTimer_e_7",
+            "source": "h3_stageTimer_cond_7",
+            "target": "h3_stageTimer_cond_8",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h3_stageTimer_e_8",
+            "source": "h3_stageTimer_cond_8",
+            "target": "h3_stageTimer_act_9",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h3_stageTimer_e_9",
+            "source": "h3_stageTimer_cond_7",
+            "target": "h3_stageTimer_cond_10",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_10",
+            "source": "h3_stageTimer_cond_10",
+            "target": "h3_stageTimer_act_11",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h3_stageTimer_e_11",
+            "source": "h3_stageTimer_act_11",
+            "target": "h3_stageTimer_act_12",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_12",
+            "source": "h3_stageTimer_act_12",
+            "target": "h3_stageTimer_act_13",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_13",
+            "source": "h3_stageTimer_act_13",
+            "target": "h3_stageTimer_act_14",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_14",
+            "source": "h3_stageTimer_act_14",
+            "target": "h3_stageTimer_cond_15",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_15",
+            "source": "h3_stageTimer_cond_15",
+            "target": "h3_stageTimer_act_16",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h3_stageTimer_e_16",
+            "source": "h3_stageTimer_act_16",
+            "target": "h3_stageTimer_cond_17",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_17",
+            "source": "h3_stageTimer_cond_15",
+            "target": "h3_stageTimer_cond_17",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h3_stageTimer_e_18",
+            "source": "h3_stageTimer_cond_17",
+            "target": "h3_stageTimer_act_18",
+            "edgeType": "exec",
+            "label": "满足"
+          }
+        ]
+      },
+      {
+        "event": "projectileAuraEnter",
+        "params": [
+          "proj",
+          "owner",
+          "auraId"
+        ],
+        "startLine": 424,
+        "endLine": 488,
+        "telemetrySkipped": 3,
+        "stateWrites": [],
+        "nodes": [
+          {
+            "id": "h4_projectileAuraEnter_ev_1",
+            "kind": "event",
+            "event": "projectileAuraEnter",
+            "params": [
+              "proj",
+              "owner",
+              "auraId"
+            ],
+            "line": 424,
+            "endLine": 488,
+            "label": "ark.on(\"projectileAuraEnter\")"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "bossUid === 0 || bossInvuln",
+            "line": 425,
+            "label": "前置守卫：若 bossUid === 0 || bossInvuln 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_3",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "!owner || owner.uid !== bossUid || auraId !== CAPTURE_AURA_ID",
+            "line": 426,
+            "label": "前置守卫：若 !owner || owner.uid !== bossUid || auraId !== CAPTURE_AURA_ID 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_4",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "captured.length >= MAX_CAPTURED_PROJECTILES",
+            "line": 427,
+            "label": "前置守卫：若 captured.length >= MAX_CAPTURED_PROJECTILES 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_5",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "capturedSet.has(proj.uid) || firedSet.has(proj.uid)",
+            "line": 428,
+            "label": "前置守卫：若 capturedSet.has(proj.uid) || firedSet.has(proj.uid) 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_6",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "!boss || !boss.alive",
+            "line": 431,
+            "label": "前置守卫：若 !boss || !boss.alive 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_7",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "ark.hasBuff(bossUid, \"stun\")",
+            "line": 432,
+            "label": "前置守卫：若 ark.hasBuff(bossUid, \"stun\") 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_8",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "!src || src.side !== ark.SideType.ALLY",
+            "line": 435,
+            "label": "前置守卫：若 !src || src.side !== ark.SideType.ALLY 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_9",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "src.profession === ark.ProfessionCategory.MEDIC",
+            "line": 436,
+            "label": "前置守卫：若 src.profession === ark.ProfessionCategory.MEDIC 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_act_10",
+            "kind": "action",
+            "api": "ark.setProjectileLifeTime",
+            "apiName": "setProjectileLifeTime",
+            "category": "projectile",
+            "args": [
+              "proj.uid",
+              "proj.currentTime + 60.0"
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 446,
+            "label": "ark.setProjectileLifeTime(proj.uid, proj.currentTime + 60.0)"
+          },
+          {
+            "id": "h4_projectileAuraEnter_act_11",
+            "kind": "action",
+            "api": "ark.setProjectileTrajectory",
+            "apiName": "setProjectileTrajectory",
+            "category": "projectile",
+            "args": [
+              "proj.uid",
+              "{ kind: \"orbit\", centerUid: bossUid, radius: CAPTURE_ORBIT_RADIUS, angularSpeed: 3.2, s..."
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 447,
+            "label": "ark.setProjectileTrajectory(proj.uid, { kind: \"orbit\", centerUid: bossUid, radius: CAPTURE_ORBIT_RADIUS, angularSpeed: 3.2, s...)"
+          },
+          {
+            "id": "h4_projectileAuraEnter_cond_12",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "!ok",
+            "line": 457,
+            "label": "前置守卫：若 !ok 则跳过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_act_13",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_talent_hit_01\"",
+              "bossUid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_talent_hit_01",
+              null,
+              null
+            ],
+            "line": 459,
+            "label": "ark.spawnEffect(\"logos_talent_hit_01\", bossUid, { source: bossUid })"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h4_projectileAuraEnter_e_1",
+            "source": "h4_projectileAuraEnter_ev_1",
+            "target": "h4_projectileAuraEnter_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_2",
+            "source": "h4_projectileAuraEnter_cond_2",
+            "target": "h4_projectileAuraEnter_cond_3",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_3",
+            "source": "h4_projectileAuraEnter_cond_3",
+            "target": "h4_projectileAuraEnter_cond_4",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_4",
+            "source": "h4_projectileAuraEnter_cond_4",
+            "target": "h4_projectileAuraEnter_cond_5",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_5",
+            "source": "h4_projectileAuraEnter_cond_5",
+            "target": "h4_projectileAuraEnter_cond_6",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_6",
+            "source": "h4_projectileAuraEnter_cond_6",
+            "target": "h4_projectileAuraEnter_cond_7",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_7",
+            "source": "h4_projectileAuraEnter_cond_7",
+            "target": "h4_projectileAuraEnter_cond_8",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_8",
+            "source": "h4_projectileAuraEnter_cond_8",
+            "target": "h4_projectileAuraEnter_cond_9",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_9",
+            "source": "h4_projectileAuraEnter_cond_9",
+            "target": "h4_projectileAuraEnter_act_10",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_10",
+            "source": "h4_projectileAuraEnter_act_10",
+            "target": "h4_projectileAuraEnter_act_11",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_11",
+            "source": "h4_projectileAuraEnter_act_11",
+            "target": "h4_projectileAuraEnter_cond_12",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h4_projectileAuraEnter_e_12",
+            "source": "h4_projectileAuraEnter_cond_12",
+            "target": "h4_projectileAuraEnter_act_13",
+            "edgeType": "exec",
+            "label": "通过"
+          }
+        ]
+      },
+      {
+        "event": "projectileCustomHit",
+        "params": [
+          "proj",
+          "target",
+          "damage"
+        ],
+        "startLine": 490,
+        "endLine": 503,
+        "telemetrySkipped": 2,
+        "stateWrites": [],
+        "nodes": [
+          {
+            "id": "h5_projectileCustomHit_ev_1",
+            "kind": "event",
+            "event": "projectileCustomHit",
+            "params": [
+              "proj",
+              "target",
+              "damage"
+            ],
+            "line": 490,
+            "endLine": 503,
+            "label": "ark.on(\"projectileCustomHit\")"
+          },
+          {
+            "id": "h5_projectileCustomHit_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "!firedSet.has(proj.uid)",
+            "line": 491,
+            "label": "前置守卫：若 !firedSet.has(proj.uid) 则跳过"
+          },
+          {
+            "id": "h5_projectileCustomHit_act_3",
+            "kind": "action",
+            "api": "ark.stopProjectile",
+            "apiName": "stopProjectile",
+            "category": "projectile",
+            "args": [
+              "proj.uid"
+            ],
+            "literalArgs": [
+              null
+            ],
+            "line": 493,
+            "label": "ark.stopProjectile(proj.uid)"
+          },
+          {
+            "id": "h5_projectileCustomHit_act_4",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_skill3_hit_01\"",
+              "target.uid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_skill3_hit_01",
+              null,
+              null
+            ],
+            "line": 494,
+            "label": "ark.spawnEffect(\"logos_skill3_hit_01\", target.uid, { source: bossUid })"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h5_projectileCustomHit_e_1",
+            "source": "h5_projectileCustomHit_ev_1",
+            "target": "h5_projectileCustomHit_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h5_projectileCustomHit_e_2",
+            "source": "h5_projectileCustomHit_cond_2",
+            "target": "h5_projectileCustomHit_act_3",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h5_projectileCustomHit_e_3",
+            "source": "h5_projectileCustomHit_act_3",
+            "target": "h5_projectileCustomHit_act_4",
+            "edgeType": "exec",
+            "label": ""
+          }
+        ]
+      },
+      {
+        "event": "projectileStop",
+        "params": [
+          "proj"
+        ],
+        "startLine": 505,
+        "endLine": 508,
+        "telemetrySkipped": 1,
+        "stateWrites": [],
+        "nodes": [
+          {
+            "id": "h6_projectileStop_ev_1",
+            "kind": "event",
+            "event": "projectileStop",
+            "params": [
+              "proj"
+            ],
+            "line": 505,
+            "endLine": 508,
+            "label": "ark.on(\"projectileStop\")"
+          }
+        ],
+        "edges": []
+      },
+      {
+        "event": "buffStart",
+        "params": [
+          "buffKey",
+          "ownerUid"
+        ],
+        "startLine": 510,
+        "endLine": 516,
+        "telemetrySkipped": 0,
+        "stateWrites": [],
+        "nodes": [
+          {
+            "id": "h7_buffStart_ev_1",
+            "kind": "event",
+            "event": "buffStart",
+            "params": [
+              "buffKey",
+              "ownerUid"
+            ],
+            "line": 510,
+            "endLine": 516,
+            "label": "ark.on(\"buffStart\")"
+          },
+          {
+            "id": "h7_buffStart_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "ownerUid !== bossUid",
+            "line": 511,
+            "label": "前置守卫：若 ownerUid !== bossUid 则跳过"
+          },
+          {
+            "id": "h7_buffStart_cond_3",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "buffKey === \"stun\"",
+            "line": 512,
+            "label": "条件：buffKey === \"stun\""
+          },
+          {
+            "id": "h7_buffStart_act_4",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Move: \"Stun\", Idle: \"Stun\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 513,
+            "label": "ark.replaceAnim(bossUid, { Move: \"Stun\", Idle: \"Stun\" }, true)"
+          },
+          {
+            "id": "h7_buffStart_act_5",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Stun\""
+            ],
+            "literalArgs": [
+              null,
+              "Stun"
+            ],
+            "line": 514,
+            "label": "ark.playAnim(bossUid, \"Stun\")"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h7_buffStart_e_1",
+            "source": "h7_buffStart_ev_1",
+            "target": "h7_buffStart_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h7_buffStart_e_2",
+            "source": "h7_buffStart_cond_2",
+            "target": "h7_buffStart_cond_3",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h7_buffStart_e_3",
+            "source": "h7_buffStart_cond_3",
+            "target": "h7_buffStart_act_4",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h7_buffStart_e_4",
+            "source": "h7_buffStart_act_4",
+            "target": "h7_buffStart_act_5",
+            "edgeType": "exec",
+            "label": ""
+          }
+        ]
+      },
+      {
+        "event": "buffFinish",
+        "params": [
+          "buffKey",
+          "ownerUid"
+        ],
+        "startLine": 518,
+        "endLine": 538,
+        "telemetrySkipped": 0,
+        "stateWrites": [],
+        "nodes": [
+          {
+            "id": "h8_buffFinish_ev_1",
+            "kind": "event",
+            "event": "buffFinish",
+            "params": [
+              "buffKey",
+              "ownerUid"
+            ],
+            "line": 518,
+            "endLine": 538,
+            "label": "ark.on(\"buffFinish\")"
+          },
+          {
+            "id": "h8_buffFinish_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "ownerUid !== bossUid",
+            "line": 519,
+            "label": "前置守卫：若 ownerUid !== bossUid 则跳过"
+          },
+          {
+            "id": "h8_buffFinish_cond_3",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "buffKey === BUFF_CAST_LOCK",
+            "line": 520,
+            "label": "条件：buffKey === BUFF_CAST_LOCK"
+          },
+          {
+            "id": "h8_buffFinish_cond_4",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "inPhase2",
+            "line": 147,
+            "label": "条件：inPhase2"
+          },
+          {
+            "id": "h8_buffFinish_act_5",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 148,
+            "label": "ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true)"
+          },
+          {
+            "id": "h8_buffFinish_act_6",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Move_2\""
+            ],
+            "literalArgs": [
+              null,
+              "Move_2"
+            ],
+            "line": 149,
+            "label": "ark.playAnim(bossUid, \"Move_2\")"
+          },
+          {
+            "id": "h8_buffFinish_act_7",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{}",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 151,
+            "label": "ark.replaceAnim(bossUid, {}, true)"
+          },
+          {
+            "id": "h8_buffFinish_act_8",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Move\""
+            ],
+            "literalArgs": [
+              null,
+              "Move"
+            ],
+            "line": 152,
+            "label": "ark.playAnim(bossUid, \"Move\")"
+          },
+          {
+            "id": "h8_buffFinish_cond_9",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "buffKey === \"stun\"",
+            "line": 524,
+            "label": "条件：buffKey === \"stun\""
+          },
+          {
+            "id": "h8_buffFinish_cond_10",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "inPhase2",
+            "line": 525,
+            "label": "条件：inPhase2"
+          },
+          {
+            "id": "h8_buffFinish_act_11",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 526,
+            "label": "ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true)"
+          },
+          {
+            "id": "h8_buffFinish_act_12",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Move_2\""
+            ],
+            "literalArgs": [
+              null,
+              "Move_2"
+            ],
+            "line": 527,
+            "label": "ark.playAnim(bossUid, \"Move_2\")"
+          },
+          {
+            "id": "h8_buffFinish_act_13",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{}",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 529,
+            "label": "ark.replaceAnim(bossUid, {}, true)"
+          },
+          {
+            "id": "h8_buffFinish_act_14",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Move\""
+            ],
+            "literalArgs": [
+              null,
+              "Move"
+            ],
+            "line": 530,
+            "label": "ark.playAnim(bossUid, \"Move\")"
+          },
+          {
+            "id": "h8_buffFinish_cond_15",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "calledCardKey === \"\"",
+            "line": 534,
+            "label": "条件：calledCardKey === \"\""
+          },
+          {
+            "id": "h8_buffFinish_act_16",
+            "kind": "action",
+            "api": "ark.clearRawCostOverride",
+            "apiName": "clearRawCostOverride",
+            "category": "api",
+            "args": [],
+            "literalArgs": [],
+            "line": 535,
+            "label": "ark.clearRawCostOverride()"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h8_buffFinish_e_1",
+            "source": "h8_buffFinish_ev_1",
+            "target": "h8_buffFinish_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_2",
+            "source": "h8_buffFinish_cond_2",
+            "target": "h8_buffFinish_cond_3",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h8_buffFinish_e_3",
+            "source": "h8_buffFinish_cond_3",
+            "target": "h8_buffFinish_cond_4",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h8_buffFinish_e_4",
+            "source": "h8_buffFinish_cond_4",
+            "target": "h8_buffFinish_act_5",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h8_buffFinish_e_5",
+            "source": "h8_buffFinish_act_5",
+            "target": "h8_buffFinish_act_6",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_6",
+            "source": "h8_buffFinish_cond_4",
+            "target": "h8_buffFinish_act_7",
+            "edgeType": "exec",
+            "label": "否则"
+          },
+          {
+            "id": "h8_buffFinish_e_7",
+            "source": "h8_buffFinish_act_7",
+            "target": "h8_buffFinish_act_8",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_8",
+            "source": "h8_buffFinish_cond_3",
+            "target": "h8_buffFinish_cond_9",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_9",
+            "source": "h8_buffFinish_cond_9",
+            "target": "h8_buffFinish_cond_10",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h8_buffFinish_e_10",
+            "source": "h8_buffFinish_cond_10",
+            "target": "h8_buffFinish_act_11",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h8_buffFinish_e_11",
+            "source": "h8_buffFinish_act_11",
+            "target": "h8_buffFinish_act_12",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_12",
+            "source": "h8_buffFinish_cond_10",
+            "target": "h8_buffFinish_act_13",
+            "edgeType": "exec",
+            "label": "否则"
+          },
+          {
+            "id": "h8_buffFinish_e_13",
+            "source": "h8_buffFinish_act_13",
+            "target": "h8_buffFinish_act_14",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_14",
+            "source": "h8_buffFinish_act_12",
+            "target": "h8_buffFinish_cond_15",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_15",
+            "source": "h8_buffFinish_act_14",
+            "target": "h8_buffFinish_cond_15",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h8_buffFinish_e_16",
+            "source": "h8_buffFinish_cond_15",
+            "target": "h8_buffFinish_act_16",
+            "edgeType": "exec",
+            "label": "满足"
+          }
+        ]
+      },
+      {
+        "event": "actionNode",
+        "params": [
+          "actionName",
+          "snapshot"
+        ],
+        "startLine": 540,
+        "endLine": 572,
+        "telemetrySkipped": 9,
+        "stateWrites": [],
+        "nodes": [
+          {
+            "id": "h9_actionNode_ev_1",
+            "kind": "event",
+            "event": "actionNode",
+            "params": [
+              "actionName",
+              "snapshot"
+            ],
+            "line": 540,
+            "endLine": 572,
+            "label": "ark.on(\"actionNode\")"
+          },
+          {
+            "id": "h9_actionNode_cond_2",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "actionName === \"ark.js.arbiter.fire_volley\"",
+            "line": 541,
+            "label": "条件：actionName === \"ark.js.arbiter.fire_volley\""
+          },
+          {
+            "id": "h9_actionNode_cond_3",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "!target || !target.alive || target.side !== ark.SideType.ALLY || ark.dist(boss.x, boss.y, target.x, target.y) > VOLLEY_RANGE",
+            "line": 275,
+            "label": "条件：!target || !target.alive || target.side !== ark.SideType.ALLY || ark.dist(boss.x, boss.y, target.x, target.y) > VOLLEY_RANGE"
+          },
+          {
+            "id": "h9_actionNode_cond_4",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "i < ops.length",
+            "line": 127,
+            "label": "循环：i < ops.length"
+          },
+          {
+            "id": "h9_actionNode_act_5",
+            "kind": "action",
+            "api": "ark.dist",
+            "apiName": "dist",
+            "category": "geometry",
+            "args": [
+              "boss.x",
+              "boss.y",
+              "op.x",
+              "op.y"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 130,
+            "label": "ark.dist(boss.x, boss.y, op.x, op.y)"
+          },
+          {
+            "id": "h9_actionNode_cond_6",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "inPhase2",
+            "line": 164,
+            "label": "条件：inPhase2"
+          },
+          {
+            "id": "h9_actionNode_act_7",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Move: \"Move_2\", Idle: \"Volley\", Attack: \"Skill_3_Attack\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 165,
+            "label": "ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Volley\", Attack: \"Skill_3_Attack\" }, true)"
+          },
+          {
+            "id": "h9_actionNode_act_8",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Idle: \"Volley\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 171,
+            "label": "ark.replaceAnim(bossUid, { Idle: \"Volley\" }, true)"
+          },
+          {
+            "id": "h9_actionNode_act_9",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "bossUid",
+              "BUFF_CAST_LOCK",
+              "bossUid",
+              "{ duration: VOLLEY_CAST_LOCK_SEC }"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 173,
+            "label": "ark.addBuff(bossUid, BUFF_CAST_LOCK, bossUid, { duration: VOLLEY_CAST_LOCK_SEC })"
+          },
+          {
+            "id": "h9_actionNode_act_10",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Volley\""
+            ],
+            "literalArgs": [
+              null,
+              "Volley"
+            ],
+            "line": 174,
+            "label": "ark.playAnim(bossUid, \"Volley\")"
+          },
+          {
+            "id": "h9_actionNode_act_11",
+            "kind": "action",
+            "api": "ark.setProjectileLifeTime",
+            "apiName": "setProjectileLifeTime",
+            "category": "projectile",
+            "args": [
+              "item.uid",
+              "pSnap.currentTime + 6.0"
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 303,
+            "label": "ark.setProjectileLifeTime(item.uid, pSnap.currentTime + 6.0)"
+          },
+          {
+            "id": "h9_actionNode_act_12",
+            "kind": "action",
+            "api": "ark.setProjectileTrajectory",
+            "apiName": "setProjectileTrajectory",
+            "category": "projectile",
+            "args": [
+              "item.uid",
+              "{ kind: \"rebound\", vx: ux * VOLLEY_SPEED, vy: uy * VOLLEY_SPEED, maxBounces: 0, bounceO..."
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 304,
+            "label": "ark.setProjectileTrajectory(item.uid, { kind: \"rebound\", vx: ux * VOLLEY_SPEED, vy: uy * VOLLEY_SPEED, maxBounces: 0, bounceO...)"
+          },
+          {
+            "id": "h9_actionNode_act_13",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_skill3_start_02\"",
+              "bossUid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_skill3_start_02",
+              null,
+              null
+            ],
+            "line": 320,
+            "label": "ark.spawnEffect(\"logos_skill3_start_02\", bossUid, { source: bossUid })"
+          },
+          {
+            "id": "h9_actionNode_ret_14",
+            "kind": "return",
+            "expr": "true",
+            "line": 543,
+            "label": "return true"
+          },
+          {
+            "id": "h9_actionNode_cond_15",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "actionName === \"ark.js.arbiter.call_card\"",
+            "line": 545,
+            "label": "条件：actionName === \"ark.js.arbiter.call_card\""
+          },
+          {
+            "id": "h9_actionNode_cond_16",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "i < ops.length",
+            "line": 108,
+            "label": "循环：i < ops.length"
+          },
+          {
+            "id": "h9_actionNode_act_17",
+            "kind": "action",
+            "api": "ark.removeBuff",
+            "apiName": "removeBuff",
+            "category": "buff",
+            "args": [
+              "ops[i].uid",
+              "BUFF_PUNISH_DOT"
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 109,
+            "label": "ark.removeBuff(ops[i].uid, BUFF_PUNISH_DOT)"
+          },
+          {
+            "id": "h9_actionNode_act_18",
+            "kind": "action",
+            "api": "ark.stageCancelScheduled",
+            "apiName": "stageCancelScheduled",
+            "category": "state",
+            "args": [
+              "\"arbiter_cost_clear\""
+            ],
+            "literalArgs": [
+              "arbiter_cost_clear"
+            ],
+            "line": 199,
+            "label": "ark.stageCancelScheduled(\"arbiter_cost_clear\")"
+          },
+          {
+            "id": "h9_actionNode_act_19",
+            "kind": "action",
+            "api": "ark.clearRawCostOverride",
+            "apiName": "clearRawCostOverride",
+            "category": "api",
+            "args": [],
+            "literalArgs": [],
+            "line": 200,
+            "label": "ark.clearRawCostOverride()"
+          },
+          {
+            "id": "h9_actionNode_act_20",
+            "kind": "action",
+            "api": "ark.listDeckCards",
+            "apiName": "listDeckCards",
+            "category": "api",
+            "args": [],
+            "literalArgs": [],
+            "line": 202,
+            "label": "ark.listDeckCards()"
+          },
+          {
+            "id": "h9_actionNode_act_21",
+            "kind": "action",
+            "api": "ark.overrideRawCosts",
+            "apiName": "overrideRawCosts",
+            "category": "api",
+            "args": [
+              "\"arbiter_call_card\"",
+              "costMap",
+              "-1"
+            ],
+            "literalArgs": [
+              "arbiter_call_card",
+              null,
+              -1
+            ],
+            "line": 230,
+            "label": "ark.overrideRawCosts(\"arbiter_call_card\", costMap, -1)"
+          },
+          {
+            "id": "h9_actionNode_act_22",
+            "kind": "action",
+            "api": "ark.sortDeck",
+            "apiName": "sortDeck",
+            "category": "api",
+            "args": [],
+            "literalArgs": [],
+            "line": 231,
+            "label": "ark.sortDeck()"
+          },
+          {
+            "id": "h9_actionNode_act_23",
+            "kind": "action",
+            "api": "ark.moveCardToIndex",
+            "apiName": "moveCardToIndex",
+            "category": "api",
+            "args": [
+              "picked.key",
+              "0"
+            ],
+            "literalArgs": [
+              null,
+              0
+            ],
+            "line": 232,
+            "label": "ark.moveCardToIndex(picked.key, 0)"
+          },
+          {
+            "id": "h9_actionNode_cond_24",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "inPhase2",
+            "line": 164,
+            "label": "条件：inPhase2"
+          },
+          {
+            "id": "h9_actionNode_act_25",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Move: \"Move_2\", Idle: \"Edict\", Attack: \"Skill_3_Attack\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 165,
+            "label": "ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Edict\", Attack: \"Skill_3_Attack\" }, true)"
+          },
+          {
+            "id": "h9_actionNode_act_26",
+            "kind": "action",
+            "api": "ark.replaceAnim",
+            "apiName": "replaceAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "{ Idle: \"Edict\" }",
+              "true"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              true
+            ],
+            "line": 171,
+            "label": "ark.replaceAnim(bossUid, { Idle: \"Edict\" }, true)"
+          },
+          {
+            "id": "h9_actionNode_act_27",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "bossUid",
+              "BUFF_CAST_LOCK",
+              "bossUid",
+              "{ duration: EDICT_CAST_LOCK_SEC }"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 173,
+            "label": "ark.addBuff(bossUid, BUFF_CAST_LOCK, bossUid, { duration: EDICT_CAST_LOCK_SEC })"
+          },
+          {
+            "id": "h9_actionNode_act_28",
+            "kind": "action",
+            "api": "ark.playAnim",
+            "apiName": "playAnim",
+            "category": "api",
+            "args": [
+              "bossUid",
+              "\"Edict\""
+            ],
+            "literalArgs": [
+              null,
+              "Edict"
+            ],
+            "line": 174,
+            "label": "ark.playAnim(bossUid, \"Edict\")"
+          },
+          {
+            "id": "h9_actionNode_act_29",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_skill2_start_01\"",
+              "bossUid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_skill2_start_01",
+              null,
+              null
+            ],
+            "line": 234,
+            "label": "ark.spawnEffect(\"logos_skill2_start_01\", bossUid, { source: bossUid })"
+          },
+          {
+            "id": "h9_actionNode_act_30",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_skill2_buff_01\"",
+              "bossUid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_skill2_buff_01",
+              null,
+              null
+            ],
+            "line": 235,
+            "label": "ark.spawnEffect(\"logos_skill2_buff_01\", bossUid, { source: bossUid })"
+          },
+          {
+            "id": "h9_actionNode_ret_31",
+            "kind": "return",
+            "expr": "true",
+            "line": 547,
+            "label": "return true"
+          },
+          {
+            "id": "h9_actionNode_cond_32",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "actionName === \"ark.js.arbiter.punish_dot_tick\"",
+            "line": 549,
+            "label": "条件：actionName === \"ark.js.arbiter.punish_dot_tick\""
+          },
+          {
+            "id": "h9_actionNode_cond_33",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "bossUid === 0 || punishStacks <= 0",
+            "line": 550,
+            "label": "条件：bossUid === 0 || punishStacks <= 0"
+          },
+          {
+            "id": "h9_actionNode_ret_34",
+            "kind": "return",
+            "expr": "true",
+            "line": 550,
+            "label": "return true"
+          },
+          {
+            "id": "h9_actionNode_cond_35",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "!boss || !boss.alive",
+            "line": 552,
+            "label": "条件：!boss || !boss.alive"
+          },
+          {
+            "id": "h9_actionNode_ret_36",
+            "kind": "return",
+            "expr": "true",
+            "line": 552,
+            "label": "return true"
+          },
+          {
+            "id": "h9_actionNode_cond_37",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "tgtUid === 0 || tgtUid === bossUid",
+            "line": 557,
+            "label": "条件：tgtUid === 0 || tgtUid === bossUid"
+          },
+          {
+            "id": "h9_actionNode_ret_38",
+            "kind": "return",
+            "expr": "true",
+            "line": 557,
+            "label": "return true"
+          },
+          {
+            "id": "h9_actionNode_act_39",
+            "kind": "action",
+            "api": "ark.dealDamage",
+            "apiName": "dealDamage",
+            "category": "combat",
+            "args": [
+              "bossUid",
+              "tgtUid",
+              "ark.DamageType.MAGICAL",
+              "PUNISH_DOT_ATK_SCALE_PER_STACK * punishStacks",
+              "ark.ApplyWay.RANGED",
+              "ark.AttackType.BUFF"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 558,
+            "label": "ark.dealDamage(bossUid, tgtUid, ark.DamageType.MAGICAL, PUNISH_DOT_ATK_SCALE_PER_STACK * punishStacks, ark.ApplyWay.RANGED, ark.AttackType.BUFF)"
+          },
+          {
+            "id": "h9_actionNode_act_40",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_talent_hit_01\"",
+              "tgtUid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_talent_hit_01",
+              null,
+              null
+            ],
+            "line": 566,
+            "label": "ark.spawnEffect(\"logos_talent_hit_01\", tgtUid, { source: bossUid })"
+          },
+          {
+            "id": "h9_actionNode_ret_41",
+            "kind": "return",
+            "expr": "true",
+            "line": 569,
+            "label": "return true"
+          },
+          {
+            "id": "h9_actionNode_ret_42",
+            "kind": "return",
+            "expr": "true",
+            "line": 571,
+            "label": "return true"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h9_actionNode_e_1",
+            "source": "h9_actionNode_ev_1",
+            "target": "h9_actionNode_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_2",
+            "source": "h9_actionNode_cond_2",
+            "target": "h9_actionNode_cond_3",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_3",
+            "source": "h9_actionNode_cond_3",
+            "target": "h9_actionNode_cond_4",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_4",
+            "source": "h9_actionNode_cond_4",
+            "target": "h9_actionNode_act_5",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          },
+          {
+            "id": "h9_actionNode_e_5",
+            "source": "h9_actionNode_cond_4",
+            "target": "h9_actionNode_cond_6",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_6",
+            "source": "h9_actionNode_cond_3",
+            "target": "h9_actionNode_cond_6",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_7",
+            "source": "h9_actionNode_cond_6",
+            "target": "h9_actionNode_act_7",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_8",
+            "source": "h9_actionNode_cond_6",
+            "target": "h9_actionNode_act_8",
+            "edgeType": "exec",
+            "label": "否则"
+          },
+          {
+            "id": "h9_actionNode_e_9",
+            "source": "h9_actionNode_act_7",
+            "target": "h9_actionNode_act_9",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_10",
+            "source": "h9_actionNode_act_8",
+            "target": "h9_actionNode_act_9",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_11",
+            "source": "h9_actionNode_act_9",
+            "target": "h9_actionNode_act_10",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_12",
+            "source": "h9_actionNode_act_10",
+            "target": "h9_actionNode_act_11",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_13",
+            "source": "h9_actionNode_act_11",
+            "target": "h9_actionNode_act_12",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_14",
+            "source": "h9_actionNode_act_12",
+            "target": "h9_actionNode_act_13",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_15",
+            "source": "h9_actionNode_act_13",
+            "target": "h9_actionNode_ret_14",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_16",
+            "source": "h9_actionNode_cond_2",
+            "target": "h9_actionNode_cond_15",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_17",
+            "source": "h9_actionNode_cond_15",
+            "target": "h9_actionNode_cond_16",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_18",
+            "source": "h9_actionNode_cond_16",
+            "target": "h9_actionNode_act_17",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          },
+          {
+            "id": "h9_actionNode_e_19",
+            "source": "h9_actionNode_cond_16",
+            "target": "h9_actionNode_act_18",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_20",
+            "source": "h9_actionNode_act_18",
+            "target": "h9_actionNode_act_19",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_21",
+            "source": "h9_actionNode_act_19",
+            "target": "h9_actionNode_act_20",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_22",
+            "source": "h9_actionNode_act_20",
+            "target": "h9_actionNode_act_21",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_23",
+            "source": "h9_actionNode_act_21",
+            "target": "h9_actionNode_act_22",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_24",
+            "source": "h9_actionNode_act_22",
+            "target": "h9_actionNode_act_23",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_25",
+            "source": "h9_actionNode_act_23",
+            "target": "h9_actionNode_cond_24",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_26",
+            "source": "h9_actionNode_cond_24",
+            "target": "h9_actionNode_act_25",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_27",
+            "source": "h9_actionNode_cond_24",
+            "target": "h9_actionNode_act_26",
+            "edgeType": "exec",
+            "label": "否则"
+          },
+          {
+            "id": "h9_actionNode_e_28",
+            "source": "h9_actionNode_act_25",
+            "target": "h9_actionNode_act_27",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_29",
+            "source": "h9_actionNode_act_26",
+            "target": "h9_actionNode_act_27",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_30",
+            "source": "h9_actionNode_act_27",
+            "target": "h9_actionNode_act_28",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_31",
+            "source": "h9_actionNode_act_28",
+            "target": "h9_actionNode_act_29",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_32",
+            "source": "h9_actionNode_act_29",
+            "target": "h9_actionNode_act_30",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_33",
+            "source": "h9_actionNode_act_30",
+            "target": "h9_actionNode_ret_31",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_34",
+            "source": "h9_actionNode_cond_15",
+            "target": "h9_actionNode_cond_32",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_35",
+            "source": "h9_actionNode_cond_32",
+            "target": "h9_actionNode_cond_33",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_36",
+            "source": "h9_actionNode_cond_33",
+            "target": "h9_actionNode_ret_34",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_37",
+            "source": "h9_actionNode_cond_33",
+            "target": "h9_actionNode_cond_35",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_38",
+            "source": "h9_actionNode_cond_35",
+            "target": "h9_actionNode_ret_36",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_39",
+            "source": "h9_actionNode_cond_35",
+            "target": "h9_actionNode_cond_37",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_40",
+            "source": "h9_actionNode_cond_37",
+            "target": "h9_actionNode_ret_38",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h9_actionNode_e_41",
+            "source": "h9_actionNode_cond_37",
+            "target": "h9_actionNode_act_39",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_42",
+            "source": "h9_actionNode_act_39",
+            "target": "h9_actionNode_act_40",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_43",
+            "source": "h9_actionNode_act_40",
+            "target": "h9_actionNode_ret_41",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h9_actionNode_e_44",
+            "source": "h9_actionNode_cond_32",
+            "target": "h9_actionNode_ret_42",
+            "edgeType": "exec",
+            "label": ""
+          }
+        ]
+      },
+      {
+        "event": "characterBorn",
+        "params": [
+          "ent"
+        ],
+        "startLine": 574,
+        "endLine": 631,
+        "telemetrySkipped": 6,
+        "stateWrites": [
+          "calledCardKey",
+          "punishStacks"
+        ],
+        "nodes": [
+          {
+            "id": "h10_characterBorn_ev_1",
+            "kind": "event",
+            "event": "characterBorn",
+            "params": [
+              "ent"
+            ],
+            "line": 574,
+            "endLine": 631,
+            "label": "ark.on(\"characterBorn\")"
+          },
+          {
+            "id": "h10_characterBorn_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "bossUid === 0 || !inPhase2 || bossInvuln",
+            "line": 575,
+            "label": "前置守卫：若 bossUid === 0 || !inPhase2 || bossInvuln 则跳过"
+          },
+          {
+            "id": "h10_characterBorn_cond_3",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "ent.side !== ark.SideType.ALLY || ent.isToken || ent.isTrap || ent.isAllyMover",
+            "line": 576,
+            "label": "前置守卫：若 ent.side !== ark.SideType.ALLY || ent.isToken || ent.isTrap || ent.isAllyMover 则跳过"
+          },
+          {
+            "id": "h10_characterBorn_cond_4",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "calledCardKey !== \"\"",
+            "line": 578,
+            "label": "条件：calledCardKey !== \"\""
+          },
+          {
+            "id": "h10_characterBorn_cond_5",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "ent.id === calledCardKey",
+            "line": 579,
+            "label": "条件：ent.id === calledCardKey"
+          },
+          {
+            "id": "h10_characterBorn_cond_6",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "i < toStop.length",
+            "line": 96,
+            "label": "循环：i < toStop.length"
+          },
+          {
+            "id": "h10_characterBorn_act_7",
+            "kind": "action",
+            "api": "ark.stopProjectile",
+            "apiName": "stopProjectile",
+            "category": "projectile",
+            "args": [
+              "toStop[i].uid"
+            ],
+            "literalArgs": [
+              null
+            ],
+            "line": 97,
+            "label": "ark.stopProjectile(toStop[i].uid)"
+          },
+          {
+            "id": "h10_characterBorn_act_8",
+            "kind": "action",
+            "api": "ark.spawnEffect",
+            "apiName": "spawnEffect",
+            "category": "api",
+            "args": [
+              "\"logos_skill3_range_end_01\"",
+              "bossUid",
+              "{ source: bossUid }"
+            ],
+            "literalArgs": [
+              "logos_skill3_range_end_01",
+              null,
+              null
+            ],
+            "line": 588,
+            "label": "ark.spawnEffect(\"logos_skill3_range_end_01\", bossUid, { source: bossUid })"
+          },
+          {
+            "id": "h10_characterBorn_act_9",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "bossUid",
+              "\"stun\"",
+              "ent.uid",
+              "{ stun: 3.0 }"
+            ],
+            "literalArgs": [
+              null,
+              "stun",
+              null,
+              null
+            ],
+            "line": 589,
+            "label": "ark.addBuff(bossUid, \"stun\", ent.uid, { stun: 3.0 })",
+            "buffKey": "stun"
+          },
+          {
+            "id": "h10_characterBorn_act_10",
+            "kind": "action",
+            "api": "ark.stageCancelScheduled",
+            "apiName": "stageCancelScheduled",
+            "category": "state",
+            "args": [
+              "\"arbiter_cost_clear\""
+            ],
+            "literalArgs": [
+              "arbiter_cost_clear"
+            ],
+            "line": 590,
+            "label": "ark.stageCancelScheduled(\"arbiter_cost_clear\")"
+          },
+          {
+            "id": "h10_characterBorn_act_11",
+            "kind": "action",
+            "api": "ark.stageSchedule",
+            "apiName": "stageSchedule",
+            "category": "state",
+            "args": [
+              "1",
+              "\"arbiter_clear_cost_override\"",
+              "{ uid: bossUid }",
+              "{ groupKey: \"arbiter_cost_clear\" }"
+            ],
+            "literalArgs": [
+              1,
+              "arbiter_clear_cost_override",
+              null,
+              null
+            ],
+            "line": 591,
+            "label": "ark.stageSchedule(1, \"arbiter_clear_cost_override\", { uid: bossUid }, { groupKey: \"arbiter_cost_clear\" })"
+          },
+          {
+            "id": "h10_characterBorn_cond_12",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "i < ops.length",
+            "line": 606,
+            "label": "循环：i < ops.length"
+          },
+          {
+            "id": "h10_characterBorn_cond_13",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "!op.alive",
+            "line": 608,
+            "label": "前置守卫：若 !op.alive 则跳过"
+          },
+          {
+            "id": "h10_characterBorn_cond_14",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "op.uid === ent.uid",
+            "line": 609,
+            "label": "条件：op.uid === ent.uid"
+          },
+          {
+            "id": "h10_characterBorn_cond_15",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "k < punishStacks",
+            "line": 610,
+            "label": "循环：k < punishStacks"
+          },
+          {
+            "id": "h10_characterBorn_act_16",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "op.uid",
+              "BUFF_PUNISH_DOT",
+              "bossUid",
+              "null"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 611,
+            "label": "ark.addBuff(op.uid, BUFF_PUNISH_DOT, bossUid, null)"
+          },
+          {
+            "id": "h10_characterBorn_act_17",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "op.uid",
+              "BUFF_PUNISH_DOT",
+              "bossUid",
+              "null"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 614,
+            "label": "ark.addBuff(op.uid, BUFF_PUNISH_DOT, bossUid, null)"
+          },
+          {
+            "id": "h10_characterBorn_cond_18",
+            "kind": "cond",
+            "condKind": "if",
+            "expr": "punishStacks > 0",
+            "line": 626,
+            "label": "条件：punishStacks > 0"
+          },
+          {
+            "id": "h10_characterBorn_cond_19",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "k < punishStacks",
+            "line": 627,
+            "label": "循环：k < punishStacks"
+          },
+          {
+            "id": "h10_characterBorn_act_20",
+            "kind": "action",
+            "api": "ark.addBuff",
+            "apiName": "addBuff",
+            "category": "buff",
+            "args": [
+              "ent.uid",
+              "BUFF_PUNISH_DOT",
+              "bossUid",
+              "null"
+            ],
+            "literalArgs": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "line": 628,
+            "label": "ark.addBuff(ent.uid, BUFF_PUNISH_DOT, bossUid, null)"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h10_characterBorn_e_1",
+            "source": "h10_characterBorn_ev_1",
+            "target": "h10_characterBorn_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h10_characterBorn_e_2",
+            "source": "h10_characterBorn_cond_2",
+            "target": "h10_characterBorn_cond_3",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h10_characterBorn_e_3",
+            "source": "h10_characterBorn_cond_3",
+            "target": "h10_characterBorn_cond_4",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h10_characterBorn_e_4",
+            "source": "h10_characterBorn_cond_4",
+            "target": "h10_characterBorn_cond_5",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h10_characterBorn_e_5",
+            "source": "h10_characterBorn_cond_5",
+            "target": "h10_characterBorn_cond_6",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h10_characterBorn_e_6",
+            "source": "h10_characterBorn_cond_6",
+            "target": "h10_characterBorn_act_7",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          },
+          {
+            "id": "h10_characterBorn_e_7",
+            "source": "h10_characterBorn_cond_6",
+            "target": "h10_characterBorn_act_8",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h10_characterBorn_e_8",
+            "source": "h10_characterBorn_act_8",
+            "target": "h10_characterBorn_act_9",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h10_characterBorn_e_9",
+            "source": "h10_characterBorn_act_9",
+            "target": "h10_characterBorn_act_10",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h10_characterBorn_e_10",
+            "source": "h10_characterBorn_act_10",
+            "target": "h10_characterBorn_act_11",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h10_characterBorn_e_11",
+            "source": "h10_characterBorn_cond_5",
+            "target": "h10_characterBorn_cond_12",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h10_characterBorn_e_12",
+            "source": "h10_characterBorn_cond_12",
+            "target": "h10_characterBorn_cond_13",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          },
+          {
+            "id": "h10_characterBorn_e_13",
+            "source": "h10_characterBorn_cond_13",
+            "target": "h10_characterBorn_cond_14",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h10_characterBorn_e_14",
+            "source": "h10_characterBorn_cond_14",
+            "target": "h10_characterBorn_cond_15",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h10_characterBorn_e_15",
+            "source": "h10_characterBorn_cond_15",
+            "target": "h10_characterBorn_act_16",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          },
+          {
+            "id": "h10_characterBorn_e_16",
+            "source": "h10_characterBorn_cond_14",
+            "target": "h10_characterBorn_act_17",
+            "edgeType": "exec",
+            "label": "否则"
+          },
+          {
+            "id": "h10_characterBorn_e_17",
+            "source": "h10_characterBorn_cond_4",
+            "target": "h10_characterBorn_cond_18",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h10_characterBorn_e_18",
+            "source": "h10_characterBorn_cond_18",
+            "target": "h10_characterBorn_cond_19",
+            "edgeType": "exec",
+            "label": "满足"
+          },
+          {
+            "id": "h10_characterBorn_e_19",
+            "source": "h10_characterBorn_cond_19",
+            "target": "h10_characterBorn_act_20",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          }
+        ]
+      },
+      {
+        "event": "entityFinish",
+        "params": [
+          "ent",
+          "_reason"
+        ],
+        "startLine": 633,
+        "endLine": 646,
+        "telemetrySkipped": 2,
+        "stateWrites": [
+          "bossInvuln",
+          "bossUid",
+          "callTimerStarted",
+          "calledCardKey",
+          "inPhase2",
+          "transitioning"
+        ],
+        "nodes": [
+          {
+            "id": "h11_entityFinish_ev_1",
+            "kind": "event",
+            "event": "entityFinish",
+            "params": [
+              "ent",
+              "_reason"
+            ],
+            "line": 633,
+            "endLine": 646,
+            "label": "ark.on(\"entityFinish\")"
+          },
+          {
+            "id": "h11_entityFinish_cond_2",
+            "kind": "cond",
+            "condKind": "guard",
+            "expr": "ent.uid !== bossUid",
+            "line": 634,
+            "label": "前置守卫：若 ent.uid !== bossUid 则跳过"
+          },
+          {
+            "id": "h11_entityFinish_act_3",
+            "kind": "action",
+            "api": "ark.stageCancelScheduled",
+            "apiName": "stageCancelScheduled",
+            "category": "state",
+            "args": [
+              "\"arbiter_rebirth\""
+            ],
+            "literalArgs": [
+              "arbiter_rebirth"
+            ],
+            "line": 635,
+            "label": "ark.stageCancelScheduled(\"arbiter_rebirth\")"
+          },
+          {
+            "id": "h11_entityFinish_act_4",
+            "kind": "action",
+            "api": "ark.stageCancelScheduled",
+            "apiName": "stageCancelScheduled",
+            "category": "state",
+            "args": [
+              "\"arbiter_cost_clear\""
+            ],
+            "literalArgs": [
+              "arbiter_cost_clear"
+            ],
+            "line": 636,
+            "label": "ark.stageCancelScheduled(\"arbiter_cost_clear\")"
+          },
+          {
+            "id": "h11_entityFinish_act_5",
+            "kind": "action",
+            "api": "ark.clearRawCostOverride",
+            "apiName": "clearRawCostOverride",
+            "category": "api",
+            "args": [],
+            "literalArgs": [],
+            "line": 638,
+            "label": "ark.clearRawCostOverride()"
+          },
+          {
+            "id": "h11_entityFinish_cond_6",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "i < ops.length",
+            "line": 108,
+            "label": "循环：i < ops.length"
+          },
+          {
+            "id": "h11_entityFinish_act_7",
+            "kind": "action",
+            "api": "ark.removeBuff",
+            "apiName": "removeBuff",
+            "category": "buff",
+            "args": [
+              "ops[i].uid",
+              "BUFF_PUNISH_DOT"
+            ],
+            "literalArgs": [
+              null,
+              null
+            ],
+            "line": 109,
+            "label": "ark.removeBuff(ops[i].uid, BUFF_PUNISH_DOT)"
+          },
+          {
+            "id": "h11_entityFinish_cond_8",
+            "kind": "cond",
+            "condKind": "loop",
+            "expr": "i < toStop.length",
+            "line": 96,
+            "label": "循环：i < toStop.length"
+          },
+          {
+            "id": "h11_entityFinish_act_9",
+            "kind": "action",
+            "api": "ark.stopProjectile",
+            "apiName": "stopProjectile",
+            "category": "projectile",
+            "args": [
+              "toStop[i].uid"
+            ],
+            "literalArgs": [
+              null
+            ],
+            "line": 97,
+            "label": "ark.stopProjectile(toStop[i].uid)"
+          }
+        ],
+        "edges": [
+          {
+            "id": "h11_entityFinish_e_1",
+            "source": "h11_entityFinish_ev_1",
+            "target": "h11_entityFinish_cond_2",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h11_entityFinish_e_2",
+            "source": "h11_entityFinish_cond_2",
+            "target": "h11_entityFinish_act_3",
+            "edgeType": "exec",
+            "label": "通过"
+          },
+          {
+            "id": "h11_entityFinish_e_3",
+            "source": "h11_entityFinish_act_3",
+            "target": "h11_entityFinish_act_4",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h11_entityFinish_e_4",
+            "source": "h11_entityFinish_act_4",
+            "target": "h11_entityFinish_act_5",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h11_entityFinish_e_5",
+            "source": "h11_entityFinish_act_5",
+            "target": "h11_entityFinish_cond_6",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h11_entityFinish_e_6",
+            "source": "h11_entityFinish_cond_6",
+            "target": "h11_entityFinish_act_7",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          },
+          {
+            "id": "h11_entityFinish_e_7",
+            "source": "h11_entityFinish_cond_6",
+            "target": "h11_entityFinish_cond_8",
+            "edgeType": "exec",
+            "label": ""
+          },
+          {
+            "id": "h11_entityFinish_e_8",
+            "source": "h11_entityFinish_cond_8",
+            "target": "h11_entityFinish_act_9",
+            "edgeType": "exec",
+            "label": "每次迭代"
+          }
+        ]
+      }
+    ],
+    "xrefs": {
+      "buffKeys": [
+        "stun"
+      ],
+      "buffRefs": [
+        {
+          "key": "stun",
+          "role": "check",
+          "event": "projectileAuraEnter",
+          "nodeId": "h4_projectileAuraEnter_cond_7",
+          "line": 432
+        },
+        {
+          "key": "stun",
+          "role": "apply",
+          "event": "characterBorn",
+          "nodeId": "h10_characterBorn_act_9",
+          "line": 589
+        }
+      ],
+      "tokenKeys": [],
+      "projectileKeys": []
+    },
+    "nonDeterministicCalls": [],
+    "summary": {
+      "handlerCount": 11,
+      "helperCount": 10,
+      "totalNodes": 144,
+      "totalEdges": 138,
+      "telemetrySkipped": 31,
+      "eventNames": [
+        "enemyBorn",
+        "beforeSetHp",
+        "stageTimer",
+        "projectileAuraEnter",
+        "projectileCustomHit",
+        "projectileStop",
+        "buffStart",
+        "buffFinish",
+        "actionNode",
+        "characterBorn",
+        "entityFinish"
+      ]
+    }
+  },
+  "script_typecheck": {
+    "ok": true,
+    "available": true,
+    "diagnostics": []
+  },
+  "extra_effects": [
+    "logos_attack_hit_01",
+    "logos_skill2_buff_01",
+    "logos_skill2_start_01",
+    "logos_skill3_buff_01",
+    "logos_skill3_hit_01",
+    "logos_skill3_range_01",
+    "logos_skill3_range_end_01",
+    "logos_skill3_start_01_l",
+    "logos_skill3_start_02",
+    "logos_talent_debuff_01",
+    "logos_talent_hit_01"
+  ],
+  "external_assets": {},
+  "ab_dependencies": {
+    "base_enemy": "",
+    "summon_enemies": [],
+    "extra_buffs": [
+      "stun"
+    ],
+    "extra_tokens": [],
+    "extra_projectiles": [],
+    "extra_effects": [
+      "logos_attack_hit_01",
+      "logos_skill2_buff_01",
+      "logos_skill2_start_01",
+      "logos_skill3_buff_01",
+      "logos_skill3_hit_01",
+      "logos_skill3_range_01",
+      "logos_skill3_range_end_01",
+      "logos_skill3_start_01_l",
+      "logos_skill3_start_02",
+      "logos_talent_debuff_01",
+      "logos_talent_hit_01"
+    ]
+  },
+  "design_notes": "",
+  "acceptance_criteria": [
+    {
+      "description": "Zero runtime errors",
+      "metric": "runtime_errors_count",
+      "op": "==",
+      "expected": 0
+    },
+    {
+      "description": "被动最多捕获 3 枚友方弹道环绕自身，第 4 枚弹道不被捕获并正常命中首领",
+      "metric": null,
+      "op": null,
+      "expected": null
+    },
+    {
+      "description": "每 10 秒发射 1 枚捕获弹道反击我方干员，保留原干员攻击力与伤害类型，剩余捕获数同步 -1",
+      "metric": null,
+      "op": null,
+      "expected": null
+    },
+    {
+      "description": "二阶段点名手牌严格按 特种 > 辅助 > 其他 优先级选中，费用覆写为 0 且移至手牌最左（index 0）",
+      "metric": null,
+      "op": null,
+      "expected": null
+    },
+    {
+      "description": "未出点名牌时每部署一张其他干员，全场友方干员叠加一层每秒法术 DoT 直至下次点名清零",
+      "metric": null,
+      "op": null,
+      "expected": null
+    },
+    {
+      "description": "部署被点名干员时，首领所有捕获弹道立刻消失并获得官方 3 秒眩晕（BuffDB \"stun\"）",
+      "metric": null,
+      "op": null,
+      "expected": null
+    }
+  ]
+}

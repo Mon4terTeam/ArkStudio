@@ -1,0 +1,13 @@
+title = "ArkStudio Release Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Arknights 2.8.01 game-data keys (enemy/char/trap/skill/buff/effect IDs) matched only by generic-api-key heuristics"
+regexTarget = "match"
+regexes = [
+    '''(?i)(?:_?effect_?key|override_effect_key|override_key|buff_?key|prefab_?key|_cardKey|characterKey|OverridePrefabKey)["']?\s*[:=]{1,3}\s*["'][a-z0-9_]+["']''',
+    '''(?i)\b[a-z0-9_]*key["']?\s*[:=]{1,3}\s*["'](?:enemy|char|trap|token|skchr|act\d+|crisisv2_|hiddenuaghst_|p2_)[a-z0-9_]+["']''',
+    '''(?i)\bcatalog_key["']?\s*:\s*["']\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-[0-9a-f]+--[0-9a-f]+["']''',
+]

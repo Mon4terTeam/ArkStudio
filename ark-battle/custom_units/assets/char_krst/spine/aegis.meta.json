@@ -1,0 +1,63 @@
+{
+  "external_spine": {
+    "skeleton_file": "assets/char_custom_astral_architect/spine/aegis.json",
+    "atlas_file": "assets/char_custom_astral_architect/spine/aegis.atlas.txt",
+    "textures": [
+      "assets/char_custom_astral_architect/spine/aegis.png"
+    ],
+    "scale": 0.01,
+    "graphic_scale": 0.27,
+    "graphic_offset": [
+      0.0,
+      -0.2,
+      -0.04
+    ],
+    "default_face": "RIGHT",
+    "muzzle_pos": [
+      0.0,
+      1.2,
+      0.0
+    ],
+    "hit_pos": [
+      0.0,
+      1.2,
+      0.0
+    ],
+    "head_pos": [
+      0.0,
+      3.0,
+      0.0
+    ],
+    "straight_alpha": false,
+    "animations": [
+      {
+        "anim_key": "Default",
+        "anim_name": "Idle",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Start",
+        "anim_name": "Start",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Idle",
+        "anim_name": "Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Die",
+        "anim_name": "Die",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      }
+    ]
+  }
+}

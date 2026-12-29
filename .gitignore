@@ -1,0 +1,62 @@
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+/dist/
+/build/
+
+# Node / Web frontends / VitePress
+node_modules/
+**/dist/
+.vitepress/cache/
+.vitepress/dist/
+*.tsbuildinfo
+
+# Native C++ / Rust build artifacts
+ark-battle/native/build-linux/
+ark-battle/native/build/
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Runtime state, Wine prefixes, caches, exports & external SDKs
+ark-battle/state/
+ark-battle/.state/
+ark-battle/dependencies/
+ark-battle/exports/
+ark-battle/wineprefix/
+ark-battle/wineprefixes/
+ark-battle/toolchain/xwin/
+ark-battle/data/resources.sqlite
+
+# Extracted official game data (bring your own client — never commit)
+docs/mechanics/assets/
+apps/operator-blueprint/public/data/
+*.log
+*.lock

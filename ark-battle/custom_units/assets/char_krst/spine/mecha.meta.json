@@ -1,0 +1,127 @@
+{
+  "source_unit_id": "enemy_1255_lybgpa",
+  "source_bundle": "enm_art_10.98d674.ab",
+  "exported_files": [
+    "mecha.skel",
+    "mecha.json",
+    "mecha.atlas.txt",
+    "mecha.png"
+  ],
+  "external_spine": {
+    "skeleton_file": "assets/char_custom_astral_architect/spine/mecha.skel",
+    "atlas_file": "assets/char_custom_astral_architect/spine/mecha.atlas.txt",
+    "textures": [
+      "assets/char_custom_astral_architect/spine/mecha.png"
+    ],
+    "scale": 0.01,
+    "graphic_scale": 0.26,
+    "graphic_offset": [
+      0.0,
+      -0.2,
+      -0.06
+    ],
+    "default_face": "LEFT",
+    "muzzle_pos": [
+      0.0,
+      1.5,
+      0.0
+    ],
+    "hit_pos": [
+      0.0,
+      1.6,
+      0.0
+    ],
+    "head_pos": [
+      0.0,
+      5.7,
+      0.0
+    ],
+    "straight_alpha": false,
+    "animations": [
+      {
+        "anim_key": "Attack",
+        "anim_name": "Attack",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Default",
+        "anim_name": "Default",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Die_01",
+        "anim_name": "Die_01",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Die",
+        "anim_name": "Die_02",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Idle",
+        "anim_name": "Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Move",
+        "anim_name": "Move",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_Begin",
+        "anim_name": "Skill_Begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_End",
+        "anim_name": "Skill_End",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_Idle",
+        "anim_name": "Skill_Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_Loop",
+        "anim_name": "Skill_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Sleep",
+        "anim_name": "Sleep",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Start",
+        "anim_name": "Start",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,8262 @@
+{
+  "schema_version": 1,
+  "theme_count": 128,
+  "global_profiles": {
+    "ae_profiles": [
+      "AE_13d5_01_SEProfiles",
+      "AE_13d5_08_SEProfiles",
+      "AE_13d5_ex03_SEProfiles",
+      "AE_13d5_ex05_SEProfiles",
+      "AE_13d5_ex06_SEProfiles",
+      "AE_13d5_ex07_SEProfiles",
+      "AE_AGE",
+      "AE_Airship",
+      "AE_Arkhub",
+      "AE_Arkodc",
+      "AE_Auto_chess",
+      "AE_BabyRoom_SEProfiles",
+      "AE_Bambooforest",
+      "AE_Battleground_SEProfiles",
+      "AE_BlackSteel",
+      "AE_BlackSteel_Sunny",
+      "AE_Blackforest",
+      "AE_BlackforestSun",
+      "AE_Caveruins",
+      "AE_Church",
+      "AE_Church_burned",
+      "AE_ConstructionArea",
+      "AE_Corridor",
+      "AE_Cropland_SEProfiles",
+      "AE_Cropland_night_SEProfiles",
+      "AE_Daodunjue",
+      "AE_DeepSeaNest_SEProfiles",
+      "AE_DeepSea_SEProfiles",
+      "AE_Dosscity_SEProfiles",
+      "AE_Fatory_SEProfiles",
+      "AE_Film",
+      "AE_FlowerSea",
+      "AE_Gardenplaza",
+      "AE_Goldboat_SEProfiles",
+      "AE_Goldnforest",
+      "AE_Gostforest",
+      "AE_Grave_SEProfiles",
+      "AE_Hamada",
+      "AE_HamadaCanyon",
+      "AE_Heaven",
+      "AE_HeavenDungeon",
+      "AE_Hillock_day",
+      "AE_Hillock_platform",
+      "AE_Hillock_rain",
+      "AE_HolyKinghall",
+      "AE_Idlesandbox",
+      "AE_InsideOriginium",
+      "AE_KLMS",
+      "AE_KXML2",
+      "AE_KXML2_Off",
+      "AE_KZDE",
+      "AE_KZDE_abst",
+      "AE_KZDE_death",
+      "AE_KZDE_past",
+      "AE_KZDE_past2",
+      "AE_KatzdaleHoly_SEProfiles",
+      "AE_Kjerag2",
+      "AE_Kjerag_SEProfiles",
+      "AE_LDNMstreet",
+      "AE_LDNMstreet02",
+      "AE_LTNYSchool_SEProfiles",
+      "AE_LTNYSpace_SEProfiles",
+      "AE_Lab",
+      "AE_LakeGarden_SEProfiles",
+      "AE_LatelanFuneral_SEProfiles",
+      "AE_Latelan_SEProfiles",
+      "AE_Lhouse",
+      "AE_MH",
+      "AE_Mazerelic_1",
+      "AE_MinosGarden",
+      "AE_Mirrorsky",
+      "AE_Morpheus",
+      "AE_Mountaintop",
+      "AE_Mujika",
+      "AE_MusicStreet_SEProfiles",
+      "AE_Nasiti_SEProfiles",
+      "AE_Poke",
+      "AE_Pool",
+      "AE_Pool_sunset",
+      "AE_ProtocolNetwork_SEProfiles",
+      "AE_RLcemetery",
+      "AE_RLgarden_dusk_SEProfiles",
+      "AE_RLgarden_fog_SEProfiles",
+      "AE_RLhall",
+      "AE_RLhall_cave",
+      "AE_RLhall_red",
+      "AE_RLhall_ruins",
+      "AE_RLhall_super",
+      "AE_RSIceGarden_SEProfiles",
+      "AE_RSIceGarden_boss_SEProfiles",
+      "AE_Rabbithole",
+      "AE_Reactor",
+      "AE_Reedfield_SEProfiles",
+      "AE_Relicsettlement",
+      "AE_SalViento_Mysticshore_SEProfiles",
+      "AE_SalViento_SEProfiles",
+      "AE_SalViento_Sunnyislande_SEProfiles",
+      "AE_Sandbox2",
+      "AE_Sargon",
+      "AE_Satellite",
+      "AE_SeaNest_SEProfiles",
+      "AE_SecretRoom_SEProfiles",
+      "AE_ShangshuCity_SEProfiles",
+      "AE_Showa",
+      "AE_SkyMirror",
+      "AE_Smelter",
+      "AE_Smelter2",
+      "AE_SnowVillageBoss_SEProfiles",
+      "AE_SnowVillage_SEProfiles",
+      "AE_Spine_SEProfiles",
+      "AE_Spine_skull_SEProfiles",
+      "AE_SuilingCave",
+      "AE_Survivaloasis",
+      "AE_Survivaloasis2",
+      "AE_Syacuse",
+      "AE_Syracuse_metro",
+      "AE_Syracuse_metronight",
+      "AE_TempleRevision_SEProfiles",
+      "AE_Temple_SEProfiles",
+      "AE_Theresa_SEProfiles",
+      "AE_ThermalGround_SEProfiles",
+      "AE_TreeSea",
+      "AE_TreeSeaSF",
+      "AE_Tundra_SEProfiles",
+      "AE_UniverseSea",
+      "AE_Unrealshapes",
+      "AE_UrsusMine",
+      "AE_V018_test 1_SEProfiles",
+      "AE_VTA_SEProfiles",
+      "AE_WarZone_SEProfiles",
+      "AE_caven",
+      "AE_church tower",
+      "AE_desert1",
+      "AE_desert2",
+      "AE_desert_night",
+      "AE_icewild2_SEProfiles",
+      "AE_icewild2storm_SEProfiles",
+      "AE_latelanStreet",
+      "AE_mountain",
+      "AE_multi_SEProfiles",
+      "AE_suijin",
+      "AE_year",
+      "AE_yumen",
+      "Effect_Courtyard",
+      "Effect_Dosshore_01",
+      "Effect_MirrorLake",
+      "Effect_MirrorLakeRed",
+      "Effect_camp_r_02_SEProfiles",
+      "Effect_cropland",
+      "Effect_jungle",
+      "Effect_jungle_highfog",
+      "level_GLBY_test_SEProfiles",
+      "level_LM_TEST_SEProfiles",
+      "level_icewild_SEProfiles"
+    ],
+    "pp_profiles": [
+      "PP_BabyRoom",
+      "PP_Fatory",
+      "PP_Grave",
+      "PP_KXML2",
+      "PP_KXML2_OFF",
+      "PP_KZDE_death",
+      "PP_KatzdaleHoly",
+      "PP_LHouse",
+      "PP_LTNYSchool",
+      "PP_LTNYSpace",
+      "PP_LakeGarden",
+      "PP_LatelanFuneral",
+      "PP_Mazerelic",
+      "PP_ProtocolNetwork",
+      "PP_RLGarden",
+      "PP_Reedfield",
+      "PP_Salviento",
+      "PP_SecretRoom",
+      "PP_Spine",
+      "PP_Spine_skull",
+      "PP_Temple",
+      "PP_TempleRevition",
+      "PP_Theresa",
+      "PP_TreeseaSF",
+      "PP_Tundra",
+      "PP_WarZone",
+      "PP_latelan",
+      "pp_AGE",
+      "pp_Airship",
+      "pp_Arkhub",
+      "pp_Arkodc",
+      "pp_Auto_chess",
+      "pp_Bambooforest",
+      "pp_Battleground",
+      "pp_BlackSteel",
+      "pp_Caveruins",
+      "pp_ConstructionArea",
+      "pp_Courtyard",
+      "pp_Courtyard_Night",
+      "pp_Cropland",
+      "pp_Cropland_night",
+      "pp_Daodunjue",
+      "pp_DeepSea",
+      "pp_DeepSeaNest",
+      "pp_Film",
+      "pp_FlowerSea",
+      "pp_Gardenplaza",
+      "pp_Goldboat",
+      "pp_Goldnforest",
+      "pp_Gostforest",
+      "pp_Hamada",
+      "pp_HamadaCanyon",
+      "pp_Heaven",
+      "pp_HeavenDungeon",
+      "pp_HolyKinghall",
+      "pp_Idlesandbox",
+      "pp_InsideOriginium",
+      "pp_KLMS",
+      "pp_KZDE",
+      "pp_KZDE_past",
+      "pp_KZDE_past2",
+      "pp_Kjerag2",
+      "pp_LDNMstreet",
+      "pp_LDNMstreet02",
+      "pp_MH",
+      "pp_MinosGarden",
+      "pp_MirrorLake",
+      "pp_MirrorLakeRed",
+      "pp_Mirrorsky",
+      "pp_Morpheus",
+      "pp_Mountaintop",
+      "pp_Mujika",
+      "pp_Oldcastle",
+      "pp_Poke",
+      "pp_Pool",
+      "pp_PoolRPGmode",
+      "pp_Pool_sunset",
+      "pp_RLcemetery",
+      "pp_RLhall_ruins",
+      "pp_RLhall_super",
+      "pp_Reactor",
+      "pp_Relicsettlement",
+      "pp_Satellite",
+      "pp_SeaNest",
+      "pp_ShangshuCity",
+      "pp_Showa",
+      "pp_SkyMirror",
+      "pp_Smelter",
+      "pp_SnowvillageBoss",
+      "pp_SuilingCave",
+      "pp_Survivaloasis2",
+      "pp_Syracuse_metro",
+      "pp_Syracuse_metronight",
+      "pp_UniverseSea",
+      "pp_Unrealshapes",
+      "pp_UrsusMine",
+      "pp_YUmen",
+      "pp_church",
+      "pp_church burned",
+      "pp_church tower",
+      "pp_corridor",
+      "pp_latelanStreet",
+      "pp_mountain",
+      "pp_suijin"
+    ],
+    "water_profiles": [
+      "SE_Static_Sand",
+      "SE_Static_Water",
+      "WE_AGE_WEProfiles",
+      "WE_Bambooforest_WEProfiles",
+      "WE_CopyDepth_WEProfiles",
+      "WE_Courtyard_test_WEProfiles",
+      "WE_DeepSea_WEProfiles",
+      "WE_Dynamic_WEProfiles",
+      "WE_MinosGarden_test_WEProfiles",
+      "WE_MirrorLakeRed_WEProfiles",
+      "WE_MirrorLake_WEProfiles",
+      "WE_Static_WEProfiles",
+      "WE_Static_WEProfiles_NoSpineIntersect",
+      "WE_Static_WEProfiles_XB1_15",
+      "WE_Static_WEProfiles_XB1_18",
+      "WE_cropland_WEProfiles",
+      "WE_pool_sunset_WEProfiles"
+    ],
+    "shadow_profiles": [
+      "Autochess_SHADOWProfiles",
+      "DitherTest_SHADOWProfiles",
+      "Gardenplaza_SHADOWProfiles",
+      "Gobi_SHADOWProfiles",
+      "Hamada_SHADOWProfiles",
+      "Hillock_rain_01_SHADOWProfiles",
+      "IceGarden_SHADOWProfiles",
+      "Idlesandbox_SHADOWProfiles",
+      "KLMS_SHADOWProfiles",
+      "Mirrorsky_SHADOWProfiles",
+      "Nasiti_SHADOWProfiles",
+      "Reactor_SHADOWProfiles",
+      "Survivaloasis2_SHADOWProfiles",
+      "Survive_SHADOWProfiles 1",
+      "Warzone_SHADOWProfiles",
+      "rpg_shadowprofiles"
+    ],
+    "playmode_profiles": [
+      "HLTile_KXML2_Profiles",
+      "HLTile_Mujika_Profiles",
+      "HLTile_desert_city_Profiles",
+      "HLTile_desert_city_Profiles_Highlight",
+      "HLTile_pollute_Profiles",
+      "HL_KXML2_HLProfiles",
+      "HL_KXML2_LMC_NIGHT_HLProfiles",
+      "HL_KXML2_LMC_NIGHT_HLProfiles_BossRush",
+      "HL_KXML2_OFF_HLProfiles",
+      "HL_Mujika_HLProfiles",
+      "HL_desert_city_HLProfiles",
+      "HL_pollute_HLProfiles",
+      "HL_pollute_night_HLProfiles",
+      "SampleFogProfile",
+      "SampleTileProfile"
+    ],
+    "srp_profiles": [
+      "Autochess_SRPProfile",
+      "Gardenplaza_SRPProfile"
+    ],
+    "luts": [
+      "hg_lut_Church",
+      "hg_lut_Lakegarden",
+      "hg_lut_SalViento",
+      "hg_lut_desert_day",
+      "hg_lut_desert_night",
+      "hg_lut_mazerelic",
+      "hg_lut_year"
+    ]
+  },
+  "map_themes": {
+    "NONE": {
+      "themeId": "NONE",
+      "unitColor": "#ffffff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "CHERNOBOG_A": {
+      "themeId": "CHERNOBOG_A",
+      "unitColor": "#f2ddcf",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "CHERNOBOG_B": {
+      "themeId": "CHERNOBOG_B",
+      "unitColor": "#f3dfbd",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LUNGMEN_N": {
+      "themeId": "LUNGMEN_N",
+      "unitColor": "#bbcce6",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LUNGMEN_D": {
+      "themeId": "LUNGMEN_D",
+      "unitColor": "#e3f1fa",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "ROOF_N": {
+      "themeId": "ROOF_N",
+      "unitColor": "#bcd6e1",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "ROOF_D": {
+      "themeId": "ROOF_D",
+      "unitColor": "#f8e8ec",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "WILD": {
+      "themeId": "WILD",
+      "unitColor": "#ffffe5",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "TRAINING": {
+      "themeId": "TRAINING",
+      "unitColor": "#ffffff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "CAVE": {
+      "themeId": "CAVE",
+      "unitColor": "#bbcce6",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "#5585a1",
+      "themeType": ""
+    },
+    "CHERNOBOG_ICE": {
+      "themeId": "CHERNOBOG_ICE",
+      "unitColor": "#d6f6ff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "CHERNOBOG_CLOUDY": {
+      "themeId": "CHERNOBOG_CLOUDY",
+      "unitColor": "#cfd3e9",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "CHERNOBOG_DISASTER": {
+      "themeId": "CHERNOBOG_DISASTER",
+      "unitColor": "#f3cfbd",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LMC_DAY": {
+      "themeId": "LMC_DAY",
+      "unitColor": "#d7e9ff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LMC_NIGHT": {
+      "themeId": "LMC_NIGHT",
+      "unitColor": "#d7e9ff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LMC_RAIN": {
+      "themeId": "LMC_RAIN",
+      "unitColor": "#d7e9ff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "SEASHORE": {
+      "themeId": "SEASHORE",
+      "unitColor": "#ffffff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": "WATER"
+    },
+    "VOLCANO": {
+      "themeId": "VOLCANO",
+      "unitColor": "#ffdbbc",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "#725f78",
+      "themeType": ""
+    },
+    "LUNGMEN_ICE": {
+      "themeId": "LUNGMEN_ICE",
+      "unitColor": "#d6f6ff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "CHERNOBOG_CORE": {
+      "themeId": "CHERNOBOG_CORE",
+      "unitColor": "#cfd3e9",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "CHERNOBOG_CORE_TWILIGHT": {
+      "themeId": "CHERNOBOG_CORE_TWILIGHT",
+      "unitColor": "#e5dacf",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "MGCITY_DAY": {
+      "themeId": "MGCITY_DAY",
+      "unitColor": "#e5dacf",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "MGCITY_NIGHT": {
+      "themeId": "MGCITY_NIGHT",
+      "unitColor": "#e3ecf0",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "JUNGLE": {
+      "themeId": "JUNGLE",
+      "unitColor": "#fbffef",
+      "buildableColor": "#ae4400",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "COLUMBIA": {
+      "themeId": "COLUMBIA",
+      "unitColor": "#e5dacf",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "DESERT_DAY": {
+      "themeId": "DESERT_DAY",
+      "unitColor": "#fff4e1",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "DESERT_NIGHT": {
+      "themeId": "DESERT_NIGHT",
+      "unitColor": "#c9c4d6",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "VICTORIA": {
+      "themeId": "VICTORIA",
+      "unitColor": "#eef6ff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "WATER_CAVE": {
+      "themeId": "WATER_CAVE",
+      "unitColor": "#e3f9ff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "SALVIENTO": {
+      "themeId": "SALVIENTO",
+      "unitColor": "#dfe3f3",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "HILLOCK_DAY": {
+      "themeId": "HILLOCK_DAY",
+      "unitColor": "#fef9f5",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "HILLOCK_RAIN": {
+      "themeId": "HILLOCK_RAIN",
+      "unitColor": "#c7d0e3",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "HILLOCK_PLATFORM": {
+      "themeId": "HILLOCK_PLATFORM",
+      "unitColor": "#f8e1e3",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "RLGARDEN_DAY": {
+      "themeId": "RLGARDEN_DAY",
+      "unitColor": "#efded1",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "RLGARDEN_NIGHT": {
+      "themeId": "RLGARDEN_NIGHT",
+      "unitColor": "#d1dcef",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "RLHALL_DAY": {
+      "themeId": "RLHALL_DAY",
+      "unitColor": "#d1e3ef",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "RLHALL_NIGHT": {
+      "themeId": "RLHALL_NIGHT",
+      "unitColor": "#efdcd1",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "RLHALL_RED": {
+      "themeId": "RLHALL_RED",
+      "unitColor": "#efd7d1",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LIGHTTOWER": {
+      "themeId": "LIGHTTOWER",
+      "unitColor": "#e0ded3",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "GOLDBOAT": {
+      "themeId": "GOLDBOAT",
+      "unitColor": "#f6f2d8",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LAKEGARDEN": {
+      "themeId": "LAKEGARDEN",
+      "unitColor": "#edf4f7",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LDNMSTREET": {
+      "themeId": "LDNMSTREET",
+      "unitColor": "#f6edda",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "GRAVE": {
+      "themeId": "GRAVE",
+      "unitColor": "#d5e9e3",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "SYACUSE": {
+      "themeId": "SYACUSE",
+      "unitColor": "#c4cbdc",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "REEDFIELD": {
+      "themeId": "REEDFIELD",
+      "unitColor": "#dfd5c8",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "ICEGARDEN": {
+      "themeId": "ICEGARDEN",
+      "unitColor": "#ffffff",
+      "buildableColor": "#00ff56",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "SARGON": {
+      "themeId": "SARGON",
+      "unitColor": "#fbffef",
+      "buildableColor": "#ae4400",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "MAZERELIC": {
+      "themeId": "MAZERELIC",
+      "unitColor": "#ffffff",
+      "buildableColor": "",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "MIRRORLAKE_R": {
+      "themeId": "MIRRORLAKE_R",
+      "unitColor": "#ffffff",
+      "buildableColor": "",
+      "emissionColor": "#0a5000",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "FLOWERSEA": {
+      "themeId": "FLOWERSEA",
+      "unitColor": "#ffffff",
+      "buildableColor": "#ffe900",
+      "emissionColor": "#54541f",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LATELANSTREET": {
+      "themeId": "LATELANSTREET",
+      "unitColor": "#ffffff",
+      "buildableColor": "#ffff37",
+      "emissionColor": "",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "LATELANFUNERAL": {
+      "themeId": "LATELANFUNERAL",
+      "unitColor": "#ffffff",
+      "buildableColor": "#ffff37",
+      "emissionColor": "#424200",
+      "trapTintColor": "",
+      "themeType": ""
+    },
+    "MORPHEUS": {
+      "themeId": "MORPHEUS",
+      "unitColor": "#ffffff",
+      "buildableColor": "#ffe900",
+      "emissionColor": "#54541f",
+      "trapTintColor": "",
+      "themeType": ""
+    }
+  },
+  "themes": {
+    "map_ageaegir": {
+      "theme_id": "map_ageaegir",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 1.53,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 7,
+      "meshes": 1,
+      "total_verts": 51,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StylizedWaterDepth": 2,
+        "Torappu/Scene/StandardRealtimeShadow": 2,
+        "Torappu/Scene/Standard": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWaterDepth"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_airship": {
+      "theme_id": "map_airship",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.39,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 7,
+      "meshes": 1,
+      "total_verts": 20,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 1,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 2,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ANIM(0c/1a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Airship"
+        ],
+        "pp": [
+          "pp_Airship"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_arkdex": {
+      "theme_id": "map_arkdex",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 6,
+      "size_mb": 44.11,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 14,
+      "meshes": 2074,
+      "total_verts": 663042,
+      "large_atlases": 8,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 5,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 2,
+        "Torappu/Unlit/Texture": 1,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WAVING"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": "2,074 baked scene meshes (663k verts, 827 vertex-color, 2,057 UV1)"
+    },
+    "map_arkhub": {
+      "theme_id": "map_arkhub",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 33.44,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 11,
+      "textures": 21,
+      "meshes": 1,
+      "total_verts": 55,
+      "large_atlases": 9,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 7,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StylizedWater": 1,
+        "Torappu/Scene/TropicalWater": 1,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater",
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        2999,
+        3000,
+        3100
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "MULTI_WATER(2)",
+        "WAVING",
+        "RQ:2999,3100"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Arkhub"
+        ],
+        "pp": [
+          "pp_Arkhub"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": "Heavy baked hub (33MB) + Waving + RQ=3100 water"
+    },
+    "map_arkodc": {
+      "theme_id": "map_arkodc",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 6,
+      "size_mb": 25.64,
+      "layout": [
+        "backgroundmesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 16,
+      "textures": 22,
+      "meshes": 10,
+      "total_verts": 4293,
+      "large_atlases": 11,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 4,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 7,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 3,
+        "Torappu/Scene/Trap/Shadow-Standard": 2,
+        "Torappu/Scene/TropicalWater": 2,
+        "Builtin/RefractiveLightCard": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        2999,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "WAVING",
+        "ANIM(4c/0a)",
+        "RQ:2999"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Arkodc"
+        ],
+        "pp": [
+          "pp_Arkodc"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": "25.6MB baked hub + 4 animated windmill/waterwheel clips + Waving"
+    },
+    "map_autochess": {
+      "theme_id": "map_autochess",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 6.05,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 11,
+      "meshes": 2,
+      "total_verts": 28,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 2,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Builtin/Standard(Legacy)": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "NULL_MAINTEX",
+        "ANIM(0c/2a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Auto_chess"
+        ],
+        "pp": [
+          "pp_Auto_chess"
+        ],
+        "water": [],
+        "shadow": [
+          "Autochess_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_autochesssand": {
+      "theme_id": "map_autochesssand",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 6.66,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 6,
+        "Torappu/Scene/StylizedWater": 2
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "VCOLOR_BLEND"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_babyroom": {
+      "theme_id": "map_babyroom",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 2.71,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 5,
+      "meshes": 266,
+      "total_verts": 72767,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_BabyRoom_SEProfiles"
+        ],
+        "pp": [
+          "PP_BabyRoom"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_bambooforest": {
+      "theme_id": "map_bambooforest",
+      "tier": "Tier B",
+      "adapter": "cropland_reedfield",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.39,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 11,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Scene/Special/ReflectHighlightWater": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/Special/ReflectHighlightWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Bambooforest"
+        ],
+        "pp": [
+          "pp_Bambooforest"
+        ],
+        "water": [
+          "WE_Bambooforest_WEProfiles"
+        ],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_battleground": {
+      "theme_id": "map_battleground",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 4.4,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 11,
+      "meshes": 2,
+      "total_verts": 135,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 2,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 1,
+        "Torappu/Scene/Standard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WAVING"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Battleground_SEProfiles"
+        ],
+        "pp": [
+          "pp_Battleground"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_blackforest": {
+      "theme_id": "map_blackforest",
+      "tier": "Tier B",
+      "adapter": "family_pending",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 7.93,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 13,
+      "meshes": 3,
+      "total_verts": 508,
+      "large_atlases": 6,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 5,
+        "Torappu/Unlit/Texture": 2,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WAVING",
+        "VCOLOR_BLEND"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Blackforest",
+          "AE_BlackforestSun"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_blacksteel": {
+      "theme_id": "map_blacksteel",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 3.61,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 9,
+      "meshes": 2,
+      "total_verts": 32,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 2,
+        "Torappu/Scene/StandardBloom": 1,
+        "Torappu/Scene/Standard-Blend": 1,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "BLEND_2L"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_BlackSteel",
+          "AE_BlackSteel_Sunny"
+        ],
+        "pp": [
+          "pp_BlackSteel"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_bridge": {
+      "theme_id": "map_bridge",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 2.51,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 10,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Unlit/Texture": 2,
+        "Torappu/Scene/Standard": 2,
+        "EXT:757084602282282584": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "red"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_cave": {
+      "theme_id": "map_cave",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 3.52,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 7,
+      "meshes": 2,
+      "total_verts": 94,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 3
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "cave"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "CAVE",
+            "unitColor": "#bbcce6",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "#5585a1",
+            "themeType": ""
+          },
+          {
+            "themeId": "WATER_CAVE",
+            "unitColor": "#e3f9ff",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Caveruins",
+          "AE_RLhall_cave",
+          "AE_SuilingCave",
+          "AE_caven"
+        ],
+        "pp": [
+          "pp_Caveruins",
+          "pp_SuilingCave"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_caven": {
+      "theme_id": "map_caven",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 6,
+      "size_mb": 7.52,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 12,
+      "meshes": 5,
+      "total_verts": 96,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 5,
+        "Torappu/Scene/StandardWater": 2,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [
+        "cave"
+      ],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "CAVE",
+            "unitColor": "#bbcce6",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "#5585a1",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_caven"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_caveruins": {
+      "theme_id": "map_caveruins",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 4.93,
+      "layout": [
+        "backgroundmesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 10,
+      "meshes": 2,
+      "total_verts": 67,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "cave"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "CAVE",
+            "unitColor": "#bbcce6",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "#5585a1",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Caveruins"
+        ],
+        "pp": [
+          "pp_Caveruins"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_chernobog_a": {
+      "theme_id": "map_chernobog_a",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "verified_live",
+      "verified_stages": [
+        "1-7 (main_01-07)"
+      ],
+      "ab_count": 4,
+      "size_mb": 3.77,
+      "layout": [
+        "background_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 10,
+      "meshes": 223,
+      "total_verts": 21971,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 4,
+        "EXT:757084602282282584": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "CHERNOBOG_A",
+            "unitColor": "#f2ddcf",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_chernobog_b": {
+      "theme_id": "map_chernobog_b",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.95,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 13,
+      "meshes": 1,
+      "total_verts": 12,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 5,
+        "EXT:757084602282282584": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "CHERNOBOG_B",
+            "unitColor": "#f3dfbd",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_chernobog_ice": {
+      "theme_id": "map_chernobog_ice",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 7.31,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 10,
+      "textures": 21,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 7,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 4,
+        "Torappu/Scene/Standard": 4,
+        "EXT:757084602282282584": 2
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "snow"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "CHERNOBOG_ICE",
+            "unitColor": "#d6f6ff",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_church": {
+      "theme_id": "map_church",
+      "tier": "Tier B",
+      "adapter": "laterano",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 9.54,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 14,
+      "meshes": 1,
+      "total_verts": 8,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 5,
+        "Torappu/Scene/Standard": 1,
+        "Torappu/Scene/Unlit Texture": 1,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Church",
+          "AE_Church_burned",
+          "AE_church tower"
+        ],
+        "pp": [
+          "pp_church",
+          "pp_church burned",
+          "pp_church tower"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_constructionarea": {
+      "theme_id": "map_constructionarea",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 4.03,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 9,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 2,
+        "Torappu/Scene/StandardDirectional": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_ConstructionArea"
+        ],
+        "pp": [
+          "pp_ConstructionArea"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_corridor": {
+      "theme_id": "map_corridor",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 3.32,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Unlit/Texture": 1,
+        "EXT:8628681890072029720": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Corridor"
+        ],
+        "pp": [
+          "pp_corridor"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_courtyard": {
+      "theme_id": "map_courtyard",
+      "tier": "Tier B",
+      "adapter": "cropland_reedfield",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.57,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 10,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Scene/Special/ReflectHighlightWater": 2,
+        "Builtin/UnlitBG": 1,
+        "Torappu/Scene/StandardBloomAndWaving": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/Special/ReflectHighlightWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardBloomAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "WAVING"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "Effect_Courtyard"
+        ],
+        "pp": [
+          "pp_Courtyard",
+          "pp_Courtyard_Night"
+        ],
+        "water": [
+          "WE_Courtyard_test_WEProfiles"
+        ],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_cropland": {
+      "theme_id": "map_cropland",
+      "tier": "Tier B",
+      "adapter": "cropland_reedfield",
+      "status": "verified_live",
+      "verified_stages": [
+        "HS-8 (act31side_08)"
+      ],
+      "ab_count": 3,
+      "size_mb": 5.38,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 11,
+      "meshes": 437,
+      "total_verts": 105169,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloomAndWaving": 4,
+        "Torappu/Scene/Special/ReflectHighlightWater": 2,
+        "Builtin/RefractiveLightCard": 1,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/Special/ReflectHighlightWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardBloomAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [
+        "night"
+      ],
+      "flags": [
+        "WATER",
+        "WAVING"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Cropland_SEProfiles",
+          "AE_Cropland_night_SEProfiles",
+          "Effect_cropland"
+        ],
+        "pp": [
+          "pp_Cropland",
+          "pp_Cropland_night"
+        ],
+        "water": [
+          "WE_cropland_WEProfiles"
+        ],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_daodunjue": {
+      "theme_id": "map_daodunjue",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 3.06,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 13,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Daodunjue"
+        ],
+        "pp": [
+          "pp_Daodunjue"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_deepsea": {
+      "theme_id": "map_deepsea",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.93,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 14,
+      "meshes": 1,
+      "total_verts": 51,
+      "large_atlases": 7,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Scene/Standard": 2,
+        "Torappu/Scene/StylizedWaterDepth": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWaterDepth"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_DeepSeaNest_SEProfiles",
+          "AE_DeepSea_SEProfiles"
+        ],
+        "pp": [
+          "pp_DeepSea",
+          "pp_DeepSeaNest"
+        ],
+        "water": [
+          "WE_DeepSea_WEProfiles"
+        ],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_desert_city": {
+      "theme_id": "map_desert_city",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 2.49,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 15,
+      "textures": 10,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard-Blend": 9,
+        "Torappu/Scene/StandardHighlight": 5,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": true,
+      "variants": [
+        "night"
+      ],
+      "flags": [
+        "BLEND_2L",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": [
+          "HLTile_desert_city_Profiles",
+          "HLTile_desert_city_Profiles_Highlight",
+          "HL_desert_city_HLProfiles"
+        ]
+      },
+      "notes": ""
+    },
+    "map_doss_shore": {
+      "theme_id": "map_doss_shore",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "verified_live",
+      "verified_stages": [
+        "DH-1 (act12side_01)"
+      ],
+      "ab_count": 1,
+      "size_mb": 6.92,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 18,
+      "textures": 21,
+      "meshes": 32,
+      "total_verts": 128,
+      "large_atlases": 8,
+      "cubemaps": 1,
+      "texture3ds": 0,
+      "anim_clips": 2,
+      "animators": 2,
+      "shaders": {
+        "Torappu/Scene/Standard": 6,
+        "Torappu/Scene/StylizedWater": 4,
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Unlit/Texture": 2,
+        "Torappu/Scene/Special/UnderWaterInvisible": 1,
+        "Torappu/Scene/TropicalWater": 1,
+        "Torappu/Scene/DynamicWaterTile": 1,
+        "Builtin/Standard(Legacy)": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/DynamicWaterTile",
+        "Torappu/Scene/StylizedWater",
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "MULTI_WATER(3)",
+        "NULL_MAINTEX",
+        "ANIM(2c/2a)",
+        "CUBEMAP(1)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_fatory": {
+      "theme_id": "map_fatory",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.46,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 6,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Fatory_SEProfiles"
+        ],
+        "pp": [
+          "PP_Fatory"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_film": {
+      "theme_id": "map_film",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 4.99,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 17,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 7,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 5,
+        "EXT:8628681890072029720": 3,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Film"
+        ],
+        "pp": [
+          "pp_Film"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_flowersea": {
+      "theme_id": "map_flowersea",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 7.28,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 11,
+      "meshes": 3,
+      "total_verts": 470,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "FLOWERSEA",
+            "unitColor": "#ffffff",
+            "buildableColor": "#ffe900",
+            "emissionColor": "#54541f",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_FlowerSea"
+        ],
+        "pp": [
+          "pp_FlowerSea"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_gardenplaza": {
+      "theme_id": "map_gardenplaza",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 8.59,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 17,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 6,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 2,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 5,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ANIM(2c/0a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Gardenplaza"
+        ],
+        "pp": [
+          "pp_Gardenplaza"
+        ],
+        "water": [],
+        "shadow": [
+          "Gardenplaza_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_gobi": {
+      "theme_id": "map_gobi",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 0.68,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 3,
+      "meshes": 4,
+      "total_verts": 956,
+      "large_atlases": 1,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 1,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 1,
+        "Torappu/Scene/Trap/Shadow": 1,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ANIM(1c/0a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [
+          "Gobi_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_goldboat": {
+      "theme_id": "map_goldboat",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 2.65,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 8,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "GOLDBOAT",
+            "unitColor": "#f6f2d8",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Goldboat_SEProfiles"
+        ],
+        "pp": [
+          "pp_Goldboat"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_goldnforest": {
+      "theme_id": "map_goldnforest",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 6.61,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 14,
+      "meshes": 1,
+      "total_verts": 20,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 1,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Unlit/UnlitFlow": 1
+      },
+      "water_shaders": [
+        "Torappu/Unlit/UnlitFlow"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        2999
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "ANIM(0c/1a)",
+        "RQ:2999"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Goldnforest"
+        ],
+        "pp": [
+          "pp_Goldnforest"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_gostforest": {
+      "theme_id": "map_gostforest",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 6.67,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 14,
+      "meshes": 1,
+      "total_verts": 20,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 1,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Unlit/UnlitFlow": 1
+      },
+      "water_shaders": [
+        "Torappu/Unlit/UnlitFlow"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        2999
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "ANIM(0c/1a)",
+        "RQ:2999"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Gostforest"
+        ],
+        "pp": [
+          "pp_Gostforest"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_grave": {
+      "theme_id": "map_grave",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.24,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 10,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "EXT:8628681890072029720": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StandardWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "GRAVE",
+            "unitColor": "#d5e9e3",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Grave_SEProfiles"
+        ],
+        "pp": [
+          "PP_Grave"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_hamada": {
+      "theme_id": "map_hamada",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 9,
+      "size_mb": 6.27,
+      "layout": [
+        "bkg_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 10,
+      "textures": 13,
+      "meshes": 10,
+      "total_verts": 15145,
+      "large_atlases": 6,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 7,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Scene/Trap/Shadow-Standard": 2,
+        "Torappu/Scene/StandardFlowSand": 2,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 2
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [
+        "canyon"
+      ],
+      "flags": [
+        "WAVING",
+        "FLOWSAND",
+        "NULL_MAINTEX",
+        "ANIM(7c/0a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Hamada",
+          "AE_HamadaCanyon"
+        ],
+        "pp": [
+          "pp_Hamada",
+          "pp_HamadaCanyon"
+        ],
+        "water": [],
+        "shadow": [
+          "Hamada_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_heaven": {
+      "theme_id": "map_heaven",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 4.9,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 14,
+      "meshes": 2,
+      "total_verts": 120,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Unlit/UnlitFlow": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Unlit/UnlitFlow"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "dungeon"
+      ],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Heaven",
+          "AE_HeavenDungeon"
+        ],
+        "pp": [
+          "pp_Heaven",
+          "pp_HeavenDungeon"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_hillock": {
+      "theme_id": "map_hillock",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 2.47,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 8,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 1,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "day"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "HILLOCK_DAY",
+            "unitColor": "#fef9f5",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "HILLOCK_RAIN",
+            "unitColor": "#c7d0e3",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "HILLOCK_PLATFORM",
+            "unitColor": "#f8e1e3",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Hillock_day",
+          "AE_Hillock_platform",
+          "AE_Hillock_rain"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [
+          "Hillock_rain_01_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_holykinghall": {
+      "theme_id": "map_holykinghall",
+      "tier": "Tier B",
+      "adapter": "laterano",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.11,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 10,
+      "meshes": 1,
+      "total_verts": 621,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_HolyKinghall"
+        ],
+        "pp": [
+          "pp_HolyKinghall"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_icewild": {
+      "theme_id": "map_icewild",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 4.86,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 7,
+      "meshes": 1,
+      "total_verts": 8,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard-Ice": 3,
+        "Builtin/SolidColor": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [
+        "Torappu/Scene/Standard-Ice"
+      ],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ICE"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "WILD",
+            "unitColor": "#ffffe5",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_icewild2_SEProfiles",
+          "AE_icewild2storm_SEProfiles",
+          "level_icewild_SEProfiles"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_icewild2": {
+      "theme_id": "map_icewild2",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 4.96,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 12,
+      "meshes": 2,
+      "total_verts": 102,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "WILD",
+            "unitColor": "#ffffe5",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_icewild2_SEProfiles",
+          "AE_icewild2storm_SEProfiles"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_idlesandbox": {
+      "theme_id": "map_idlesandbox",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.74,
+      "layout": [
+        "level_idlesandbox_test1",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 11,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 1,
+      "texture3ds": 1,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Volume/VolumetricFog_Screen": 4,
+        "Torappu/Scene/DynamicWaterTile": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/DynamicWaterTile"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "VOL_CLOUD_3D",
+        "CUBEMAP(1)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Idlesandbox"
+        ],
+        "pp": [
+          "pp_Idlesandbox"
+        ],
+        "water": [],
+        "shadow": [
+          "Idlesandbox_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": "VolumetricFog_Screen + 64^3 Texture3D raymarched clouds + ReflectionProbe-0"
+    },
+    "map_insideoriginium": {
+      "theme_id": "map_insideoriginium",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 4.36,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 8,
+      "meshes": 1,
+      "total_verts": 60,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 4,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_InsideOriginium"
+        ],
+        "pp": [
+          "pp_InsideOriginium"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_jungle": {
+      "theme_id": "map_jungle",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.02,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 9,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 5,
+        "EXT:757084602282282584": 1,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "JUNGLE",
+            "unitColor": "#fbffef",
+            "buildableColor": "#ae4400",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "Effect_jungle",
+          "Effect_jungle_highfog"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_katzdaleholy": {
+      "theme_id": "map_katzdaleholy",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 2.02,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 6,
+      "meshes": 1,
+      "total_verts": 705,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/StandardRealtimeShadow": 1,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_KatzdaleHoly_SEProfiles"
+        ],
+        "pp": [
+          "PP_KatzdaleHoly"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_kjerag": {
+      "theme_id": "map_kjerag",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 2.8,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 8,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 5,
+        "EXT:8628681890072029720": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StandardDirectional": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Kjerag2",
+          "AE_Kjerag_SEProfiles"
+        ],
+        "pp": [
+          "pp_Kjerag2"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_kjerag2": {
+      "theme_id": "map_kjerag2",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.92,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 8,
+      "meshes": 2,
+      "total_verts": 71,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 1,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/StylizedIce": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [
+        "Torappu/Scene/StylizedIce"
+      ],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        2999
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ICE",
+        "ANIM(0c/1a)",
+        "RQ:2999"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Kjerag2"
+        ],
+        "pp": [
+          "pp_Kjerag2"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_klms": {
+      "theme_id": "map_klms",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 6.32,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/RealisticWater": 3,
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Scene/TropicalWater": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/RealisticWater",
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "MULTI_WATER(2)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_KLMS"
+        ],
+        "pp": [
+          "pp_KLMS"
+        ],
+        "water": [],
+        "shadow": [
+          "KLMS_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_kxml2": {
+      "theme_id": "map_kxml2",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "verified_live",
+      "verified_stages": [
+        "NL-1 (act13side_01)"
+      ],
+      "ab_count": 2,
+      "size_mb": 4.92,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 14,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardHighlight": 4,
+        "EXT:8628681890072029720": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_KXML2",
+          "AE_KXML2_Off"
+        ],
+        "pp": [
+          "PP_KXML2",
+          "PP_KXML2_OFF"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": [
+          "HLTile_KXML2_Profiles",
+          "HL_KXML2_HLProfiles",
+          "HL_KXML2_LMC_NIGHT_HLProfiles",
+          "HL_KXML2_LMC_NIGHT_HLProfiles_BossRush",
+          "HL_KXML2_OFF_HLProfiles"
+        ]
+      },
+      "notes": ""
+    },
+    "map_kxmr": {
+      "theme_id": "map_kxmr",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 2.92,
+      "layout": [
+        "background_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 10,
+      "textures": 4,
+      "meshes": 1,
+      "total_verts": 39,
+      "large_atlases": 1,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "EXT:8628681890072029720": 4,
+        "Builtin/Standard(Legacy)": 2,
+        "EXT:757084602282282584": 2,
+        "Torappu/Scene/Standard": 2
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_kzde": {
+      "theme_id": "map_kzde",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 2.46,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 10,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_KZDE",
+          "AE_KZDE_abst",
+          "AE_KZDE_death",
+          "AE_KZDE_past",
+          "AE_KZDE_past2"
+        ],
+        "pp": [
+          "PP_KZDE_death",
+          "pp_KZDE",
+          "pp_KZDE_past",
+          "pp_KZDE_past2"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_kzde_abst": {
+      "theme_id": "map_kzde_abst",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 2.53,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 8,
+      "meshes": 1,
+      "total_verts": 74,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/UnlitBG": 2,
+        "Torappu/Scene/StandardBloom": 2
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_KZDE_abst"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_kzde_death": {
+      "theme_id": "map_kzde_death",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 2.03,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 8,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Scene/StandardWater": 2,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_KZDE_death"
+        ],
+        "pp": [
+          "PP_KZDE_death"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_kzde_past": {
+      "theme_id": "map_kzde_past",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 9,
+      "size_mb": 3.91,
+      "layout": [
+        "background_mesh",
+        "materials"
+      ],
+      "has_res_ab": false,
+      "materials": 6,
+      "textures": 12,
+      "meshes": 3,
+      "total_verts": 68,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Builtin/UnlitBG": 2,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "past"
+      ],
+      "flags": [
+        "NO_RES_AB"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_KZDE_past",
+          "AE_KZDE_past2"
+        ],
+        "pp": [
+          "pp_KZDE_past",
+          "pp_KZDE_past2"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_lab": {
+      "theme_id": "map_lab",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 4,
+      "size_mb": 7.21,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 12,
+      "meshes": 804,
+      "total_verts": 109711,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 2,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Torappu/Scene/Standard": 3,
+        "Torappu/Scene/Standard-Ice": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [
+        "Torappu/Scene/Standard-Ice"
+      ],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ICE",
+        "ANIM(0c/2a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Lab"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_lakegarden": {
+      "theme_id": "map_lakegarden",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 5,
+      "size_mb": 3.35,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 9,
+      "meshes": 4,
+      "total_verts": 128,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Builtin/UnlitBG": 1,
+        "Torappu/Scene/StylizedWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LAKEGARDEN",
+            "unitColor": "#edf4f7",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_LakeGarden_SEProfiles"
+        ],
+        "pp": [
+          "PP_LakeGarden"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_latelan": {
+      "theme_id": "map_latelan",
+      "tier": "Tier B",
+      "adapter": "laterano",
+      "status": "verified_live",
+      "verified_stages": [
+        "GA-2 (act16side_02)"
+      ],
+      "ab_count": 4,
+      "size_mb": 2.03,
+      "layout": [
+        "background_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 9,
+      "meshes": 3,
+      "total_verts": 124,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LATELANSTREET",
+            "unitColor": "#ffffff",
+            "buildableColor": "#ffff37",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "LATELANFUNERAL",
+            "unitColor": "#ffffff",
+            "buildableColor": "#ffff37",
+            "emissionColor": "#424200",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_LatelanFuneral_SEProfiles",
+          "AE_Latelan_SEProfiles",
+          "AE_latelanStreet"
+        ],
+        "pp": [
+          "PP_LatelanFuneral",
+          "PP_latelan",
+          "pp_latelanStreet"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_latelanfuneral": {
+      "theme_id": "map_latelanfuneral",
+      "tier": "Tier B",
+      "adapter": "laterano",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 2.12,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 10,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectionalDissolve": 4,
+        "Builtin/RefractiveLightCard": 1,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "DISSOLVE"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LATELANFUNERAL",
+            "unitColor": "#ffffff",
+            "buildableColor": "#ffff37",
+            "emissionColor": "#424200",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_LatelanFuneral_SEProfiles"
+        ],
+        "pp": [
+          "PP_LatelanFuneral"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_latelanstreet": {
+      "theme_id": "map_latelanstreet",
+      "tier": "Tier B",
+      "adapter": "laterano",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 2.73,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 8,
+      "meshes": 1,
+      "total_verts": 60,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/StandardWater": 1,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LATELANSTREET",
+            "unitColor": "#ffffff",
+            "buildableColor": "#ffff37",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_latelanStreet"
+        ],
+        "pp": [
+          "pp_latelanStreet"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_ldnmstreet": {
+      "theme_id": "map_ldnmstreet",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "verified_live",
+      "verified_stages": [
+        "9-2 (main_09-02)"
+      ],
+      "ab_count": 1,
+      "size_mb": 1.24,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 11,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Torappu/Scene/Unlit Texture": 1,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LDNMSTREET",
+            "unitColor": "#f6edda",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_LDNMstreet",
+          "AE_LDNMstreet02"
+        ],
+        "pp": [
+          "pp_LDNMstreet",
+          "pp_LDNMstreet02"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_ldnmstreetdusk": {
+      "theme_id": "map_ldnmstreetdusk",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.52,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 10,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LDNMSTREET",
+            "unitColor": "#f6edda",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_lhouse": {
+      "theme_id": "map_lhouse",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 4.11,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 11,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 4,
+        "Torappu/Scene/StylizedWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Lhouse"
+        ],
+        "pp": [
+          "PP_LHouse"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_lm_center": {
+      "theme_id": "map_lm_center",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 5,
+      "size_mb": 6.92,
+      "layout": [
+        "background_mesh",
+        "res",
+        "trap"
+      ],
+      "has_res_ab": true,
+      "materials": 19,
+      "textures": 21,
+      "meshes": 2,
+      "total_verts": 1167,
+      "large_atlases": 7,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 7,
+        "Builtin/Standard(Legacy)": 6,
+        "EXT:757084602282282584": 3,
+        "EXT:8628681890072029720": 2,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_ltny2": {
+      "theme_id": "map_ltny2",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.62,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 11,
+      "textures": 18,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 7,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 5,
+        "Torappu/Scene/StandardBloom": 3,
+        "Builtin/UnlitBG": 1,
+        "Torappu/Scene/StylizedWater": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000,
+        3100
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "RQ:3100"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_lungmen": {
+      "theme_id": "map_lungmen",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 6.83,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 12,
+      "meshes": 2,
+      "total_verts": 24,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 2,
+      "shaders": {
+        "EXT:757084602282282584": 3,
+        "Builtin/Standard(Legacy)": 3,
+        "Builtin/LightCard": 1,
+        "EXT:8628681890072029720": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ANIM(0c/2a)"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LUNGMEN_N",
+            "unitColor": "#bbcce6",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "LUNGMEN_D",
+            "unitColor": "#e3f1fa",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "LUNGMEN_ICE",
+            "unitColor": "#d6f6ff",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_lungmen_ice": {
+      "theme_id": "map_lungmen_ice",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 4.01,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 12,
+      "meshes": 1,
+      "total_verts": 12,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 4,
+        "EXT:757084602282282584": 2
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "snow"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "LUNGMEN_ICE",
+            "unitColor": "#d6f6ff",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_mazerelic": {
+      "theme_id": "map_mazerelic",
+      "tier": "Tier B",
+      "adapter": "cropland_reedfield",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 1.63,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 6,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloomAndWaving": 4,
+        "Builtin/UnlitBG": 1,
+        "Torappu/Scene/StandardWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardBloomAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "WAVING",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "MAZERELIC",
+            "unitColor": "#ffffff",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Mazerelic_1"
+        ],
+        "pp": [
+          "PP_Mazerelic"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_mgcity": {
+      "theme_id": "map_mgcity",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.94,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 8,
+      "meshes": 1,
+      "total_verts": 12,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 2,
+        "Builtin/Standard(Legacy)": 2,
+        "EXT:757084602282282584": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "MGCITY_DAY",
+            "unitColor": "#e5dacf",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "MGCITY_NIGHT",
+            "unitColor": "#e3ecf0",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_mh": {
+      "theme_id": "map_mh",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 4.06,
+      "layout": [
+        "bkg_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 9,
+      "meshes": 245,
+      "total_verts": 26658,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 2,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 4,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 2,
+        "Builtin/Standard(Legacy)": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WAVING",
+        "ANIM(0c/2a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_minosgarden": {
+      "theme_id": "map_minosgarden",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.84,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 7,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Scene/Trap/Shadow-Standard": 1,
+        "Torappu/Scene/Trap/Shadow-AlphaTest": 1,
+        "Torappu/Scene/StylizedWater": 1,
+        "Torappu/Scene/TropicalWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater",
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "MULTI_WATER(2)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_MinosGarden"
+        ],
+        "pp": [
+          "pp_MinosGarden"
+        ],
+        "water": [
+          "WE_MinosGarden_test_WEProfiles"
+        ],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_mirrorsky": {
+      "theme_id": "map_mirrorsky",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 6.0,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/MirrorWater": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StylizedIce": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/MirrorWater"
+      ],
+      "mirror_shaders": [
+        "Torappu/Scene/MirrorWater"
+      ],
+      "ice_shaders": [
+        "Torappu/Scene/StylizedIce"
+      ],
+      "waving_shaders": [],
+      "render_queues": [
+        2001,
+        2450
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "MIRROR",
+        "ICE",
+        "RQ:2001"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Mirrorsky"
+        ],
+        "pp": [
+          "pp_Mirrorsky"
+        ],
+        "water": [],
+        "shadow": [
+          "Mirrorsky_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_morpheus": {
+      "theme_id": "map_morpheus",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 12,
+      "size_mb": 22.6,
+      "layout": [
+        "bkg_mesh",
+        "grass_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 17,
+      "textures": 13,
+      "meshes": 31,
+      "total_verts": 397264,
+      "large_atlases": 9,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 9,
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Scene/Special/Unlit Mirror": 2,
+        "Torappu/Scene/StandardGrass": 1,
+        "Torappu/Scene/StandardShellGrass": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [
+        "Torappu/Scene/Special/Unlit Mirror"
+      ],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardGrass",
+        "Torappu/Scene/StandardShellGrass"
+      ],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [
+        "day",
+        "night"
+      ],
+      "flags": [
+        "MIRROR",
+        "WAVING",
+        "NULL_MAINTEX",
+        "VARIANTS:day/night"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "MORPHEUS",
+            "unitColor": "#ffffff",
+            "buildableColor": "#ffe900",
+            "emissionColor": "#54541f",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Morpheus"
+        ],
+        "pp": [
+          "pp_Morpheus"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": "397k verts grass_mesh + StandardGrass(78f) + StandardShellGrass(14L) + Unlit Mirror"
+    },
+    "map_mountaintop": {
+      "theme_id": "map_mountaintop",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 16.85,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 24,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 12,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRockMix": 3,
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Scene/StandardDirectionalDissolve": 2,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WAVING",
+        "ROCKMIX_8T",
+        "DISSOLVE"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Mountaintop"
+        ],
+        "pp": [
+          "pp_Mountaintop"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": "7x >=1024 atlases + StandardRockMix 8-tex 4-layer splat + Dissolve"
+    },
+    "map_mujika": {
+      "theme_id": "map_mujika",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 2.61,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 14,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardHighlight": 3,
+        "Builtin/RefractiveLightCard": 2,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Mujika"
+        ],
+        "pp": [
+          "pp_Mujika"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": [
+          "HLTile_Mujika_Profiles",
+          "HL_Mujika_HLProfiles"
+        ]
+      },
+      "notes": ""
+    },
+    "map_museum": {
+      "theme_id": "map_museum",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.19,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 8,
+      "meshes": 2,
+      "total_verts": 20,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard-Ice": 3,
+        "Torappu/Scene/Standard": 3,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [
+        "Torappu/Scene/Standard-Ice"
+      ],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ICE"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_musicstreet": {
+      "theme_id": "map_musicstreet",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.72,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 8,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StandardWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_MusicStreet_SEProfiles"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_nasiti": {
+      "theme_id": "map_nasiti",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 4,
+      "size_mb": 4.46,
+      "layout": [
+        "bkg_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 12,
+      "meshes": 190,
+      "total_verts": 75002,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectionalDissolve": 5,
+        "Builtin/UnlitBG": 1,
+        "Torappu/Scene/Trap/Shadow-Standard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "DISSOLVE"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Nasiti_SEProfiles"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [
+          "Nasiti_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_pool": {
+      "theme_id": "map_pool",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.19,
+      "layout": [
+        "background",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 12,
+      "textures": 11,
+      "meshes": 1,
+      "total_verts": 55,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 5,
+        "Torappu/Scene/StylizedWater": 4,
+        "Torappu/Scene/Standard": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StandardRealtimeShadow": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000,
+        3100
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "RQ:3100"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Pool",
+          "AE_Pool_sunset"
+        ],
+        "pp": [
+          "pp_Pool",
+          "pp_PoolRPGmode",
+          "pp_Pool_sunset"
+        ],
+        "water": [
+          "WE_pool_sunset_WEProfiles"
+        ],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_prison": {
+      "theme_id": "map_prison",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.74,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 9,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 2,
+        "EXT:757084602282282584": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_protocolnetwork": {
+      "theme_id": "map_protocolnetwork",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 2.97,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 11,
+      "meshes": 3,
+      "total_verts": 944,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 1,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/StylizedWater": 1,
+        "Torappu/Scene/StandardRealtimeShadow": 1,
+        "Torappu/Scene/Trap/Shadow": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "ANIM(1c/0a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_ProtocolNetwork_SEProfiles"
+        ],
+        "pp": [
+          "PP_ProtocolNetwork"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_qcity_core": {
+      "theme_id": "map_qcity_core",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "verified_live",
+      "verified_stages": [
+        "14-2 (main_14-02)"
+      ],
+      "ab_count": 2,
+      "size_mb": 2.82,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 9,
+      "meshes": 1,
+      "total_verts": 12,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 2,
+        "Builtin/UnlitBG": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_rabbithole": {
+      "theme_id": "map_rabbithole",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 13.42,
+      "layout": [
+        "backgroundmesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 16,
+      "meshes": 1,
+      "total_verts": 14,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 1,
+        "Builtin/UnlitBG": 1,
+        "Torappu/Scene/StylizedWater": 1,
+        "Torappu/Scene/TropicalWater": 1,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater",
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        2999,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "MULTI_WATER(2)",
+        "WAVING",
+        "RQ:2999"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Rabbithole"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_reactor": {
+      "theme_id": "map_reactor",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.38,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 7,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Reactor"
+        ],
+        "pp": [
+          "pp_Reactor"
+        ],
+        "water": [],
+        "shadow": [
+          "Reactor_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_reedfield": {
+      "theme_id": "map_reedfield",
+      "tier": "Tier B",
+      "adapter": "cropland_reedfield",
+      "status": "verified_live",
+      "verified_stages": [
+        "FC-1 (act22side_01)"
+      ],
+      "ab_count": 4,
+      "size_mb": 2.9,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 9,
+      "meshes": 3,
+      "total_verts": 72,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 3,
+        "Torappu/Scene/StandardRealtimeShadow": 1,
+        "Torappu/Scene/StandardBloom": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StandardWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "WAVING",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "REEDFIELD",
+            "unitColor": "#dfd5c8",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Reedfield_SEProfiles"
+        ],
+        "pp": [
+          "PP_Reedfield"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_relicsettlement": {
+      "theme_id": "map_relicsettlement",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 7.54,
+      "layout": [
+        "bkg_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 10,
+      "textures": 15,
+      "meshes": 2,
+      "total_verts": 26,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 6,
+        "Builtin/Standard(Legacy)": 1,
+        "Torappu/Unlit/Texture": 1,
+        "Builtin/RefractiveLightCard": 1,
+        "Torappu/Scene/TropicalWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "VCOLOR_BLEND",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Relicsettlement"
+        ],
+        "pp": [
+          "pp_Relicsettlement"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_rlcemetery": {
+      "theme_id": "map_rlcemetery",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 5.09,
+      "layout": [
+        "background_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 9,
+      "meshes": 186,
+      "total_verts": 46774,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/RefractiveLightCard": 2,
+        "Torappu/Scene/StandardRealtimeShadow": 2,
+        "Torappu/Scene/StandardBloom": 1,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_RLcemetery"
+        ],
+        "pp": [
+          "pp_RLcemetery"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_rlgarden": {
+      "theme_id": "map_rlgarden",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 4.42,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 8,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "RLGARDEN_DAY",
+            "unitColor": "#efded1",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "RLGARDEN_NIGHT",
+            "unitColor": "#d1dcef",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_RLgarden_dusk_SEProfiles",
+          "AE_RLgarden_fog_SEProfiles"
+        ],
+        "pp": [
+          "PP_RLGarden"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_rlhall": {
+      "theme_id": "map_rlhall",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 13.04,
+      "layout": [
+        "background_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 15,
+      "textures": 24,
+      "meshes": 2,
+      "total_verts": 32,
+      "large_atlases": 9,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 5,
+        "Torappu/Scene/StandardRealtimeShadow": 4,
+        "Torappu/Scene/Unlit Texture": 4,
+        "Builtin/RefractiveLightCard": 2
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "night",
+        "red"
+      ],
+      "flags": [
+        "VARIANTS:night/red"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "RLHALL_DAY",
+            "unitColor": "#d1e3ef",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "RLHALL_NIGHT",
+            "unitColor": "#efdcd1",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "RLHALL_RED",
+            "unitColor": "#efd7d1",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_RLhall",
+          "AE_RLhall_cave",
+          "AE_RLhall_red",
+          "AE_RLhall_ruins",
+          "AE_RLhall_super"
+        ],
+        "pp": [
+          "pp_RLhall_ruins",
+          "pp_RLhall_super"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_rlmirrorlake": {
+      "theme_id": "map_rlmirrorlake",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 5.54,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 13,
+      "textures": 13,
+      "meshes": 626,
+      "total_verts": 113438,
+      "large_atlases": 5,
+      "cubemaps": 2,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloomAndWaving": 7,
+        "Torappu/Scene/Special/ReflectHighlightWater": 6
+      },
+      "water_shaders": [
+        "Torappu/Scene/Special/ReflectHighlightWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardBloomAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "WAVING",
+        "CUBEMAP(2)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": "626 meshes (374 vertex-color) + ReflectHighlightWater day/red + 2 Cubemaps"
+    },
+    "map_roof": {
+      "theme_id": "map_roof",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.74,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 11,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 4,
+        "EXT:757084602282282584": 2
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "ROOF_N",
+            "unitColor": "#bcd6e1",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          },
+          {
+            "themeId": "ROOF_D",
+            "unitColor": "#f8e8ec",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_rsicegarden": {
+      "theme_id": "map_rsicegarden",
+      "tier": "Tier B",
+      "adapter": "cropland_reedfield",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 4.06,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 6,
+        "Torappu/Scene/StandardRealtimeShadowAndWaving": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardRealtimeShadowAndWaving"
+      ],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WAVING"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "ICEGARDEN",
+            "unitColor": "#ffffff",
+            "buildableColor": "#00ff56",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_RSIceGarden_SEProfiles",
+          "AE_RSIceGarden_boss_SEProfiles"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_salviento": {
+      "theme_id": "map_salviento",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 6.28,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 12,
+      "textures": 18,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard": 8,
+        "Torappu/Scene/StandardWater": 4
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "SALVIENTO",
+            "unitColor": "#dfe3f3",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_SalViento_Mysticshore_SEProfiles",
+          "AE_SalViento_SEProfiles",
+          "AE_SalViento_Sunnyislande_SEProfiles"
+        ],
+        "pp": [
+          "PP_Salviento"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_sargon": {
+      "theme_id": "map_sargon",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "verified_live",
+      "verified_stages": [
+        "AS-4 (act35side_04)"
+      ],
+      "ab_count": 2,
+      "size_mb": 2.36,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 5,
+      "meshes": 1,
+      "total_verts": 28,
+      "large_atlases": 1,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 4,
+        "Torappu/Scene/StylizedWater": 2
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "SARGON",
+            "unitColor": "#fbffef",
+            "buildableColor": "#ae4400",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Sargon"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_satellite": {
+      "theme_id": "map_satellite",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.54,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 10,
+      "meshes": 198,
+      "total_verts": 43575,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 4
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Satellite"
+        ],
+        "pp": [
+          "pp_Satellite"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_seanest": {
+      "theme_id": "map_seanest",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 5,
+      "size_mb": 3.94,
+      "layout": [
+        "materials"
+      ],
+      "has_res_ab": false,
+      "materials": 5,
+      "textures": 7,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Scene/Standard": 1,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "NO_RES_AB"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_DeepSeaNest_SEProfiles",
+          "AE_SeaNest_SEProfiles"
+        ],
+        "pp": [
+          "pp_DeepSeaNest",
+          "pp_SeaNest"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_seashore": {
+      "theme_id": "map_seashore",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 5.52,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 12,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 6,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 5,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 3,
+        "EXT:-8442296659114147798": 2,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "ANIM(5c/0a)"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "SEASHORE",
+            "unitColor": "#ffffff",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": "WATER"
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_secretroom": {
+      "theme_id": "map_secretroom",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.56,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 7,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Unlit/Texture": 1,
+        "Torappu/Scene/StandardRealtimeShadow": 1,
+        "Torappu/Scene/StandardDirectional": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_SecretRoom_SEProfiles"
+        ],
+        "pp": [
+          "PP_SecretRoom"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_shangshu": {
+      "theme_id": "map_shangshu",
+      "tier": "Tier B",
+      "adapter": "family_pending",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 4,
+      "size_mb": 2.27,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 7,
+      "textures": 8,
+      "meshes": 3,
+      "total_verts": 454,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 3,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 2,
+        "Torappu/Unlit/Texture": 2,
+        "Torappu/Scene/StylizedWater": 1,
+        "EXT:757084602282282584": 1,
+        "Torappu/Scene/StandardWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater",
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "MULTI_WATER(2)",
+        "NULL_MAINTEX",
+        "ANIM(0c/3a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_ShangshuCity_SEProfiles"
+        ],
+        "pp": [
+          "pp_ShangshuCity"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_shangshumountain": {
+      "theme_id": "map_shangshumountain",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 0.99,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 5,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 2,
+        "Torappu/Scene/Unlit Texture": 1,
+        "Torappu/Scene/StylizedWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_showa": {
+      "theme_id": "map_showa",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.56,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 9,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 5,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Showa"
+        ],
+        "pp": [
+          "pp_Showa"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_skymirror": {
+      "theme_id": "map_skymirror",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 3.46,
+      "layout": [
+        "bkg_mesh",
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 11,
+      "meshes": 241,
+      "total_verts": 80102,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 4,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_SkyMirror"
+        ],
+        "pp": [
+          "pp_SkyMirror"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_smelter": {
+      "theme_id": "map_smelter",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 3.29,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 11,
+      "meshes": 2,
+      "total_verts": 52,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 2,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 3,
+        "Builtin/Standard(Legacy)": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "NULL_MAINTEX",
+        "ANIM(0c/2a)"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Smelter",
+          "AE_Smelter2"
+        ],
+        "pp": [
+          "pp_Smelter"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_snowvillage": {
+      "theme_id": "map_snowvillage",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 3.61,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 11,
+      "meshes": 2,
+      "total_verts": 48,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 6
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "snow"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_SnowVillageBoss_SEProfiles",
+          "AE_SnowVillage_SEProfiles"
+        ],
+        "pp": [
+          "pp_SnowvillageBoss"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_spine": {
+      "theme_id": "map_spine",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 6.67,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 10,
+      "textures": 17,
+      "meshes": 3,
+      "total_verts": 1077,
+      "large_atlases": 7,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 5,
+        "Torappu/Unlit/Texture": 2,
+        "Torappu/Scene/StandardBloom": 2,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Spine_SEProfiles",
+          "AE_Spine_skull_SEProfiles"
+        ],
+        "pp": [
+          "PP_Spine",
+          "PP_Spine_skull"
+        ],
+        "water": [
+          "WE_Static_WEProfiles_NoSpineIntersect"
+        ],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_suijin": {
+      "theme_id": "map_suijin",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 4.17,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectionalDissolve": 4,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "DISSOLVE"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_suijin"
+        ],
+        "pp": [
+          "pp_suijin"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_suilingcave": {
+      "theme_id": "map_suilingcave",
+      "tier": "Tier B",
+      "adapter": "ice_mirror",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 4.32,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 15,
+      "meshes": 4,
+      "total_verts": 40,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Scene/StylizedIce": 2,
+        "Builtin/Standard(Legacy)": 1,
+        "Torappu/Scene/Unlit Texture": 1,
+        "Builtin/RefractiveLightCard": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [
+        "Torappu/Scene/StylizedIce"
+      ],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        2999
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [
+        "cave"
+      ],
+      "flags": [
+        "ICE",
+        "NULL_MAINTEX",
+        "RQ:2999"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "CAVE",
+            "unitColor": "#bbcce6",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "#5585a1",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_SuilingCave"
+        ],
+        "pp": [
+          "pp_SuilingCave"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_survivaloasis2": {
+      "theme_id": "map_survivaloasis2",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 3.21,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Survivaloasis2"
+        ],
+        "pp": [
+          "pp_Survivaloasis2"
+        ],
+        "water": [],
+        "shadow": [
+          "Survivaloasis2_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_survivaloasis3": {
+      "theme_id": "map_survivaloasis3",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.75,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 10,
+      "textures": 18,
+      "meshes": 2,
+      "total_verts": 8,
+      "large_atlases": 13,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 7,
+        "Torappu/Scene/TropicalWater": 2,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/TropicalWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [
+        "cave"
+      ],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_survivaloasis_city": {
+      "theme_id": "map_survivaloasis_city",
+      "tier": "Tier B",
+      "adapter": "water_biome",
+      "status": "implemented",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 11.68,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 21,
+      "textures": 37,
+      "meshes": 2,
+      "total_verts": 109,
+      "large_atlases": 16,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 16,
+        "Torappu/Scene/StylizedWater": 3,
+        "Torappu/Scene/StandardWater": 1,
+        "Torappu/Scene/Trap/Shadow-AlphaTest": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater",
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [
+        "cave",
+        "oasis",
+        "volcano"
+      ],
+      "flags": [
+        "MULTI_WATER(2)",
+        "VCOLOR_BLEND",
+        "NULL_MAINTEX",
+        "VARIANTS:cave/oasis/volcano"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_syacuse": {
+      "theme_id": "map_syacuse",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "verified_live",
+      "verified_stages": [
+        "IS-1 (act21side_01)"
+      ],
+      "ab_count": 3,
+      "size_mb": 5.21,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 9,
+      "meshes": 2,
+      "total_verts": 32,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 3,
+        "Torappu/Scene/Unlit Texture": 1,
+        "Torappu/Scene/StandardWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "SYACUSE",
+            "unitColor": "#c4cbdc",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_Syacuse"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_syracuse_metro": {
+      "theme_id": "map_syracuse_metro",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 8.57,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 16,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 5,
+        "Torappu/Scene/StandardWater": 2,
+        "Torappu/Scene/Unlit Texture": 2
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [
+        "night"
+      ],
+      "flags": [
+        "WATER",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Syracuse_metro",
+          "AE_Syracuse_metronight"
+        ],
+        "pp": [
+          "pp_Syracuse_metro",
+          "pp_Syracuse_metronight"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_temple": {
+      "theme_id": "map_temple",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 4.14,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 9,
+      "meshes": 2,
+      "total_verts": 88,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/Unlit Texture": 1,
+        "Torappu/Scene/StylizedWater": 1,
+        "Torappu/Scene/StandardRealtimeShadow": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_TempleRevision_SEProfiles",
+          "AE_Temple_SEProfiles"
+        ],
+        "pp": [
+          "PP_Temple",
+          "PP_TempleRevition"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_templerevition": {
+      "theme_id": "map_templerevition",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 3.0,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 9,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/StylizedWater": 2,
+        "Torappu/Scene/StandardRealtimeShadow": 1,
+        "Torappu/Scene/Unlit Texture": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StylizedWater"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WATER"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [],
+        "pp": [
+          "PP_TempleRevition"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_theresa": {
+      "theme_id": "map_theresa",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 0.61,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 7,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 2,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Theresa_SEProfiles"
+        ],
+        "pp": [
+          "PP_Theresa"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_training": {
+      "theme_id": "map_training",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 1.43,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 7,
+      "meshes": 1,
+      "total_verts": 224,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 3
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "TRAINING",
+            "unitColor": "#ffffff",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_treesea": {
+      "theme_id": "map_treesea",
+      "tier": "Tier B",
+      "adapter": "cropland_reedfield",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 6.36,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 8,
+      "textures": 8,
+      "meshes": 1,
+      "total_verts": 53,
+      "large_atlases": 5,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloomAndWaving": 5,
+        "Torappu/Unlit/Texture": 2,
+        "Torappu/Scene/StandardDirectional": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [
+        "Torappu/Scene/StandardBloomAndWaving"
+      ],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "WAVING"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_TreeSea",
+          "AE_TreeSeaSF"
+        ],
+        "pp": [
+          "PP_TreeseaSF"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_tundra": {
+      "theme_id": "map_tundra",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.8,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 10,
+      "meshes": 1,
+      "total_verts": 42,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Tundra_SEProfiles"
+        ],
+        "pp": [
+          "PP_Tundra"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_universesea": {
+      "theme_id": "map_universesea",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 6.39,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 11,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 4,
+        "Builtin/RefractiveLightCard": 1,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_UniverseSea"
+        ],
+        "pp": [
+          "pp_UniverseSea"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_unrealshapes": {
+      "theme_id": "map_unrealshapes",
+      "tier": "Tier B",
+      "adapter": "highlight_blend",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 7.25,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 13,
+      "meshes": 2,
+      "total_verts": 132,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Unlit/UnlitFlow": 2,
+        "Torappu/Scene/StandardDirectionalDissolve": 2,
+        "Torappu/Scene/StandardWater": 1
+      },
+      "water_shaders": [
+        "Torappu/Scene/StandardWater",
+        "Torappu/Unlit/UnlitFlow"
+      ],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "MULTI_WATER(2)",
+        "DISSOLVE",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_Unrealshapes"
+        ],
+        "pp": [
+          "pp_Unrealshapes"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_ursusmine": {
+      "theme_id": "map_ursusmine",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.89,
+      "layout": [
+        "bkg_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 9,
+      "meshes": 1,
+      "total_verts": 1203,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardDirectional": 2,
+        "Torappu/Scene/StandardRealtimeShadow": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_UrsusMine"
+        ],
+        "pp": [
+          "pp_UrsusMine"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_volcano": {
+      "theme_id": "map_volcano",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 4.07,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 4,
+      "textures": 11,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 4
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [
+        "volcano"
+      ],
+      "flags": [],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "VOLCANO",
+            "unitColor": "#ffdbbc",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "#725f78",
+            "themeType": ""
+          }
+        ],
+        "ae": [],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_vta": {
+      "theme_id": "map_vta",
+      "tier": "Tier B",
+      "adapter": "family_pending",
+      "status": "planned",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 1.91,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 3,
+      "textures": 9,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/Standard-Blend": 3
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [
+        "BLEND_2L"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_VTA_SEProfiles"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_warzone": {
+      "theme_id": "map_warzone",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 3,
+      "size_mb": 3.31,
+      "layout": [
+        "res",
+        "s_warzone_supplypod"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 10,
+      "meshes": 1,
+      "total_verts": 771,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardRealtimeShadow": 3,
+        "Torappu/Scene/Unlit Texture": 1,
+        "Torappu/Scene/Trap/Shadow": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_WarZone_SEProfiles"
+        ],
+        "pp": [
+          "PP_WarZone"
+        ],
+        "water": [],
+        "shadow": [
+          "Warzone_SHADOWProfiles"
+        ],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_wild": {
+      "theme_id": "map_wild",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 5.57,
+      "layout": [
+        "mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 9,
+      "textures": 11,
+      "meshes": 33,
+      "total_verts": 1096,
+      "large_atlases": 3,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 4,
+      "animators": 0,
+      "shaders": {
+        "Builtin/Standard(Legacy)": 5,
+        "Torappu/Scene/Standard": 3,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "NULL_MAINTEX",
+        "ANIM(4c/0a)"
+      ],
+      "profiles": {
+        "map_themes": [
+          {
+            "themeId": "WILD",
+            "unitColor": "#ffffe5",
+            "buildableColor": "",
+            "emissionColor": "",
+            "trapTintColor": "",
+            "themeType": ""
+          }
+        ],
+        "ae": [
+          "AE_icewild2_SEProfiles",
+          "AE_icewild2storm_SEProfiles",
+          "level_icewild_SEProfiles"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    },
+    "map_year": {
+      "theme_id": "map_year",
+      "tier": "Tier C",
+      "adapter": "specialized",
+      "status": "specialized",
+      "verified_stages": [],
+      "ab_count": 2,
+      "size_mb": 3.74,
+      "layout": [
+        "background_mesh",
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 6,
+      "textures": 9,
+      "meshes": 1,
+      "total_verts": 4,
+      "large_atlases": 2,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardToon": 5,
+        "Torappu/Unlit/Texture": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450
+      ],
+      "has_uv_tiling": true,
+      "has_nullable_maintex": true,
+      "variants": [],
+      "flags": [
+        "TOON",
+        "NULL_MAINTEX"
+      ],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_year"
+        ],
+        "pp": [],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": "StandardToon 4-pass outline+snow + nullable _MainTex (MT_year_roof_noise) + LUT"
+    },
+    "map_yumen": {
+      "theme_id": "map_yumen",
+      "tier": "Tier A",
+      "adapter": "auto_declarative",
+      "status": "auto_ready",
+      "verified_stages": [],
+      "ab_count": 1,
+      "size_mb": 3.6,
+      "layout": [
+        "res"
+      ],
+      "has_res_ab": true,
+      "materials": 5,
+      "textures": 12,
+      "meshes": 0,
+      "total_verts": 0,
+      "large_atlases": 4,
+      "cubemaps": 0,
+      "texture3ds": 0,
+      "anim_clips": 0,
+      "animators": 0,
+      "shaders": {
+        "Torappu/Scene/StandardBloom": 4,
+        "EXT:757084602282282584": 1
+      },
+      "water_shaders": [],
+      "mirror_shaders": [],
+      "ice_shaders": [],
+      "waving_shaders": [],
+      "render_queues": [
+        2450,
+        3000
+      ],
+      "has_uv_tiling": false,
+      "has_nullable_maintex": false,
+      "variants": [],
+      "flags": [],
+      "profiles": {
+        "map_themes": [],
+        "ae": [
+          "AE_yumen"
+        ],
+        "pp": [
+          "pp_YUmen"
+        ],
+        "water": [],
+        "shadow": [],
+        "playmode": []
+      },
+      "notes": ""
+    }
+  }
+}

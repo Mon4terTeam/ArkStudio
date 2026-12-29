@@ -1,0 +1,637 @@
+{
+  "schema_version": 1,
+  "description": "Verified official Hypergryph CDN (ak.hycdn.cn) manifest for historical Arknights scene, map-art, and theme lightingdata AssetBundles needed alongside the PC 2.8.01 client to generate 100% of all 121 official map themes, all 39 _common_functional 3D tiles, and all functional skin_variants locally.",
+  "cdn_host": "ak.hycdn.cn",
+  "summary": {
+    "total_entries": 43,
+    "scene_entries": 27,
+    "map_art_entries": 2,
+    "lightingdata_entries": 14,
+    "themes_only_entries": 30,
+    "total_extracted_bytes": 98899101,
+    "total_archive_bytes": 76278218,
+    "themes_only_archive_bytes": 45034892
+  },
+  "entries": [
+    {
+      "rel_path": "Android/scenes/activities/act19mini/level_act19mini_06/level_act19mini_06.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "25-07-19-05-16-54_1e71a6",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/25-07-19-05-16-54_1e71a6/scenes_activities_act19mini_level_act19mini_06_level_act19mini_06.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1104101,
+      "md5": "503b9cf2456ec11d8bebdccfe8795268",
+      "size": 1572406,
+      "used_by": [
+        "skin:act19mini_06"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act1autochess/level_act1autochess_m01/level_act1autochess_m01.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-04-22-10-22-20_1d417a",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-04-22-10-22-20_1d417a/scenes_activities_act1autochess_level_act1autochess_m01_level_act1autochess_m01.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1109459,
+      "md5": "6989bfb745f3a231523206248cf180ad",
+      "size": 1559102,
+      "used_by": [
+        "skin:act1autochess_m01"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act1autochess/level_act1autochess_m06/level_act1autochess_m06.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-04-22-10-22-20_1d417a",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-04-22-10-22-20_1d417a/scenes_activities_act1autochess_level_act1autochess_m06_level_act1autochess_m06.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1212596,
+      "md5": "036e4926ae4811c0eb2ffb5d3c7349ae",
+      "size": 1634275,
+      "used_by": [
+        "theme:act1autochess",
+        "skin:act1autochess_m06"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act1multi/level_act1multi_06/level_act1multi_06.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "25-05-20-12-36-22_4803e1",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/25-05-20-12-36-22_4803e1/scenes_activities_act1multi_level_act1multi_06_level_act1multi_06.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1357095,
+      "md5": "b634dc3628f8c5029c0e2b707f3e6d28",
+      "size": 1923060,
+      "used_by": [
+        "skin:act1multi_06"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act20mini/level_act20mini_06/level_act20mini_06.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-03-31-05-42-28_7d7f67",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-03-31-05-42-28_7d7f67/scenes_activities_act20mini_level_act20mini_06_level_act20mini_06.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1341423,
+      "md5": "5ed66ed80897ad87ad486d358076f66e",
+      "size": 1836587,
+      "used_by": [
+        "skin:act20mini_06"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act2autochess/level_act2autochess_m01/level_act2autochess_m01.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-04-22-10-22-20_1d417a",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-04-22-10-22-20_1d417a/scenes_activities_act2autochess_level_act2autochess_m01_level_act2autochess_m01.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 3249127,
+      "md5": "f905289a6b0090ea55861fcc70dc1fb6",
+      "size": 4533959,
+      "used_by": [
+        "skin:act2autochess_m01"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act2break/level_act2break_sp16/level_act2break_sp16.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-03-31-05-42-28_7d7f67",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-03-31-05-42-28_7d7f67/scenes_activities_act2break_level_act2break_sp16_level_act2break_sp16.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1939274,
+      "md5": "82e82673f75ab85092ea4b94ff3c40ff",
+      "size": 2595024,
+      "used_by": [
+        "skin:act2break_sp16"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act36side/level_act36side_08/level_act36side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "24-09-23-11-27-19-c6564b",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/24-09-23-11-27-19-c6564b/scenes_activities_act36side_level_act36side_08_level_act36side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1146607,
+      "md5": "fddeec7e07675ee3a5a9a50cc1d360cc",
+      "size": 1472670,
+      "used_by": [
+        "theme:act36side",
+        "skin:act36side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act3break/level_act3break_08/level_act3break_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-10-22-14-02-11-51447808",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-10-22-14-02-11-51447808/scenes_activities_act3break_level_act3break_08_level_act3break_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2013842,
+      "md5": "2b2c9294e6dfa3fa5b9f70685056604a",
+      "size": 2805771,
+      "used_by": [
+        "theme:act3break",
+        "skin:act3break_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act45side/level_act45side_03/level_act45side_03.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "25-09-28-12-13-16_6485b3",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/25-09-28-12-13-16_6485b3/scenes_activities_act45side_level_act45side_03_level_act45side_03.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2895758,
+      "md5": "97444269eb431ff104576ba24fe6b1b5",
+      "size": 3971734,
+      "used_by": [
+        "skin:act45side_03"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act45side/level_act45side_08/level_act45side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "25-09-28-12-13-16_6485b3",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/25-09-28-12-13-16_6485b3/scenes_activities_act45side_level_act45side_08_level_act45side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 3457847,
+      "md5": "19b0a4649caedcd978b7f228cb4d16b6",
+      "size": 4756243,
+      "used_by": [
+        "theme:act45side"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act48side/level_act48side_08/level_act48side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-02-02-04-52-41_58bd30",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-02-02-04-52-41_58bd30/scenes_activities_act48side_level_act48side_08_level_act48side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2629230,
+      "md5": "8e28127644d4d6912d39c01874dc270f",
+      "size": 3659970,
+      "used_by": [
+        "skin:act48side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act48side/level_act48side_ex08/level_act48side_ex08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-02-02-04-52-41_58bd30",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-02-02-04-52-41_58bd30/scenes_activities_act48side_level_act48side_ex08_level_act48side_ex08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2809126,
+      "md5": "a953559c4ae87f49d5e1a3b66a18b4c4",
+      "size": 3915699,
+      "used_by": [
+        "skin:act48side_ex08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act49side/level_act49side_05/level_act49side_05.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-02-28-10-42-20_2bc282",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-02-28-10-42-20_2bc282/scenes_activities_act49side_level_act49side_05_level_act49side_05.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2053930,
+      "md5": "8c61d45d66a500dd73cb82a673593df1",
+      "size": 2655465,
+      "used_by": [
+        "theme:act49side",
+        "skin:act49side_05"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act50side/level_act50side_05/level_act50side_05.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-07-01-15-26-52_d3376d",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-07-01-15-26-52_d3376d/scenes_activities_act50side_level_act50side_05_level_act50side_05.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2380414,
+      "md5": "41aeae6bc6cb7ce2db3797ccbd520340",
+      "size": 2896575,
+      "used_by": [
+        "theme:act50side_05"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act50side/level_act50side_08/level_act50side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-07-01-15-26-52_d3376d",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-07-01-15-26-52_d3376d/scenes_activities_act50side_level_act50side_08_level_act50side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1104709,
+      "md5": "302c86189e47d3e607bb605607436145",
+      "size": 1376607,
+      "used_by": [
+        "theme:act50side_08",
+        "skin:act50side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act51side/level_act51side_08/level_act51side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-04-22-10-22-20_1d417a",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-04-22-10-22-20_1d417a/scenes_activities_act51side_level_act51side_08_level_act51side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2632095,
+      "md5": "11e4369fff81616d6adf79d35f44b589",
+      "size": 3626616,
+      "used_by": [
+        "theme:act51side"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act52side/level_act52side_08/level_act52side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-10-22-14-02-11-51447808",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-10-22-14-02-11-51447808/scenes_activities_act52side_level_act52side_08_level_act52side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 3109477,
+      "md5": "961eb29488cb102b33e145ef60a85c5c",
+      "size": 4078194,
+      "used_by": [
+        "theme:act52side",
+        "functional:tile_alchemy_road",
+        "functional:tile_alchemy_wall",
+        "skin:act52side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act53side/level_act53side_05/level_act53side_05.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-08-17-11-25-42_dbc172",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-08-17-11-25-42_dbc172/scenes_activities_act53side_level_act53side_05_level_act53side_05.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 3829038,
+      "md5": "d1b619ee8332afc6397a2474c05827b5",
+      "size": 5010952,
+      "used_by": [
+        "skin:act53side_05"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act53side/level_act53side_08/level_act53side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-08-17-11-25-42_dbc172",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-08-17-11-25-42_dbc172/scenes_activities_act53side_level_act53side_08_level_act53side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 4178831,
+      "md5": "6b125868f882e02ee905682de7a3651d",
+      "size": 5487684,
+      "used_by": [
+        "theme:act53side_08",
+        "functional:tile_rabbithole_in_1",
+        "functional:tile_rabbithole_out_1",
+        "functional:tile_rabbithole_out_2",
+        "skin:act53side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act53side/level_act53side_ex08/level_act53side_ex08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-08-17-11-25-42_dbc172",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-08-17-11-25-42_dbc172/scenes_activities_act53side_level_act53side_ex08_level_act53side_ex08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 453147,
+      "md5": "2b502f337258edad1f6af9891033f325",
+      "size": 604488,
+      "used_by": [
+        "theme:act53side_ex08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act53side/level_act53side_sub-1-1/level_act53side_sub-1-1.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-08-17-11-25-42_dbc172",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-08-17-11-25-42_dbc172/scenes_activities_act53side_level_act53side_sub-1-1_level_act53side_sub-1-1.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 4072415,
+      "md5": "242c8ce0e5bee8ed79aec4314bdd5e30",
+      "size": 5335083,
+      "used_by": [
+        "skin:act53side_sub-1-1"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act54side/level_act54side_03/level_act54side_03.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-09-22-07-47-20_6c71fa",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-09-22-07-47-20_6c71fa/scenes_activities_act54side_level_act54side_03_level_act54side_03.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1830260,
+      "md5": "b488b9a85af4a944fc12e1fa7618587e",
+      "size": 2422579,
+      "used_by": [
+        "theme:act54side_03"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act54side/level_act54side_08/level_act54side_08.ab",
+      "platform": "Android",
+      "role": "scene",
+      "res_version": "26-09-22-07-47-20_6c71fa",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-09-22-07-47-20_6c71fa/scenes_activities_act54side_level_act54side_08_level_act54side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2251834,
+      "md5": "a1d3002e00bc89c96eaf66964d2b9489",
+      "size": 2963987,
+      "used_by": [
+        "theme:act54side_08",
+        "skin:act54side_08"
+      ]
+    },
+    {
+      "rel_path": "Windows/scenes/activities/act47side/level_act47side_02/level_act47side_02.ab",
+      "platform": "Windows",
+      "role": "scene",
+      "res_version": "26-12-23-16-38-06-15908684",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Windows/assets/26-12-23-16-38-06-15908684/scenes_activities_act47side_level_act47side_02_level_act47side_02.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1881200,
+      "md5": "4c3a967bcfd1c79870c98844447f9ad0",
+      "size": 2457924,
+      "used_by": [
+        "skin:act47side_02"
+      ]
+    },
+    {
+      "rel_path": "Windows/scenes/activities/act47side/level_act47side_08/level_act47side_08.ab",
+      "platform": "Windows",
+      "role": "scene",
+      "res_version": "26-12-23-16-38-06-15908684",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Windows/assets/26-12-23-16-38-06-15908684/scenes_activities_act47side_level_act47side_08_level_act47side_08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 2408146,
+      "md5": "53fd080f007438748ccea15764c8bc7b",
+      "size": 3167950,
+      "used_by": [
+        "theme:act47side",
+        "functional:tile_balloon",
+        "functional:tile_balloon_fbd",
+        "skin:act47side_08"
+      ]
+    },
+    {
+      "rel_path": "Windows/scenes/activities/act47side/level_act47side_ex08/level_act47side_ex08.ab",
+      "platform": "Windows",
+      "role": "scene",
+      "res_version": "26-12-23-16-38-06-15908684",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Windows/assets/26-12-23-16-38-06-15908684/scenes_activities_act47side_level_act47side_ex08_level_act47side_ex08.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 3026080,
+      "md5": "b4c037639b36af63aa76910838f387bf",
+      "size": 3961460,
+      "used_by": [
+        "skin:act47side_ex08"
+      ]
+    },
+    {
+      "rel_path": "Android/arts/maps/map_mazerelic/background_mesh/bg_mazerelic.ab",
+      "platform": "Android",
+      "role": "map_art",
+      "res_version": "24-09-23-11-27-19-c6564b",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/24-09-23-11-27-19-c6564b/arts_maps_map_mazerelic_background_mesh_bg_mazerelic.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 444314,
+      "md5": "ccc6b1764e5eea4424b0bf48ef168bfd",
+      "size": 508173,
+      "used_by": [
+        "theme:act36side",
+        "skin:act36side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/arts/maps/map_mazerelic/res.ab",
+      "platform": "Android",
+      "role": "map_art",
+      "res_version": "24-09-23-11-27-19-c6564b",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/24-09-23-11-27-19-c6564b/arts_maps_map_mazerelic_res.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1521489,
+      "md5": "50ac31eed665ba602b6c4eb480935904",
+      "size": 1644656,
+      "used_by": [
+        "theme:act36side",
+        "skin:act36side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act1autochess/level_act1autochess_m06/level_act1autochess_m06/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-04-22-10-22-20_1d417a",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-04-22-10-22-20_1d417a/scenes_activities_act1autochess_level_act1autochess_m06_level_act1autochess_m06_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 729303,
+      "md5": "a82c3c22fa7906b3cf67ae68a3869dd4",
+      "size": 809986,
+      "used_by": [
+        "theme:act1autochess"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act36side/level_act36side_08/level_act36side_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "24-09-23-11-27-19-c6564b",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/24-09-23-11-27-19-c6564b/scenes_activities_act36side_level_act36side_08_level_act36side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 294246,
+      "md5": "4491e7d62435b555de8544a286b28d30",
+      "size": 315717,
+      "used_by": [
+        "theme:act36side"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act3break/level_act3break_08/level_act3break_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-10-22-14-02-11-51447808",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-10-22-14-02-11-51447808/scenes_activities_act3break_level_act3break_08_level_act3break_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1478416,
+      "md5": "d1bb79d2b92ad3f018b225da3a1c68e8",
+      "size": 1607230,
+      "used_by": [
+        "theme:act3break"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act45side/level_act45side_08/level_act45side_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "25-09-28-12-13-16_6485b3",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/25-09-28-12-13-16_6485b3/scenes_activities_act45side_level_act45side_08_level_act45side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1143727,
+      "md5": "3892d3a286862447269792f715694112",
+      "size": 1266353,
+      "used_by": [
+        "theme:act45side"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act49side/level_act49side_05/level_act49side_05/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-02-28-10-42-20_2bc282",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-02-28-10-42-20_2bc282/scenes_activities_act49side_level_act49side_05_level_act49side_05_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 633621,
+      "md5": "bb7aa7b215c0e973a5a2d068f866acf9",
+      "size": 705784,
+      "used_by": [
+        "theme:act49side"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act50side/level_act50side_05/level_act50side_05/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-07-01-15-26-52_d3376d",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-07-01-15-26-52_d3376d/scenes_activities_act50side_level_act50side_05_level_act50side_05_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 767867,
+      "md5": "8ccae30b3ff2d0b155cc0ca903ec20c6",
+      "size": 836603,
+      "used_by": [
+        "theme:act50side_05"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act50side/level_act50side_08/level_act50side_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-07-01-15-26-52_d3376d",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-07-01-15-26-52_d3376d/scenes_activities_act50side_level_act50side_08_level_act50side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 515223,
+      "md5": "dc9436ba5fe78daf58b8b817eb4e3682",
+      "size": 574916,
+      "used_by": [
+        "theme:act50side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act51side/level_act51side_08/level_act51side_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-04-22-10-22-20_1d417a",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-04-22-10-22-20_1d417a/scenes_activities_act51side_level_act51side_08_level_act51side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1171287,
+      "md5": "9b45c142de285c4ab3bcf13cfa232280",
+      "size": 1301218,
+      "used_by": [
+        "theme:act51side"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act52side/level_act52side_08/level_act52side_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-10-22-14-02-11-51447808",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-10-22-14-02-11-51447808/scenes_activities_act52side_level_act52side_08_level_act52side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1064611,
+      "md5": "03c25714ffd483ed989d4fbddd80ac7c",
+      "size": 1182353,
+      "used_by": [
+        "theme:act52side"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act53side/level_act53side_08/level_act53side_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-08-17-11-25-42_dbc172",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-08-17-11-25-42_dbc172/scenes_activities_act53side_level_act53side_08_level_act53side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 485904,
+      "md5": "e078893ce7516dccd119f764d39aa6c8",
+      "size": 550754,
+      "used_by": [
+        "theme:act53side_08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act53side/level_act53side_ex08/level_act53side_ex08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-08-17-11-25-42_dbc172",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-08-17-11-25-42_dbc172/scenes_activities_act53side_level_act53side_ex08_level_act53side_ex08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1927816,
+      "md5": "651d1504f0d97715ec3d0c4a3d6143c9",
+      "size": 2307951,
+      "used_by": [
+        "theme:act53side_ex08"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act54side/level_act54side_03/level_act54side_03/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-09-22-07-47-20_6c71fa",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-09-22-07-47-20_6c71fa/scenes_activities_act54side_level_act54side_03_level_act54side_03_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 550049,
+      "md5": "cfc355b2cea02ae27a40e09f0a9663f8",
+      "size": 609908,
+      "used_by": [
+        "theme:act54side_03"
+      ]
+    },
+    {
+      "rel_path": "Android/scenes/activities/act54side/level_act54side_08/level_act54side_08/lightingdata.ab",
+      "platform": "Android",
+      "role": "lightingdata",
+      "res_version": "26-09-22-07-47-20_6c71fa",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Android/assets/26-09-22-07-47-20_6c71fa/scenes_activities_act54side_level_act54side_08_level_act54side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 453505,
+      "md5": "e2fa9f6fe3f9a7dc253d51c9e6f05612",
+      "size": 515181,
+      "used_by": [
+        "theme:act54side_08"
+      ]
+    },
+    {
+      "rel_path": "Windows/scenes/activities/act47side/level_act47side_08/level_act47side_08/lightingdata.ab",
+      "platform": "Windows",
+      "role": "lightingdata",
+      "res_version": "26-12-23-16-38-06-15908684",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Windows/assets/26-12-23-16-38-06-15908684/scenes_activities_act47side_level_act47side_08_level_act47side_08_lightingdata.dat",
+      "archive_format": "zip_dat",
+      "archive_size": 1619779,
+      "md5": "2457f2412608925408da5e73eb679eb4",
+      "size": 1880254,
+      "used_by": [
+        "theme:act47side"
+      ]
+    }
+  ]
+}

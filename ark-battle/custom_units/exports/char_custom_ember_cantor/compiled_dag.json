@@ -1,0 +1,418 @@
+{
+  "nodes": [
+    {
+      "id": "root",
+      "kind": "unit",
+      "label": "歌者 (char_custom_ember_cantor)",
+      "subtitle": "SUPPORT/ritualist · 外观 ZeroChassis"
+    },
+    {
+      "id": "talent_t1_frenzy_vitality",
+      "kind": "talent",
+      "label": "狂躁律动",
+      "subtitle": "攻击范围内处于<$ba.dt.rampage>狂躁损伤</>爆发期间的友方单位每秒恢复80点生命；自身优先攻击防御力最高"
+    },
+    {
+      "id": "talent_t2_elegy_crescendo",
+      "kind": "talent",
+      "label": "哀歌",
+      "subtitle": "全场友方元素损伤爆发时，自身攻击力+5%，最多叠加4层；全场敌方元素损伤爆发时，自身攻击速度+5，最多叠加4层"
+    },
+    {
+      "id": "skill_1",
+      "kind": "skill",
+      "label": "S1 礼赞 (CastSkill)",
+      "subtitle": "SP 5/12 · MANUAL · 0s"
+    },
+    {
+      "id": "skill_2",
+      "kind": "skill",
+      "label": "S2 颂词 (ToggleSkill)",
+      "subtitle": "SP 0/5 · MANUAL · 0s"
+    },
+    {
+      "id": "skill_3",
+      "kind": "skill",
+      "label": "S3 悼亡 (CastSkillWithSuspendable)",
+      "subtitle": "SP 15/30 · MANUAL · 45s"
+    },
+    {
+      "id": "buff_ember_cantor_t1_regen",
+      "kind": "buff",
+      "label": "ember_cantor_t1_regen",
+      "subtitle": "HP_RECOVERY_PER_SEC:ADDITION=80.0"
+    },
+    {
+      "id": "buff_ember_cantor_t1_aura",
+      "kind": "buff",
+      "label": "ember_cantor_t1_aura",
+      "subtitle": "ON_BUFF_START(2), ON_EP_BREAK_START(2), ON_EP_BREAK_FINISH(1), ON_BUFF_FINISH(1)"
+    },
+    {
+      "id": "buff_ember_cantor_s1_anger_ep",
+      "kind": "buff",
+      "label": "ember_cantor_s1_anger_ep",
+      "subtitle": "ON_AFTER_OUTPUT_DAMAGE(1)"
+    },
+    {
+      "id": "buff_ember_cantor_s1_cast",
+      "kind": "buff",
+      "label": "ember_cantor_s1_cast",
+      "subtitle": "ON_BUFF_START(3)"
+    },
+    {
+      "id": "buff_ember_cantor_s1_mr_shred",
+      "kind": "buff",
+      "label": "ember_cantor_s1_mr_shred",
+      "subtitle": "MAGIC_RESISTANCE:ADDITION=-15.0"
+    },
+    {
+      "id": "buff_ember_cantor_s2_splash",
+      "kind": "buff",
+      "label": "ember_cantor_s2_splash",
+      "subtitle": "ON_AFTER_OUTPUT_DAMAGE(2)"
+    },
+    {
+      "id": "buff_ember_cantor_s3_enemy_echo",
+      "kind": "buff",
+      "label": "ember_cantor_s3_enemy_echo",
+      "subtitle": ""
+    },
+    {
+      "id": "buff_ember_cantor_s3_ally_frenzy",
+      "kind": "buff",
+      "label": "ember_cantor_s3_ally_frenzy",
+      "subtitle": ""
+    },
+    {
+      "id": "buff_ember_cantor_t2_atk_stack",
+      "kind": "buff",
+      "label": "ember_cantor_t2_atk_stack",
+      "subtitle": "ATK:MULTIPLIER=0.05"
+    },
+    {
+      "id": "buff_ember_cantor_t2_aspd_stack",
+      "kind": "buff",
+      "label": "ember_cantor_t2_aspd_stack",
+      "subtitle": "ATTACK_SPEED:ADDITION=5.0"
+    },
+    {
+      "id": "buff_ember_cantor_s3_border",
+      "kind": "buff",
+      "label": "ember_cantor_s3_border",
+      "subtitle": ""
+    },
+    {
+      "id": "script_root",
+      "kind": "script",
+      "label": "QuickJS-NG 引擎脚本 (5 Hooks)",
+      "subtitle": "characterBorn, entityFinish, elementBreak, abilityCastStart, afterApplyModifier"
+    },
+    {
+      "id": "qjs_h1_characterBorn_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"characterBorn\")",
+      "subtitle": "characterBorn L41"
+    },
+    {
+      "id": "qjs_h2_entityFinish_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"entityFinish\")",
+      "subtitle": "entityFinish L47"
+    },
+    {
+      "id": "qjs_h3_elementBreak_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"elementBreak\")",
+      "subtitle": "elementBreak L54"
+    },
+    {
+      "id": "qjs_h3_elementBreak_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !cantorUid 则跳过",
+      "subtitle": "elementBreak L55"
+    },
+    {
+      "id": "qjs_h3_elementBreak_cond_3",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !cantor || !cantor.alive 则跳过",
+      "subtitle": "elementBreak L57"
+    },
+    {
+      "id": "qjs_h3_elementBreak_cond_4",
+      "kind": "script_cond",
+      "label": "条件：target.side === ark.SideType.ALLY",
+      "subtitle": "elementBreak L59"
+    },
+    {
+      "id": "qjs_h3_elementBreak_act_5",
+      "kind": "script_action",
+      "label": "ark.addBuff(cantorUid, \"ember_cantor_t2_atk_stack\", cantorUid, null)",
+      "subtitle": "elementBreak L60"
+    },
+    {
+      "id": "qjs_h3_elementBreak_cond_6",
+      "kind": "script_cond",
+      "label": "条件：target.side === ark.SideType.ENEMY",
+      "subtitle": "elementBreak L71"
+    },
+    {
+      "id": "qjs_h3_elementBreak_act_7",
+      "kind": "script_action",
+      "label": "ark.addBuff(cantorUid, \"ember_cantor_t2_aspd_stack\", cantorUid, null)",
+      "subtitle": "elementBreak L72"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"abilityCastStart\")",
+      "subtitle": "abilityCastStart L86"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !cantorUid || ev.ownerUid !== cantorUid || ev.familyGroup !== FAMILY_GROU",
+      "subtitle": "abilityCastStart L87"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_cond_3",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !ark.hasBuff(cantorUid, \"ember_cantor_s3_border\") 则跳过",
+      "subtitle": "abilityCastStart L88"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_cond_4",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !cantor || !cantor.alive 则跳过",
+      "subtitle": "abilityCastStart L91"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_cond_5",
+      "kind": "script_cond",
+      "label": "前置守卫：若 candidates.length === 0 则跳过",
+      "subtitle": "abilityCastStart L105"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_cond_6",
+      "kind": "script_cond",
+      "label": "循环：i > 0",
+      "subtitle": "abilityCastStart L109"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_cond_7",
+      "kind": "script_cond",
+      "label": "循环：picked.length < S3_RANDOM_HEAL_COUNT",
+      "subtitle": "abilityCastStart L122"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_cond_8",
+      "kind": "script_cond",
+      "label": "循环：i < picked.length",
+      "subtitle": "abilityCastStart L128"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_act_9",
+      "kind": "script_action",
+      "label": "ark.heal(cantorUid, tgt.uid, healAmount)",
+      "subtitle": "abilityCastStart L130"
+    },
+    {
+      "id": "qjs_h4_abilityCastStart_act_10",
+      "kind": "script_action",
+      "label": "ark.spawnEffect(S3_RANDOM_HEAL_VFX, tgt.uid, { source: cantorUid })",
+      "subtitle": "abilityCastStart L131"
+    },
+    {
+      "id": "qjs_h5_afterApplyModifier_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"afterApplyModifier\")",
+      "subtitle": "afterApplyModifier L151"
+    },
+    {
+      "id": "qjs_h5_afterApplyModifier_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !ctx.applied || mod.isCancelled || mod.value <= 0 则跳过",
+      "subtitle": "afterApplyModifier L153"
+    },
+    {
+      "id": "qjs_h5_afterApplyModifier_cond_3",
+      "kind": "script_cond",
+      "label": "条件：mod.isDamage && ark.hasBuff(ctx.targetUid, \"ember_cantor_s3_enemy_echo\")",
+      "subtitle": "afterApplyModifier L155"
+    },
+    {
+      "id": "qjs_h5_afterApplyModifier_cond_4",
+      "kind": "script_cond",
+      "label": "条件：elem !== ark.ElementType.NONE",
+      "subtitle": "afterApplyModifier L165"
+    },
+    {
+      "id": "qjs_h5_afterApplyModifier_act_5",
+      "kind": "script_action",
+      "label": "ark.dealElementDamage(srcUid, ctx.targetUid, elem, rawEp, true)",
+      "subtitle": "afterApplyModifier L168"
+    },
+    {
+      "id": "qjs_h5_afterApplyModifier_cond_6",
+      "kind": "script_cond",
+      "label": "条件：mod.isHeal && ark.hasBuff(ctx.targetUid, \"ember_cantor_s3_ally_frenzy\")",
+      "subtitle": "afterApplyModifier L174"
+    },
+    {
+      "id": "qjs_h5_afterApplyModifier_act_7",
+      "kind": "script_action",
+      "label": "ark.dealElementDamage(srcUid, ctx.targetUid, ark.ElementType.ANGER, rawEp, true)",
+      "subtitle": "afterApplyModifier L177"
+    }
+  ],
+  "edges": [
+    {
+      "from": "root",
+      "to": "talent_t1_frenzy_vitality"
+    },
+    {
+      "from": "root",
+      "to": "talent_t2_elegy_crescendo"
+    },
+    {
+      "from": "root",
+      "to": "skill_1"
+    },
+    {
+      "from": "skill_1",
+      "to": "buff_ember_cantor_s1_cast"
+    },
+    {
+      "from": "root",
+      "to": "skill_2"
+    },
+    {
+      "from": "skill_2",
+      "to": "buff_ember_cantor_s2_splash"
+    },
+    {
+      "from": "root",
+      "to": "skill_3"
+    },
+    {
+      "from": "skill_3",
+      "to": "buff_ember_cantor_s3_border"
+    },
+    {
+      "from": "root",
+      "to": "script_root"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h1_characterBorn_ev_1"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h2_entityFinish_ev_1"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h3_elementBreak_ev_1"
+    },
+    {
+      "from": "qjs_h3_elementBreak_act_5",
+      "to": "buff_ember_cantor_t2_atk_stack"
+    },
+    {
+      "from": "qjs_h3_elementBreak_act_7",
+      "to": "buff_ember_cantor_t2_aspd_stack"
+    },
+    {
+      "from": "qjs_h3_elementBreak_ev_1",
+      "to": "qjs_h3_elementBreak_cond_2"
+    },
+    {
+      "from": "qjs_h3_elementBreak_cond_2",
+      "to": "qjs_h3_elementBreak_cond_3"
+    },
+    {
+      "from": "qjs_h3_elementBreak_cond_3",
+      "to": "qjs_h3_elementBreak_cond_4"
+    },
+    {
+      "from": "qjs_h3_elementBreak_cond_4",
+      "to": "qjs_h3_elementBreak_act_5"
+    },
+    {
+      "from": "qjs_h3_elementBreak_cond_4",
+      "to": "qjs_h3_elementBreak_cond_6"
+    },
+    {
+      "from": "qjs_h3_elementBreak_cond_6",
+      "to": "qjs_h3_elementBreak_act_7"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h4_abilityCastStart_ev_1"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_ev_1",
+      "to": "qjs_h4_abilityCastStart_cond_2"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_cond_2",
+      "to": "qjs_h4_abilityCastStart_cond_3"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_cond_3",
+      "to": "qjs_h4_abilityCastStart_cond_4"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_cond_4",
+      "to": "qjs_h4_abilityCastStart_cond_5"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_cond_5",
+      "to": "qjs_h4_abilityCastStart_cond_6"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_cond_6",
+      "to": "qjs_h4_abilityCastStart_cond_7"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_cond_7",
+      "to": "qjs_h4_abilityCastStart_cond_8"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_cond_8",
+      "to": "qjs_h4_abilityCastStart_act_9"
+    },
+    {
+      "from": "qjs_h4_abilityCastStart_act_9",
+      "to": "qjs_h4_abilityCastStart_act_10"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h5_afterApplyModifier_ev_1"
+    },
+    {
+      "from": "qjs_h5_afterApplyModifier_ev_1",
+      "to": "qjs_h5_afterApplyModifier_cond_2"
+    },
+    {
+      "from": "qjs_h5_afterApplyModifier_cond_2",
+      "to": "qjs_h5_afterApplyModifier_cond_3"
+    },
+    {
+      "from": "qjs_h5_afterApplyModifier_cond_3",
+      "to": "qjs_h5_afterApplyModifier_cond_4"
+    },
+    {
+      "from": "qjs_h5_afterApplyModifier_cond_4",
+      "to": "qjs_h5_afterApplyModifier_act_5"
+    },
+    {
+      "from": "qjs_h5_afterApplyModifier_cond_3",
+      "to": "qjs_h5_afterApplyModifier_cond_6"
+    },
+    {
+      "from": "qjs_h5_afterApplyModifier_cond_6",
+      "to": "qjs_h5_afterApplyModifier_act_7"
+    }
+  ]
+}

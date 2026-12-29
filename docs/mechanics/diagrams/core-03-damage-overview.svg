@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 476" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="476" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">伤害、治疗与元素损伤结算总览</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">公式计算与常规事件路径</text><line x1="194" y1="52" x2="212" y2="52" stroke="#ec4899" stroke-width="2.2" stroke-dasharray="4 3"/><text x="218" y="56" font-size="12" fill="#6b7280">生命流失（SKIP_MODIFIER_EVENT）旁路</text><line x1="459" y1="52" x2="477" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="483" y="56" font-size="12" fill="#6b7280">数值落地与零值边界触发</text>
+  <rect x="20" y="74" width="920" height="118" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">伤害 / 治疗 / EP 公式计算与入口</text><rect x="20" y="214" width="920" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="240.5" font-size="13.5" font-weight="700" fill="#111827">事件钩子拦截与乘区修正</text><rect x="20" y="344" width="920" height="102" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="370.5" font-size="13.5" font-weight="700" fill="#111827">实际扣减落地与边界触发</text>
+  <g>
+  <defs><clipPath id="clip_36_116_0"><rect x="36" y="116" width="380" height="62" rx="8"/></clipPath></defs>
+  <rect x="36" y="116" width="380" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="116" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_36_116_0)"/>
+  <text x="49" y="137" font-size="12.5" font-weight="700" fill="#111827">AttackInfo + BattleFormula</text>
+  <text x="49" y="153.0" font-size="11.2" fill="#4b5563">RVA 0x6B9EA0 / 0x6B9680 · 先固定后比例穿透</text>
+  <text x="49" y="168.5" font-size="11.2" fill="#4b5563">物理 / 法术 / 真实 / 本源 / 治疗 / 元素损伤初值</text>
+</g><g>
+  <defs><clipPath id="clip_460_116_1"><rect x="460" y="116" width="180" height="62" rx="8"/></clipPath></defs>
+  <rect x="460" y="116" width="180" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="460" y="116" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_460_116_1)"/>
+  <text x="473" y="137" font-size="12.5" font-weight="700" fill="#111827">构建 Modifier</text>
+  <text x="473" y="153.0" font-size="11.2" fill="#4b5563">封装 TargetType、Flags</text>
+  <text x="473" y="168.5" font-size="11.2" fill="#4b5563">初值与来源引用</text>
+</g><g>
+  <defs><clipPath id="clip_684_116_2"><rect x="684" y="116" width="240" height="62" rx="8"/></clipPath></defs>
+  <rect x="684" y="116" width="240" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="684" y="116" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_684_116_2)"/>
+  <text x="697" y="137" font-size="12.5" font-weight="700" fill="#111827">Entity.ApplyModifier</text>
+  <text x="697" y="153.0" font-size="11.2" fill="#4b5563">RVA 0x733590</text>
+  <text x="697" y="168.5" font-size="11.2" fill="#4b5563">按 Flags 分发常规或 SKIP 路径</text>
+</g><g>
+  <defs><clipPath id="clip_36_254_3"><rect x="36" y="254" width="496" height="56" rx="8"/></clipPath></defs>
+  <rect x="36" y="254" width="496" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="254" width="4.5" height="56" fill="#3b82f6" clip-path="url(#clip_36_254_3)"/>
+  <text x="49" y="275" font-size="12.5" font-weight="700" fill="#111827">常规路径：BeforeApplying → Output → OnTakeDamage/Heal/EP</text>
+  <text x="49" y="293.0" font-size="11.0" fill="#4b5563">依次执行无敌、命中、闪避、DamageScale（脆弱/庇护）、BlockDamage（护盾）与固定减免</text>
+</g><g>
+  <defs><clipPath id="clip_568_254_4"><rect x="568" y="254" width="356" height="56" rx="8"/></clipPath></defs>
+  <rect x="568" y="254" width="356" height="56" rx="8" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.2"/>
+  <rect x="568" y="254" width="4.5" height="56" fill="#ec4899" clip-path="url(#clip_568_254_4)"/>
+  <text x="581" y="275" font-size="12.5" font-weight="700" fill="#111827">SKIP 路径（含 Flag 128 生命流失）</text>
+  <text x="581" y="293.0" font-size="11.2" fill="#4b5563">跳过常规伤害钩子；若同时含 32768 则检查无敌并取消</text>
+</g><g>
+  <defs><clipPath id="clip_36_382_5"><rect x="36" y="382" width="286" height="52" rx="8"/></clipPath></defs>
+  <rect x="36" y="382" width="286" height="52" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="382" width="4.5" height="52" fill="#f97316" clip-path="url(#clip_36_382_5)"/>
+  <text x="49" y="403" font-size="12.5" font-weight="700" fill="#111827">Entity.DoApplyModifier (0x7353D0)</text>
+  <text x="49" y="421.0" font-size="11.2" fill="#4b5563">按目标类型扣减 HP（含屏障 m_es）/ SP / EP</text>
+</g><g>
+  <defs><clipPath id="clip_356_382_6"><rect x="356" y="382" width="266" height="52" rx="8"/></clipPath></defs>
+  <rect x="356" y="382" width="266" height="52" rx="8" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.2"/>
+  <rect x="356" y="382" width="4.5" height="52" fill="#ec4899" clip-path="url(#clip_356_382_6)"/>
+  <text x="369" y="403" font-size="12.5" font-weight="700" fill="#111827">HP &lt;= 0 → SetHpInternal / OnHpZero</text>
+  <text x="369" y="421.0" font-size="11.2" fill="#4b5563">负血量欠债 minusHp → 假死重生或死亡</text>
+</g><g>
+  <defs><clipPath id="clip_656_382_7"><rect x="656" y="382" width="268" height="52" rx="8"/></clipPath></defs>
+  <rect x="656" y="382" width="268" height="52" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="656" y="382" width="4.5" height="52" fill="#a855f7" clip-path="url(#clip_656_382_7)"/>
+  <text x="669" y="403" font-size="12.5" font-weight="700" fill="#111827">EP &lt;= 0 → OnElementBreak</text>
+  <text x="669" y="421.0" font-size="11.2" fill="#4b5563">挂载 ep_break_* + 全元素归零进冷却</text>
+</g>
+  <polyline points="416,147 460,147" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="640,147 684,147" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="764,178 764,200 284,200 284,254" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="844,178 844,254" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-pink)"/><polyline points="284,310 284,332 179,332 179,382" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="746,310 746,332 210,332 210,382" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-pink)"/><polyline points="322,408 356,408" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-pink)"/><polyline points="179,434 179,452 790,452 790,434" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-purple)"/>
+  <g><rect x="494.0" y="190.0" width="60" height="20" rx="4" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/><text x="524.0" y="204.0" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">常规路径</text></g><g><rect x="856.0" y="206.0" width="48" height="20" rx="4" fill="#ffffff" stroke="#f9a8d4" stroke-width="1"/><text x="880.0" y="220.0" text-anchor="middle" font-size="11" font-weight="600" fill="#db2777">含 128</text></g><g><rect x="207.5" y="322.0" width="49" height="20" rx="4" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/><text x="232.0" y="336.0" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">未取消</text></g><g><rect x="462.5" y="442.0" width="55" height="20" rx="4" fill="#ffffff" stroke="#d8b4fe" stroke-width="1"/><text x="490.0" y="456.0" text-anchor="middle" font-size="11" font-weight="600" fill="#7e22ce">EP 归零</text></g>
+</svg>

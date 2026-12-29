@@ -1,0 +1,40 @@
+beacon.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+outer_reticle
+  rotate: false
+  xy: 8, 8
+  size: 220, 220
+  orig: 220, 220
+  offset: 0, 0
+  index: -1
+inner_ring
+  rotate: false
+  xy: 240, 8
+  size: 180, 180
+  orig: 180, 180
+  offset: 0, 0
+  index: -1
+star_core
+  rotate: false
+  xy: 8, 240
+  size: 160, 160
+  orig: 160, 160
+  offset: 0, 0
+  index: -1
+base_grid
+  rotate: false
+  xy: 240, 240
+  size: 200, 200
+  orig: 200, 200
+  offset: 0, 0
+  index: -1
+halo_glow
+  rotate: false
+  xy: 180, 408
+  size: 96, 96
+  orig: 96, 96
+  offset: 0, 0
+  index: -1

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="500" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">一次攻击从起手到结算的端到端核心管线</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">战前面板与全局注入</text><line x1="170" y1="52" x2="188" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="194" y="56" font-size="12" fill="#6b7280">帧驱动、索敌与起手判定</text><line x1="340" y1="52" x2="358" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="364" y="56" font-size="12" fill="#6b7280">弹道 / Buff 事件与乘区拦截</text><line x1="535" y1="52" x2="553" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="559" y="56" font-size="12" fill="#6b7280">伤害 / 治疗 / 元素损伤落地</text>
+  <rect x="20" y="74" width="920" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">战前预处理与实时面板计算</text><rect x="20" y="204" width="920" height="116" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="230.5" font-size="13.5" font-weight="700" fill="#111827">索敌筛选、攻击起手与弹道命中</text><rect x="20" y="342" width="920" height="138" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="368.5" font-size="13.5" font-weight="700" fill="#111827">伤害 / 治疗 / 元素公式、Buff 事件拦截与最终落地</text>
+  <g>
+  <defs><clipPath id="clip_36_112_0"><rect x="36" y="112" width="274" height="56" rx="8"/></clipPath></defs>
+  <rect x="36" y="112" width="274" height="56" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="112" width="4.5" height="56" fill="#a855f7" clip-path="url(#clip_36_112_0)"/>
+  <text x="49" y="133" font-size="12.5" font-weight="700" fill="#111827">符文 / 全局 Buff / 肉鸽预处理</text>
+  <text x="49" y="149.0" font-size="11.2" fill="#4b5563">改写关卡选项、单位数据与卡面费用</text>
+  <text x="49" y="164.5" font-size="11.2" fill="#4b5563">入场后持续监听单位生成与环境事件</text>
+</g><g>
+  <defs><clipPath id="clip_342_112_1"><rect x="342" y="112" width="290" height="56" rx="8"/></clipPath></defs>
+  <rect x="342" y="112" width="290" height="56" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="342" y="112" width="4.5" height="56" fill="#a855f7" clip-path="url(#clip_342_112_1)"/>
+  <text x="355" y="133" font-size="12.5" font-weight="700" fill="#111827">属性面板四乘区（Attributes）</text>
+  <text x="355" y="149.0" font-size="11.2" fill="#4b5563">(((raw + Dp) * Max(0, Dt)) + Fp) * Ft</text>
+  <text x="355" y="164.5" font-size="11.2" fill="#4b5563">产出实时 ATK / DEF / MR / ASPD / 抵抗</text>
+</g><g>
+  <defs><clipPath id="clip_664_112_2"><rect x="664" y="112" width="260" height="56" rx="8"/></clipPath></defs>
+  <rect x="664" y="112" width="260" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="664" y="112" width="4.5" height="56" fill="#3b82f6" clip-path="url(#clip_664_112_2)"/>
+  <text x="677" y="133" font-size="12.5" font-weight="700" fill="#111827">30 Hz 帧循环与单位状态机</text>
+  <text x="677" y="149.0" font-size="11.2" fill="#4b5563">每帧依次推进时钟、实体、输入与协程</text>
+  <text x="677" y="164.5" font-size="11.2" fill="#4b5563">按攻击间隔取整与动画接力驱动普攻</text>
+</g><g>
+  <defs><clipPath id="clip_36_244_3"><rect x="36" y="244" width="276" height="62" rx="8"/></clipPath></defs>
+  <rect x="36" y="244" width="276" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="244" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_36_244_3)"/>
+  <text x="49" y="265" font-size="12.5" font-weight="700" fill="#111827">可选性与目标选择（TargetSelector）</text>
+  <text x="49" y="281.0" font-size="11.2" fill="#4b5563">过滤隐匿 / 迷彩 / 不可选中 / 沉睡</text>
+  <text x="49" y="296.5" font-size="11.2" fill="#4b5563">按阻挡、嘲讽、路径距离与部署序排序</text>
+</g><g>
+  <defs><clipPath id="clip_344_244_4"><rect x="344" y="244" width="276" height="62" rx="8"/></clipPath></defs>
+  <rect x="344" y="244" width="276" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="344" y="244" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_344_244_4)"/>
+  <text x="357" y="265" font-size="12.5" font-weight="700" fill="#111827">起手掷骰与能力冷却（Ability）</text>
+  <text x="357" y="281.0" font-size="11.2" fill="#4b5563">起手重置攻击冷却并缓存面板 ATK</text>
+  <text x="357" y="296.5" font-size="11.2" fill="#4b5563">按物理/法术命中率一次性写入 Miss 标记</text>
+</g><g>
+  <defs><clipPath id="clip_652_244_5"><rect x="652" y="244" width="272" height="62" rx="8"/></clipPath></defs>
+  <rect x="652" y="244" width="272" height="62" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="652" y="244" width="4.5" height="62" fill="#22c55e" clip-path="url(#clip_652_244_5)"/>
+  <text x="665" y="265" font-size="12.5" font-weight="700" fill="#111827">近战结算或弹道飞行（Projectile）</text>
+  <text x="665" y="281.0" font-size="11.2" fill="#4b5563">远程生成追踪/曲线弹道，可被光环消除</text>
+  <text x="665" y="296.5" font-size="11.2" fill="#4b5563">命中时触发 HitBehaviour 移交结算管线</text>
+</g><g>
+  <defs><clipPath id="clip_36_382_6"><rect x="36" y="382" width="274" height="82" rx="8"/></clipPath></defs>
+  <rect x="36" y="382" width="274" height="82" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="382" width="4.5" height="82" fill="#f97316" clip-path="url(#clip_36_382_6)"/>
+  <text x="49" y="403" font-size="12.5" font-weight="700" fill="#111827">BattleFormula 基础数值</text>
+  <text x="49" y="419.0" font-size="11.2" fill="#4b5563">先固定后比例穿透物防 / 法抗</text>
+  <text x="49" y="434.5" font-size="11.2" fill="#4b5563">物/法/本源与损伤抵抗均含 5% 保底</text>
+  <text x="49" y="450.0" font-size="11.2" fill="#4b5563">构建 Modifier 载体进入 ApplyModifier</text>
+</g><g>
+  <defs><clipPath id="clip_342_382_7"><rect x="342" y="382" width="292" height="82" rx="8"/></clipPath></defs>
+  <rect x="342" y="382" width="292" height="82" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="342" y="382" width="4.5" height="82" fill="#22c55e" clip-path="url(#clip_342_382_7)"/>
+  <text x="355" y="403" font-size="12.5" font-weight="700" fill="#111827">BuffContainer 事件钩子链</text>
+  <text x="355" y="419.0" font-size="11.2" fill="#4b5563">BeforeApplying → Output → OnTake*</text>
+  <text x="355" y="434.5" font-size="11.2" fill="#4b5563">依次结算无敌、闪避、脆弱/庇护乘区</text>
+  <text x="355" y="450.0" font-size="11.2" fill="#4b5563">护盾按次拦截、固定减免可降至 0</text>
+</g><g>
+  <defs><clipPath id="clip_666_382_8"><rect x="666" y="382" width="258" height="82" rx="8"/></clipPath></defs>
+  <rect x="666" y="382" width="258" height="82" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="666" y="382" width="4.5" height="82" fill="#f97316" clip-path="url(#clip_666_382_8)"/>
+  <text x="679" y="403" font-size="12.5" font-weight="700" fill="#111827">DoApplyModifier 最终落地</text>
+  <text x="679" y="419.0" font-size="11.2" fill="#4b5563">先扣屏障 m_es 再扣 HP（含锁血/欠血）</text>
+  <text x="679" y="434.5" font-size="11.2" fill="#4b5563">HP 归零触发假死重生或死亡/撤退</text>
+  <text x="679" y="450.0" font-size="11.2" fill="#4b5563">EP 归零触发五大元素爆发与冷却</text>
+</g>
+  <polyline points="310,140 342,140" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="632,140 664,140" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="794,168 794,192 174,192 174,244" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="312,275 344,275" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="620,275 652,275" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="788,306 788,330 173,330 173,382" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="310,423 342,423" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="634,423 666,423" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/>
+  <g><rect x="433.5" y="182.0" width="101" height="20" rx="4" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/><text x="484.0" y="196.0" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">进入攻击/技能态</text></g><g><rect x="450.0" y="320.0" width="60" height="20" rx="4" fill="#ffffff" stroke="#fdba74" stroke-width="1"/><text x="480.0" y="334.0" text-anchor="middle" font-size="11" font-weight="600" fill="#ea580c">命中目标</text></g>
+</svg>

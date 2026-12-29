@@ -1,0 +1,683 @@
+{
+  "schema": "ark-custom-enemy-v1",
+  "id": "enemy_custom_cinder_crown",
+  "name": "熔炉遗嗣，灰烬之冠",
+  "appellation": "ASC",
+  "description": "三形态递进的纯原生炉心遗骸首领（原生 39 字段 BuffData + ActionNodes + 零 tick 事件驱动 QuickJS-NG）：常态普攻通过原生 ON_AFTER_OUTPUT_DAMAGE 永久叠层削减目标双抗（DEF -80 / MR -5，上限 99 层）；每损失 25% 最大生命值生成 12% 生命值屏障（上限 50%）并挂载原生 30% 物法减伤 Buff（破盾立刻移除）；前两形态生命值归零时拦截死亡并离场无敌 10 秒引导双区域互斥灾厄（核心 1.3 格 35% 真实 + 12% 灼燃，外围 15% 法术，核心离场延长 5 秒最多 2 次），同步清除装置并封锁待部署手牌 45 秒；二形态解锁 90,000 HP / 1,125 ATK / 780 DEF、智能索敌灼烧陨星与原生路径召唤源石虫；三形态解锁 150,000 HP / 1,440 ATK / 125 ASPD、原生 Nodes.ChangeMotionMode 周期升空（期间 3.5s 高频陨星）与定时不回血再临灾厄。",
+  "chassis": {
+    "external_spine": {
+      "skeleton_file": "assets/enemy_custom_cinder_crown/spine/surtr_boss.json",
+      "atlas_file": "assets/enemy_custom_cinder_crown/spine/surtr_boss.atlas.txt",
+      "textures": [
+        "assets/enemy_custom_cinder_crown/spine/surtr_boss.png"
+      ],
+      "scale": 0.01,
+      "graphic_scale": 0.33,
+      "graphic_offset": [
+        0.0,
+        -0.16,
+        -0.1
+      ],
+      "default_face": "LEFT",
+      "muzzle_pos": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "hit_pos": [
+        0.0,
+        1.8,
+        0.0
+      ],
+      "head_pos": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "straight_alpha": false,
+      "animations": [
+        {
+          "anim_key": "Default",
+          "anim_name": "Default",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Born",
+          "anim_name": "Start",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Idle",
+          "anim_name": "Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Move",
+          "anim_name": "Move",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Move_2",
+          "anim_name": "Move_2",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Move_Fly",
+          "anim_name": "Move_Fly",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Attack",
+          "anim_name": "Attack",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Skill_3_Begin",
+          "anim_name": "Skill_3_Begin",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Skill_3_Idle",
+          "anim_name": "Skill_3_Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Skill_3_Loop",
+          "anim_name": "Skill_3_Loop",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Calamity",
+          "anim_name": "Calamity",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Meteor",
+          "anim_name": "Meteor",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Cleave",
+          "anim_name": "Cleave",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Summon",
+          "anim_name": "Summon",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Die",
+          "anim_name": "Die",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        }
+      ]
+    },
+    "apply_way": "MELEE",
+    "motion": "WALK",
+    "level_type": "BOSS",
+    "range_radius": -1.0,
+    "view_radius": -1.0,
+    "life_point_reduce": 2,
+    "enemy_tags": [
+      "boss",
+      "cinder_crown"
+    ]
+  },
+  "stats": {
+    "max_hp": 60000,
+    "atk": 900,
+    "def": 650,
+    "magic_resistance": 35.0,
+    "move_speed": 0.55,
+    "attack_speed": 100.0,
+    "base_attack_time": 2.4,
+    "mass_level": 6,
+    "hp_recovery_per_sec": 0.0,
+    "ep_damage_resistance": 0.0,
+    "ep_resistance": 0.0,
+    "stun_immune": true,
+    "silence_immune": true,
+    "sleep_immune": true,
+    "frozen_immune": false,
+    "levitate_immune": true,
+    "immunes": []
+  },
+  "on_born_buff_keys": [
+    "cinder_on_hit_shred",
+    "cinder_cleave_timer"
+  ],
+  "custom_buffs": [
+    {
+      "buff_key": "cinder_shred_debuff",
+      "life_time_type": "INFINITY",
+      "override_type": "STACK",
+      "max_stack_cnt": 99,
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "DEF",
+          "formula_item": "ADDITION",
+          "value": -80.0
+        },
+        {
+          "attribute_type": "MAGIC_RESISTANCE",
+          "formula_item": "ADDITION",
+          "value": -5.0
+        }
+      ]
+    },
+    {
+      "buff_key": "cinder_on_hit_shred",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "events": {
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "kind": "filter_damage_type",
+            "damage_mask": "ALL",
+            "attack_type": "NORMAL",
+            "filter_cancelled": true
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "cinder_shred_debuff",
+            "target": "MODIFIER_TARGET"
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "CreateEffect",
+            "fields": {
+              "_targetType": "MODIFIER_TARGET",
+              "_sourceType": "BUFF_OWNER",
+              "_effectKey": "surtr_attack_01_hit",
+              "_playbackSpeed": 1.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_barrier_dr",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "effect_key": "surtr_skill_02_buff",
+      "blackboard": {
+        "damage_scale": 0.7
+      },
+      "events": {
+        "ON_TAKE_DAMAGE": [
+          {
+            "kind": "damage_scale",
+            "scale_key": "damage_scale",
+            "damage_mask": "PHYSICAL_AND_MAGICAL",
+            "stackable": false
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_phase2_attrs",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "effect_key": "surtr_skill_03_buff",
+      "attr_modifiers": [
+        {
+          "attribute_type": "MAX_HP",
+          "formula_item": "MULTIPLIER",
+          "value": 0.5
+        },
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 0.25
+        },
+        {
+          "attribute_type": "DEF",
+          "formula_item": "MULTIPLIER",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "buff_key": "cinder_phase3_attrs",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "MAX_HP",
+          "formula_item": "MULTIPLIER",
+          "value": 1.0
+        },
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 0.35
+        },
+        {
+          "attribute_type": "ATTACK_SPEED",
+          "formula_item": "ADDITION",
+          "value": 25.0
+        }
+      ]
+    },
+    {
+      "buff_key": "cinder_calamity_core_mark",
+      "life_time_type": "LIMITED",
+      "life_time": 10.0,
+      "duration_key": "duration",
+      "override_type": "EXTEND",
+      "status_resistable": "NO",
+      "effect_key": "lava2_skill02_range"
+    },
+    {
+      "buff_key": "cinder_cast_lock",
+      "life_time_type": "LIMITED",
+      "life_time": 1.4,
+      "duration_key": "duration",
+      "override_type": "EXTEND",
+      "status_resistable": "NO",
+      "abnormal_flags": [
+        "UNMOVABLE",
+        "DISARMED"
+      ]
+    },
+    {
+      "buff_key": "cinder_transition_invuln",
+      "life_time_type": "LIMITED",
+      "life_time": 10.0,
+      "duration_key": "duration",
+      "override_type": "EXTEND",
+      "status_resistable": "NO",
+      "effect_key": "surtr_skill_03_buff_04",
+      "blackboard": {
+        "duration": 10.0
+      },
+      "abnormal_flags": [
+        "INVINCIBLE",
+        "TARGET_FREE",
+        "DISARMED",
+        "UNMOVABLE",
+        "BLOCK_FREE"
+      ]
+    },
+    {
+      "buff_key": "cinder_flight_disarm",
+      "life_time_type": "LIMITED",
+      "life_time": 10.0,
+      "duration_key": "cinder_flight_duration",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "effect_key": "surtr_skill_03_buff_02",
+      "abnormal_flags": [
+        "DISARMED"
+      ],
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "kind": "raw_node",
+            "node_type": "ChangeMotionMode",
+            "fields": {
+              "_target": "BUFF_OWNER",
+              "_resetToDefault": false,
+              "_motionMode": "FLY"
+            }
+          }
+        ],
+        "ON_BUFF_FINISH": [
+          {
+            "kind": "raw_node",
+            "node_type": "ChangeMotionMode",
+            "fields": {
+              "_target": "BUFF_OWNER",
+              "_resetToDefault": true,
+              "_motionMode": "WALK"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_meteor_burn",
+      "life_time_type": "LIMITED",
+      "life_time": 8.0,
+      "duration_key": "cinder_burn_duration",
+      "override_type": "EXTEND",
+      "status_resistable": "NO",
+      "effect_key": "surtr_skill_03_buff_03_b",
+      "trigger_interval": 1.0,
+      "wait_first_trigger_interval": false,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.cinder.burn_tick"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_summon_cast",
+      "life_time_type": "LIMITED",
+      "life_time": 1.65,
+      "duration_key": "cinder_summon_duration",
+      "override_type": "DEFAULT",
+      "status_resistable": "NO",
+      "effect_key": "surtr_buff_01_start",
+      "abnormal_flags": [
+        "UNMOVABLE",
+        "DISARMED"
+      ],
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "kind": "raw_node",
+            "node_type": "SummonEnemyWithRuntimeRoute",
+            "fields": {
+              "_source": "BUFF_OWNER",
+              "_target": "BUFF_OWNER",
+              "_enemyKey": "enemy_1007_slime",
+              "_motionMode": "WALK",
+              "_unharmful": false,
+              "_alwaysCountAsKilled": false,
+              "_waitTime": 0.0,
+              "_spawnOffset": 0.7,
+              "_summonOnNearestPassableTile": true,
+              "_useSourceEndPosition": true,
+              "_force": true
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "SummonEnemyWithRuntimeRoute",
+            "fields": {
+              "_source": "BUFF_OWNER",
+              "_target": "BUFF_OWNER",
+              "_enemyKey": "enemy_1007_slime",
+              "_motionMode": "WALK",
+              "_unharmful": false,
+              "_alwaysCountAsKilled": false,
+              "_waitTime": 0.0,
+              "_spawnOffset": 1.2,
+              "_summonOnNearestPassableTile": true,
+              "_useSourceEndPosition": true,
+              "_force": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_cleave_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "trigger_interval": 7.0,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": 3.0,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.cinder.cleave"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_meteor_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "trigger_interval": 9.0,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": 2.5,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.cinder.meteor"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_meteor_air_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "trigger_interval": 3.5,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": 1.0,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.cinder.meteor"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_summon_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "trigger_interval": 14.0,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": 4.5,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "IfConditions",
+            "fields": {
+              "_isAnd": false,
+              "_conditionsNode": [
+                {
+                  "kind": "raw_node",
+                  "node_type": "CheckContainsBuff",
+                  "fields": {
+                    "_targetType": "BUFF_OWNER",
+                    "_buffKeys": [
+                      "cinder_transition_invuln"
+                    ],
+                    "isAND": true
+                  }
+                },
+                {
+                  "kind": "raw_node",
+                  "node_type": "CheckContainsBuff",
+                  "fields": {
+                    "_targetType": "BUFF_OWNER",
+                    "_buffKeys": [
+                      "cinder_flight_disarm"
+                    ],
+                    "isAND": true
+                  }
+                }
+              ],
+              "_succeedNodes": [],
+              "_failNodes": [
+                {
+                  "kind": "apply_buff",
+                  "buff_key": "cinder_summon_cast",
+                  "target": "BUFF_OWNER"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_flight_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "trigger_interval": 22.0,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": 4.0,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "IfConditions",
+            "fields": {
+              "_isAnd": false,
+              "_conditionsNode": [
+                {
+                  "kind": "raw_node",
+                  "node_type": "CheckContainsBuff",
+                  "fields": {
+                    "_targetType": "BUFF_OWNER",
+                    "_buffKeys": [
+                      "cinder_transition_invuln"
+                    ],
+                    "isAND": true
+                  }
+                },
+                {
+                  "kind": "raw_node",
+                  "node_type": "CheckContainsBuff",
+                  "fields": {
+                    "_targetType": "BUFF_OWNER",
+                    "_buffKeys": [
+                      "cinder_flight_disarm"
+                    ],
+                    "isAND": true
+                  }
+                }
+              ],
+              "_succeedNodes": [],
+              "_failNodes": [
+                {
+                  "kind": "apply_buff",
+                  "buff_key": "cinder_flight_disarm",
+                  "target": "BUFF_OWNER"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "cinder_recast_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "trigger_interval": 45.0,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": 25.0,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.cinder.recast_calamity"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "extra_enemies": [
+    "enemy_1007_slime"
+  ],
+  "extra_effects": [
+    "lava2_skill02_hit",
+    "lava2_skill02_range",
+    "surtr_attack_01_hit",
+    "surtr_buff_01_start",
+    "surtr_skill_01_hit",
+    "surtr_skill_02_buff",
+    "surtr_skill_02_start",
+    "surtr_skill_03_buff",
+    "surtr_skill_03_buff_02",
+    "surtr_skill_03_buff_03_b",
+    "surtr_skill_03_buff_04",
+    "surtr_skill_03_start",
+    "surtr_skill_03_start_02"
+  ],
+  "script_file": "scripts/enemy_custom_cinder_crown.js",
+  "acceptance_criteria": [
+    {
+      "description": "Zero runtime errors",
+      "metric": "runtime_errors_count",
+      "op": "==",
+      "expected": 0
+    },
+    {
+      "description": "Phase 1 exact max_hp 60000",
+      "metric": "obs.initial_stats.max_hp",
+      "op": "==",
+      "expected": 60000
+    },
+    {
+      "description": "Phase 1 exact atk 900",
+      "metric": "obs.initial_stats.atk",
+      "op": "==",
+      "expected": 900
+    },
+    {
+      "description": "Phase 1 exact def 650",
+      "metric": "obs.initial_stats.def",
+      "op": "==",
+      "expected": 650
+    },
+    {
+      "description": "Phase 1 exact mr 35",
+      "metric": "obs.initial_stats.magic_resistance",
+      "op": "==",
+      "expected": 35
+    }
+  ]
+}

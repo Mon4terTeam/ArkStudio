@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="500" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">BattleController.OnTick 单逻辑帧执行顺序（30 FPS，dt = 1/30 s）</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">时钟、回费与手牌冷却</text><line x1="182" y1="52" x2="200" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="206" y="56" font-size="12" fill="#6b7280">在场对象与输入回放</text><line x1="328" y1="52" x2="346" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="352" y="56" font-size="12" fill="#6b7280">Buff 清理、物理与战斗协程</text><line x1="519" y1="52" x2="537" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="543" y="56" font-size="12" fill="#6b7280">全局效果与 Spine 姿态结算</text>
+  <rect x="20" y="74" width="920" height="114" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">一、逻辑时钟推进与全局计时器</text><rect x="20" y="210" width="920" height="120" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="236.5" font-size="13.5" font-weight="700" fill="#111827">二、在场实体更新与输入 / 代理回放</text><rect x="20" y="352" width="920" height="132" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="378.5" font-size="13.5" font-weight="700" fill="#111827">三、延迟回收、物理步进、战斗协程与 Spine 结算</text>
+  <g>
+  <defs><clipPath id="clip_36_116_0"><rect x="36" y="116" width="424" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="116" width="424" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="116" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_36_116_0)"/>
+  <text x="49" y="137" font-size="12.5" font-weight="700" fill="#111827">1. 逻辑时钟推进</text>
+  <text x="49" y="155.0" font-size="11.2" fill="#4b5563">fixedPlayTime += dt, fixedFrameCnt++（确定性逻辑时钟基准）</text>
+</g><g>
+  <defs><clipPath id="clip_494_116_1"><rect x="494" y="116" width="430" height="58" rx="8"/></clipPath></defs>
+  <rect x="494" y="116" width="430" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="494" y="116" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_494_116_1)"/>
+  <text x="507" y="137" font-size="12.5" font-weight="700" fill="#111827">2. 补间、回费与手牌冷却</text>
+  <text x="507" y="155.0" font-size="11.2" fill="#4b5563">Tween 补间 → BattleCostManager 自然回费 → Deck 手牌再部署倒计时</text>
+</g><g>
+  <defs><clipPath id="clip_36_252_2"><rect x="36" y="252" width="424" height="64" rx="8"/></clipPath></defs>
+  <rect x="36" y="252" width="424" height="64" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="36" y="252" width="4.5" height="64" fill="#22c55e" clip-path="url(#clip_36_252_2)"/>
+  <text x="49" y="273" font-size="12.5" font-weight="700" fill="#111827">3. 在场对象帧更新（ObjectManager.OnFixedUpdate）</text>
+  <text x="49" y="289.0" font-size="11.2" fill="#4b5563">快照 m_cachedList 按 instanceUid 升序遍历在场对象 OnTick</text>
+  <text x="49" y="304.5" font-size="11.2" fill="#4b5563">同帧新生成对象不参与本帧遍历，延至下一逻辑帧首次更新</text>
+</g><g>
+  <defs><clipPath id="clip_494_252_3"><rect x="494" y="252" width="430" height="64" rx="8"/></clipPath></defs>
+  <rect x="494" y="252" width="430" height="64" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="494" y="252" width="4.5" height="64" fill="#22c55e" clip-path="url(#clip_494_252_3)"/>
+  <text x="507" y="273" font-size="12.5" font-weight="700" fill="#111827">4. 玩家输入消费与代理回放</text>
+  <text x="507" y="289.0" font-size="11.2" fill="#4b5563">手操模式：PlayerOperationQueue.Drain 全量出队并录制日志</text>
+  <text x="507" y="304.5" font-size="11.2" fill="#4b5563">代理模式：ReplayController.Tick 按时间戳回放历史操作</text>
+</g><g>
+  <defs><clipPath id="clip_36_394_4"><rect x="36" y="394" width="206" height="76" rx="8"/></clipPath></defs>
+  <rect x="36" y="394" width="206" height="76" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="394" width="4.5" height="76" fill="#f97316" clip-path="url(#clip_36_394_4)"/>
+  <text x="49" y="415" font-size="12.5" font-weight="700" fill="#111827">5. 清理与 2D 物理</text>
+  <text x="49" y="433.0" font-size="11.2" fill="#4b5563">延迟回收已结束 Buff</text>
+  <text x="49" y="450.0" font-size="11.2" fill="#4b5563">Physics2D 推拉失衡步进</text>
+</g><g>
+  <defs><clipPath id="clip_262_394_5"><rect x="262" y="394" width="214" height="76" rx="8"/></clipPath></defs>
+  <rect x="262" y="394" width="214" height="76" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="262" y="394" width="4.5" height="76" fill="#f97316" clip-path="url(#clip_262_394_5)"/>
+  <text x="275" y="415" font-size="12.5" font-weight="700" fill="#111827">6. 战斗协程推进</text>
+  <text x="275" y="433.0" font-size="11.2" fill="#4b5563">CoroutineSimulator 推进</text>
+  <text x="275" y="450.0" font-size="11.2" fill="#4b5563">前后摇、出伤、刷怪与回调</text>
+</g><g>
+  <defs><clipPath id="clip_496_394_6"><rect x="496" y="394" width="206" height="76" rx="8"/></clipPath></defs>
+  <rect x="496" y="394" width="206" height="76" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="496" y="394" width="4.5" height="76" fill="#a855f7" clip-path="url(#clip_496_394_6)"/>
+  <text x="509" y="415" font-size="12.5" font-weight="700" fill="#111827">7. 全局效果与骨骼更新</text>
+  <text x="509" y="433.0" font-size="11.2" fill="#4b5563">GlobalBuff / Env 更新</text>
+  <text x="509" y="450.0" font-size="11.2" fill="#4b5563">Unit.OnLateTick → Spine</text>
+</g><g>
+  <defs><clipPath id="clip_722_394_7"><rect x="722" y="394" width="202" height="76" rx="8"/></clipPath></defs>
+  <rect x="722" y="394" width="202" height="76" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="722" y="394" width="4.5" height="76" fill="#a855f7" clip-path="url(#clip_722_394_7)"/>
+  <text x="735" y="415" font-size="12.5" font-weight="700" fill="#111827">8. 骨骼姿态派发</text>
+  <text x="735" y="433.0" font-size="11.2" fill="#4b5563">FlushPose 并行算姿态</text>
+  <text x="735" y="450.0" font-size="11.2" fill="#4b5563">主线程顺序派发 Spine 事件</text>
+</g>
+  <polyline points="460,145 494,145" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="709,174 709,198 248,198 248,252" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="460,284 494,284" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="709,316 709,340 139,340 139,394" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="242,432 262,432" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="476,432 496,432" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="702,432 722,432" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/>
+  
+</svg>

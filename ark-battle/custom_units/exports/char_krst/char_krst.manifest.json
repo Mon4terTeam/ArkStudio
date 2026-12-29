@@ -1,0 +1,1311 @@
+{
+  "schema": "ark-custom-manifest-v2",
+  "preload": {
+    "effects": [
+      "common_slow_01",
+      "enemy_cstlrs_skill_01_start_01",
+      "enemy_ristar_shield_01"
+    ],
+    "projectiles": [
+      "projectile_enemy_cstlrs",
+      "projectile_enemy_cstlrs_2"
+    ],
+    "enemies": [],
+    "skins": []
+  },
+  "external_assets": {},
+  "ranges": [],
+  "custom_elements": [],
+  "custom_effects": [],
+  "buffs": [
+    {
+      "buff_key": "astral_s1_atk_up",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 1,
+      "take_snapshot_when_extend": false,
+      "duration_key": "duration",
+      "remaining_time_key": "",
+      "life_time": 30.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": 1,
+          "formula_item": 1,
+          "value": 0.4,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "astral_orbit_slow_down",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 2,
+      "template_key": "slow_down",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 1,
+      "take_snapshot_when_extend": false,
+      "duration_key": "slow_down_time",
+      "remaining_time_key": "",
+      "life_time": 5.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [
+        {
+          "key": "slow_down",
+          "value": 0.3,
+          "value_str": null
+        },
+        {
+          "key": "slow_down_time",
+          "value": 5.0,
+          "value_str": null
+        },
+        {
+          "key": "max_stack_cnt",
+          "value": 1.0,
+          "value_str": null
+        }
+      ],
+      "events": {}
+    },
+    {
+      "buff_key": "astral_s2_atk_up",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 1,
+      "take_snapshot_when_extend": false,
+      "duration_key": "duration",
+      "remaining_time_key": "",
+      "life_time": 12.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": 1,
+          "formula_item": 1,
+          "value": 0.35,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "astral_fragile",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 3,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 1,
+      "take_snapshot_when_extend": false,
+      "duration_key": "astral_fragile_duration",
+      "remaining_time_key": "",
+      "life_time": 6.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": 3,
+          "formula_item": 0,
+          "value": -15.0,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "astral_escort_stance",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": 5,
+          "formula_item": 0,
+          "value": 2.0,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        },
+        {
+          "attribute_type": 0,
+          "formula_item": 0,
+          "value": 2500.0,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        },
+        {
+          "attribute_type": 1,
+          "formula_item": 0,
+          "value": 300.0,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        },
+        {
+          "attribute_type": 2,
+          "formula_item": 0,
+          "value": 300.0,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "astral_prism_mark",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 3,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 1,
+      "take_snapshot_when_extend": false,
+      "duration_key": "astral_prism_duration",
+      "remaining_time_key": "",
+      "life_time": 6.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": 3,
+          "formula_item": 0,
+          "value": -10.0,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "astral_aegis_vfx",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "enemy_ristar_shield_01",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "astral_host_finish_tokens",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {
+        "4": [
+          {
+            "node_type": "WithdrawTokens",
+            "fields": [
+              {
+                "name": "_switchToDeadState",
+                "kind": "bool",
+                "b": true
+              },
+              {
+                "name": "_force",
+                "kind": "bool",
+                "b": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "astral_s1_beacon_card",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {
+        "0": [
+          {
+            "node_type": "ShowOrHideTokenByKey",
+            "fields": [
+              {
+                "name": "_tokenKey",
+                "kind": "string",
+                "s": "trap_custom_astral_beacon"
+              },
+              {
+                "name": "_isShow",
+                "kind": "bool",
+                "b": true
+              }
+            ]
+          }
+        ],
+        "1": [
+          {
+            "node_type": "ShowOrHideTokenByKey",
+            "fields": [
+              {
+                "name": "_tokenKey",
+                "kind": "string",
+                "s": "trap_custom_astral_beacon"
+              },
+              {
+                "name": "_isShow",
+                "kind": "bool",
+                "b": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "operators": [
+    {
+      "id": "char_krst",
+      "name": "克里斯滕",
+      "description": "擅长构筑天体星轨与协同装置的中坚术师。可部署星盾覆甲为友方干员分担伤害、携带一技能时布设信标作为机甲护卫的召唤锚点，并在开启技能时释放环绕星体弹道或棱镜星体压制战场，以迟钝、星蚀脆弱与真实/神经损伤联动掌控战局。",
+      "trait_description": "攻击造成<@ba.kw>法术伤害</>",
+      "base_operator": "",
+      "skin_id": "",
+      "sub_profession_id": "corecaster",
+      "rarity": 6,
+      "profession": 32,
+      "position": 2,
+      "occupy_deploy_cnt": true,
+      "need_specify_direction": true,
+      "exclude_occupied_by_walk_enemy": false,
+      "withdraw_cost_recover_ratio": 0.5,
+      "max_withdraw_cost_ratio_of_raw_cost": 1.0,
+      "motion_mode": 0,
+      "block_mode": 0,
+      "base_range_id": "3-1",
+      "selected_skill_slot": 1,
+      "skills": [
+        {
+          "slot": 1,
+          "id": "sk_astral_1",
+          "name": "星轨构筑",
+          "description": "携带此技能时携带两枚信标\n攻击力<@ba.vup>+40%</>；技能开启时，在场上每个<@ba.kw>信标</>位置召唤1台自主追击敌人的机甲护卫（阻挡范围扩大至<@ba.vup>1.5</>倍且可阻挡空中单位），并释放两枚环绕星体弹道（分别造成相当于攻击力<@ba.vup>70%</>/<@ba.vup>50%</>的法术伤害），同时对两枚弹道周围<@ba.vup>0.7</>格内的敌人施加持续<@ba.vup>5</>秒的<@ba.vup>30%</><$ba.slowdown>迟钝</>、星蚀脆弱（法术抗性<@ba.vup>-15</>）并触发天赋「星图」。技能结束时，召唤的机甲护卫退场，重新获得两枚信标",
+          "icon_id": "skchr_amgoat_1",
+          "icon_file": "assets/ui/skill_1_sk_astral_1.png",
+          "override_token_key": "",
+          "skill_class": "CastSkill",
+          "skill_type": 1,
+          "sp_type": 1,
+          "sp_cost": 25,
+          "init_sp": 18,
+          "max_charge": 1,
+          "sp_increment": 1.0,
+          "duration_type": 0,
+          "duration": 30.0,
+          "ammo_count": 0,
+          "can_discard_remaining": true,
+          "check_buff_early_finish": false,
+          "allow_no_target": true,
+          "is_overload_skill": false,
+          "play_skill_begin_anim": false,
+          "switch_to_state": false,
+          "check_finished_buff_when_stop_affect": false,
+          "recover_sp_if_target_dead": true,
+          "cancel_if_search_target_failed": false,
+          "restart_fsm_on_end": true,
+          "range_id": "",
+          "buff_keys": [
+            "astral_s1_atk_up"
+          ],
+          "passive_buff_keys": [
+            "astral_s1_beacon_card"
+          ],
+          "during_buff_keys": [],
+          "after_buff_keys": [],
+          "discard_buff_keys": [],
+          "begin_effects": [
+            "enemy_cstlrs_skill_01_start_01"
+          ],
+          "blackboard": [],
+          "attack_override": {
+            "enabled": true,
+            "ability_class": "",
+            "range_id": "",
+            "max_targets": 0,
+            "max_targets_by_block": false,
+            "target_motion": 0,
+            "target_side": 0,
+            "target_priority": -1,
+            "damage_type": 2,
+            "atk_scale": 0.0,
+            "atk_scale_key": "",
+            "projectile_key": "projectile_enemy_cstlrs_2",
+            "reset_attack_cd": true,
+            "disable_combat_attack": false
+          },
+          "animator_hooker": {
+            "exclude_anim_keys": [],
+            "replace_anim_pairs": [
+              {
+                "from_anim_key": "Idle",
+                "to_anim_key": "Idle_B"
+              },
+              {
+                "from_anim_key": "Attack",
+                "to_anim_key": "Attack_B"
+              }
+            ]
+          }
+        },
+        {
+          "slot": 2,
+          "id": "sk_astral_2",
+          "name": "棱镜折射矩阵",
+          "description": "攻击力<@ba.vup>+35%</>；技能开启时向上、下、左、右四个方向各发射1枚棱镜星体（造成相当于攻击力<@ba.vup>90%</>的法术伤害，持续<@ba.vup>10</>秒，最多弹射<@ba.vup>6</>次），命中敌人时弹性反弹并以中等力度将其推开，同时使其法术抗性<@ba.vup>-10</>并施加持续<@ba.vup>6</>秒的折光标记；自身下次普通攻击命中带有折光标记的敌人时，造成的伤害提升至<@ba.vup>125%</>并消耗标记",
+          "icon_id": "skchr_amgoat_2",
+          "icon_file": "assets/ui/skill_2_sk_astral_2.png",
+          "override_token_key": "",
+          "skill_class": "CastSkill",
+          "skill_type": 1,
+          "sp_type": 1,
+          "sp_cost": 25,
+          "init_sp": 15,
+          "max_charge": 1,
+          "sp_increment": 1.0,
+          "duration_type": 0,
+          "duration": 12.0,
+          "ammo_count": 0,
+          "can_discard_remaining": true,
+          "check_buff_early_finish": false,
+          "allow_no_target": true,
+          "is_overload_skill": false,
+          "play_skill_begin_anim": true,
+          "switch_to_state": false,
+          "check_finished_buff_when_stop_affect": false,
+          "recover_sp_if_target_dead": true,
+          "cancel_if_search_target_failed": false,
+          "restart_fsm_on_end": true,
+          "range_id": "",
+          "buff_keys": [
+            "astral_s2_atk_up"
+          ],
+          "passive_buff_keys": [],
+          "during_buff_keys": [],
+          "after_buff_keys": [],
+          "discard_buff_keys": [],
+          "begin_effects": [],
+          "blackboard": [],
+          "attack_override": {
+            "enabled": true,
+            "ability_class": "",
+            "range_id": "",
+            "max_targets": 0,
+            "max_targets_by_block": false,
+            "target_motion": 0,
+            "target_side": 0,
+            "target_priority": -1,
+            "damage_type": 2,
+            "atk_scale": 0.0,
+            "atk_scale_key": "",
+            "projectile_key": "projectile_enemy_cstlrs_2",
+            "reset_attack_cd": true,
+            "disable_combat_attack": false
+          },
+          "animator_hooker": {
+            "exclude_anim_keys": [],
+            "replace_anim_pairs": [
+              {
+                "from_anim_key": "Idle",
+                "to_anim_key": "Idle_B"
+              },
+              {
+                "from_anim_key": "Attack",
+                "to_anim_key": "Attack_B"
+              }
+            ]
+          }
+        }
+      ],
+      "stats": {
+        "max_hp": 1800,
+        "atk": 680,
+        "def": 150,
+        "magic_resistance": 20.0,
+        "cost": 20,
+        "block_cnt": 1,
+        "base_attack_time": 1.6,
+        "attack_speed": 100.0,
+        "respawn_time": 70,
+        "taunt_level": 0,
+        "hp_recovery_per_sec": 0.0,
+        "sp_recovery_per_sec": 1.0,
+        "max_deploy_count": 1,
+        "stun_immune": false,
+        "silence_immune": false,
+        "sleep_immune": false,
+        "frozen_immune": false,
+        "levitate_immune": false
+      },
+      "talents": [
+        {
+          "id": "t1_astral_aegis_overlay",
+          "name": "星空护卫",
+          "description": "可以使用2个星盾覆甲（最多同时部署1个），不消耗部署位。星盾覆甲仅可部署于已有友方干员的格子中，为同格干员分担50%所受伤害并转化为自身受到的真实伤害（星盾覆甲被击破时同格干员不会撤退）",
+          "range_id": "",
+          "token_key": "token_custom_astral_aegis",
+          "buff_keys": [
+            "astral_host_finish_tokens"
+          ]
+        },
+        {
+          "id": "t2_astral_causal_cascade",
+          "name": "星图",
+          "description": "自身或机甲护卫对处于星蚀脆弱状态的敌人造成伤害时，额外对其造成攻击力10%的真实伤害与120点<$ba.dt.neural2>神经损伤</>，同时立即回复场上星盾覆甲（若无则依次改为机甲护卫、自身）120点生命，并使星盾覆甲获得100点<$ba.barrier>屏障</>（最高不超过其最大生命）",
+          "range_id": "",
+          "token_key": "",
+          "buff_keys": []
+        }
+      ],
+      "on_born_buff_keys": [
+        "astral_host_finish_tokens"
+      ],
+      "base_attack": {
+        "enabled": true,
+        "ability_class": "",
+        "range_id": "",
+        "max_targets": 0,
+        "max_targets_by_block": false,
+        "target_motion": 0,
+        "target_side": 0,
+        "target_priority": -1,
+        "damage_type": 2,
+        "atk_scale": 0.0,
+        "atk_scale_key": "",
+        "projectile_key": "projectile_enemy_cstlrs",
+        "reset_attack_cd": false,
+        "disable_combat_attack": false
+      },
+      "external_spine": {
+        "skeleton_file": "assets/spine/kristen.skel",
+        "atlas_file": "assets/spine/kristen.atlas.txt",
+        "textures": [
+          "assets/spine/kristen.png"
+        ],
+        "scale": 0.01,
+        "graphic_scale": 0.27,
+        "graphic_offset": [
+          0.0,
+          -0.2,
+          -0.06
+        ],
+        "default_face": 3,
+        "muzzle_pos": [
+          0.4,
+          2.1,
+          0.0
+        ],
+        "hit_pos": [
+          0.0,
+          1.8,
+          0.0
+        ],
+        "head_pos": [
+          0.0,
+          4.0,
+          0.0
+        ],
+        "straight_alpha": false,
+        "animations": [
+          {
+            "anim_key": "Start",
+            "anim_name": "Default_A",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Default",
+            "anim_name": "Default_A",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Idle",
+            "anim_name": "Idle_A",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Attack",
+            "anim_name": "Attack_A",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Idle_B",
+            "anim_name": "Idle_B",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Attack_B",
+            "anim_name": "Attack_B",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Skill_Begin",
+            "anim_name": "Skill_A",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Skill_A",
+            "anim_name": "Skill_A",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Die",
+            "anim_name": "Die",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          }
+        ],
+        "mix_settings": [
+          {
+            "source_anim_name": "Idle_A",
+            "target_anim_name": "Idle_B",
+            "mix_anim_name": "Revive_1",
+            "illegal_source_anim_name": "",
+            "illegal_target_anim_name": "",
+            "accept_all_source": false
+          },
+          {
+            "source_anim_name": "Attack_A",
+            "target_anim_name": "Idle_B",
+            "mix_anim_name": "Revive_1",
+            "illegal_source_anim_name": "",
+            "illegal_target_anim_name": "",
+            "accept_all_source": false
+          },
+          {
+            "source_anim_name": "Idle_B",
+            "target_anim_name": "Idle_A",
+            "mix_anim_name": "Revive_3",
+            "illegal_source_anim_name": "",
+            "illegal_target_anim_name": "",
+            "accept_all_source": false
+          },
+          {
+            "source_anim_name": "Attack_B",
+            "target_anim_name": "Idle_A",
+            "mix_anim_name": "Revive_3",
+            "illegal_source_anim_name": "",
+            "illegal_target_anim_name": "",
+            "accept_all_source": false
+          }
+        ]
+      },
+      "avatar_file": "assets/ui/avatar.png",
+      "portrait_file": "assets/ui/portrait.png"
+    }
+  ],
+  "tokens": [
+    {
+      "id": "token_custom_astral_aegis",
+      "name": "星盾覆甲",
+      "description": "仅可部署于已有友方干员的格子中，不消耗部署位（最多持有2个，同时部署1个）；为同格友方干员分担50%所受伤害并转化为自身受到的真实伤害，被击破时同格干员不会撤退。",
+      "trait_description": "仅可部署于<@ba.kw>已有友方干员</>的格子中，不消耗部署位，为同格干员分担<@ba.kw>50%</>所受伤害",
+      "base_token": "",
+      "skin_id": "",
+      "root_class": "Token",
+      "is_trap": false,
+      "hidden": false,
+      "token_or_host_key": "char_krst",
+      "recharge_only_once": true,
+      "is_infinity": false,
+      "withdrawable": true,
+      "side_type": 1,
+      "hit_range_id": "",
+      "initial_cnt": 2,
+      "profession": 128,
+      "position": 3,
+      "entity_category": 1,
+      "occupy_deploy_cnt": false,
+      "exclude_occupied_by_walk_enemy": false,
+      "need_specify_direction": true,
+      "card_policy": -1,
+      "max_deploy_cnt": 1,
+      "max_deck_stack_cnt": 2,
+      "base_range_id": "",
+      "stats": {
+        "max_hp": 2500,
+        "atk": 0,
+        "def": 300,
+        "magic_resistance": 20.0,
+        "cost": 5,
+        "block_cnt": 0,
+        "base_attack_time": 1.5,
+        "attack_speed": 100.0,
+        "respawn_time": 10,
+        "taunt_level": 0,
+        "hp_recovery_per_sec": 0.0,
+        "sp_recovery_per_sec": 1.0,
+        "max_deploy_count": 1,
+        "stun_immune": false,
+        "silence_immune": false,
+        "sleep_immune": false,
+        "frozen_immune": false,
+        "levitate_immune": false
+      },
+      "talents": [],
+      "on_born_buff_keys": [
+        "astral_aegis_vfx"
+      ],
+      "external_spine": {
+        "skeleton_file": "assets/spine/token_custom_astral_aegis/aegis.json",
+        "atlas_file": "assets/spine/token_custom_astral_aegis/aegis.atlas.txt",
+        "textures": [
+          "assets/spine/token_custom_astral_aegis/aegis.png"
+        ],
+        "scale": 0.01,
+        "graphic_scale": 0.27,
+        "graphic_offset": [
+          0.0,
+          -0.2,
+          -0.04
+        ],
+        "default_face": 1,
+        "muzzle_pos": [
+          0.0,
+          1.2,
+          0.0
+        ],
+        "hit_pos": [
+          0.0,
+          1.2,
+          0.0
+        ],
+        "head_pos": [
+          0.0,
+          3.0,
+          0.0
+        ],
+        "straight_alpha": false,
+        "animations": [
+          {
+            "anim_key": "Default",
+            "anim_name": "Idle",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Start",
+            "anim_name": "Start",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Idle",
+            "anim_name": "Idle",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Die",
+            "anim_name": "Die",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          }
+        ]
+      },
+      "avatar_file": "assets/ui/token_aegis_avatar.png",
+      "portrait_file": "assets/ui/token_aegis_avatar.png"
+    }
+  ],
+  "traps": [
+    {
+      "id": "trap_custom_astral_beacon",
+      "name": "信标",
+      "description": "仅可部署于未被敌人占据的地面格，不消耗部署位（最多持有2个，同时部署2个）；不会受到攻击。克里斯滕开启一技能「星轨构筑」时，机甲护卫（R-31重型动力装甲）将从场上信标位置出现并回收该信标，技能结束时退场并重新获得两枚信标。",
+      "trait_description": "不会受到攻击，无法放置于<@ba.kw>敌人已在</>的格子中；与一技能联动召唤<@ba.kw>机甲护卫</>",
+      "base_token": "",
+      "skin_id": "",
+      "root_class": "Token",
+      "is_trap": true,
+      "hidden": true,
+      "token_or_host_key": "char_krst",
+      "recharge_only_once": true,
+      "is_infinity": false,
+      "withdrawable": true,
+      "side_type": 1,
+      "hit_range_id": "",
+      "initial_cnt": 2,
+      "profession": 128,
+      "position": 1,
+      "entity_category": 2,
+      "occupy_deploy_cnt": false,
+      "exclude_occupied_by_walk_enemy": true,
+      "need_specify_direction": false,
+      "card_policy": -1,
+      "max_deploy_cnt": 2,
+      "max_deck_stack_cnt": 2,
+      "base_range_id": "",
+      "stats": {
+        "max_hp": 1000,
+        "atk": 0,
+        "def": 0,
+        "magic_resistance": 0.0,
+        "cost": 5,
+        "block_cnt": 0,
+        "base_attack_time": 1.5,
+        "attack_speed": 100.0,
+        "respawn_time": 10,
+        "taunt_level": 0,
+        "hp_recovery_per_sec": 0.0,
+        "sp_recovery_per_sec": 1.0,
+        "max_deploy_count": 1,
+        "stun_immune": false,
+        "silence_immune": false,
+        "sleep_immune": false,
+        "frozen_immune": false,
+        "levitate_immune": false
+      },
+      "talents": [],
+      "on_born_buff_keys": [],
+      "external_spine": {
+        "skeleton_file": "assets/spine/trap_custom_astral_beacon/beacon.json",
+        "atlas_file": "assets/spine/trap_custom_astral_beacon/beacon.atlas.txt",
+        "textures": [
+          "assets/spine/trap_custom_astral_beacon/beacon.png"
+        ],
+        "scale": 0.01,
+        "graphic_scale": 0.27,
+        "graphic_offset": [
+          0.0,
+          -0.2,
+          -0.04
+        ],
+        "default_face": 1,
+        "muzzle_pos": [
+          0.0,
+          1.1,
+          0.0
+        ],
+        "hit_pos": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "head_pos": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "straight_alpha": false,
+        "animations": [
+          {
+            "anim_key": "Default",
+            "anim_name": "Idle",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Start",
+            "anim_name": "Start",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Idle",
+            "anim_name": "Idle",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Die",
+            "anim_name": "Die",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          }
+        ]
+      },
+      "avatar_file": "assets/ui/trap_beacon_avatar.png",
+      "portrait_file": "assets/ui/trap_beacon_avatar.png"
+    }
+  ],
+  "enemies": [
+    {
+      "id": "enemy_custom_astral_mecha",
+      "name": "R-31重型动力装甲（机甲护卫）",
+      "appellation": "R-31 ASTRO-ESCORT",
+      "description": "由克里斯滕召唤的友方重型机甲护卫。能够自主向附近敌人移动并展开近战攻击，拥有更广的阻挡范围，可阻挡2名敌人（包含空中单位）。",
+      "base_enemy": "",
+      "enemy_tags": [],
+      "apply_way": 1,
+      "motion": 0,
+      "level_type": 1,
+      "range_radius": -1.0,
+      "view_radius": -1.0,
+      "life_point_reduce": 0,
+      "side_type_index": 0,
+      "specific_block_mask": 2,
+      "can_not_exit": true,
+      "not_count_in_total": true,
+      "mark_unharmful": true,
+      "dont_log_in_stats": true,
+      "stats": {
+        "max_hp": 3000,
+        "atk": 350,
+        "def": 450,
+        "magic_resistance": 10.0,
+        "move_speed": 0.85,
+        "attack_speed": 100.0,
+        "base_attack_time": 1.8,
+        "block_cnt": 0,
+        "mass_level": 3,
+        "hp_recovery_per_sec": 0.0,
+        "ep_damage_resistance": 0.0,
+        "ep_resistance": 0.0,
+        "stun_immune": false,
+        "silence_immune": false,
+        "sleep_immune": false,
+        "frozen_immune": false,
+        "levitate_immune": false
+      },
+      "on_born_buff_keys": [],
+      "external_spine": {
+        "skeleton_file": "assets/spine/enemy_custom_astral_mecha/mecha.skel",
+        "atlas_file": "assets/spine/enemy_custom_astral_mecha/mecha.atlas.txt",
+        "textures": [
+          "assets/spine/enemy_custom_astral_mecha/mecha.png"
+        ],
+        "scale": 0.01,
+        "graphic_scale": 0.26,
+        "graphic_offset": [
+          0.0,
+          -0.2,
+          -0.06
+        ],
+        "default_face": 3,
+        "muzzle_pos": [
+          0.0,
+          1.5,
+          0.0
+        ],
+        "hit_pos": [
+          0.0,
+          1.6,
+          0.0
+        ],
+        "head_pos": [
+          0.0,
+          5.7,
+          0.0
+        ],
+        "straight_alpha": false,
+        "animations": [
+          {
+            "anim_key": "Start",
+            "anim_name": "Start",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Default",
+            "anim_name": "Default",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Idle",
+            "anim_name": "Idle",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Move",
+            "anim_name": "Move",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Attack",
+            "anim_name": "Attack",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          },
+          {
+            "anim_key": "Die",
+            "anim_name": "Die_02",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": true
+          }
+        ]
+      },
+      "base_attack": {
+        "enabled": true,
+        "ability_class": "",
+        "range_id": "",
+        "max_targets": 0,
+        "max_targets_by_block": false,
+        "target_motion": 0,
+        "target_side": 0,
+        "target_priority": -1,
+        "damage_type": 1,
+        "atk_scale": 0.0,
+        "atk_scale_key": "",
+        "projectile_key": "",
+        "reset_attack_cd": false,
+        "disable_combat_attack": false
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "char_krst",
+      "source": "// @ts-check\n/// <reference path=\"../../native/ark-engine.d.ts\" />\n\n/**\n * char_krst — 「克里斯滕」\n *\n * Gold-Standard Event-Driven QuickJS-NG Best Practice:\n *   - STRICTLY ZERO `ark.on(\"tick\", ...)` per-frame polling!\n *   - Native-first: base stats, Caster normal attack, pure native `CastSkill` + `astral_s1_atk_up` (30s) /\n *     `astral_s2_atk_up` (12s), official `BuffTemplateDB[\"slow_down\"]` (`astral_orbit_slow_down`: 30% 迟钝 +\n *     official `common_slow_01` VFX), `astral_fragile` (-15 MR), `astral_escort_stance`, skill-bound Beacon\n *     deck injection (`skill_slots: [1]`), and host-death token withdrawal (`astral_host_finish_tokens`)\n *     ALL run natively in C#/C++.\n *   - QuickJS-NG implements strictly Kristen's custom mechanics:\n *     1. PvZ-style Overlay Armor Damage Redirection (`token_custom_astral_aegis` stacked on host operator)\n *     2. Beacon-linked S1 Mecha Deployment (`trap_custom_astral_beacon` -> `enemy_custom_astral_mecha` spawns\n *        at each deployed Beacon tile and immediately reclaims that Beacon; on S1 end Mechas withdraw, orbit\n *        projectiles vanish, and 2 Beacons recharge back into hand)\n *     3. Pure-C++ Hierarchical Star-Planet-Moon Orbiting Projectiles (`planet` orbits Kristen, `moon` orbits\n *        `planet` via `centerProjUid`), both applying official 30% `slow_down` + `astral_fragile` + Talent 2\n *        within 0.7 tiles and cleanly disappearing on `skillEnd` (30s)\n *     4. Synchronous 3-Tier Re-entrant Causal Cascade (`afterApplyModifier` depth 0 -> 1 -> 2), using\n *        Kristen's live `hero.atk * 0.10` PURE damage + 120 SANITY EP + Aegis/Mecha/Hero heal & ES grant\n *     5. S2 Cardinal 4-Way Rebound Prism Orbs with official Box2D Medium Force (`forceLevel = 1`) push\n */\n\nconst S1_DURATION_SEC = 30.0;\nconst BEACON_MAX_STACK = 2;\nconst TALENT2_PURE_ATK_RATIO = 0.1;\nconst ORBIT_AURA_RADIUS = 0.7;\nconst PLANET_ANGULAR_SPEED = Math.PI / 5.0; // 36 deg/s (10.0s per full revolution)\nconst MOON_ANGULAR_SPEED = (3.0 * Math.PI) / 5.0; // 108 deg/s (3.33s per full revolution around Planet)\nconst PLANET_VISUAL_SCALE = 1.85;\nconst MOON_VISUAL_SCALE = 1.55;\nconst PRISM_ORB_SPEED = 2.0; // Slower readable pinball speed (tiles/sec)\nconst PRISM_ORB_SCALE = 1.4;\nconst PRISM_ORB_LIFETIME = 10.0;\nconst PRISM_ORB_MAX_BOUNCES = 6;\nconst PRISM_ORB_HIT_RADIUS = 0.55;\nconst PRISM_ORB_HIT_COOLDOWN = 0.35;\nconst PRISM_PUSH_FORCE_LEVEL = 1; // Official Arknights Medium Force (中等力度)\nconst CARDINAL_DIRS = [\n  [0, 1],  // UP\n  [0, -1], // DOWN\n  [-1, 0], // LEFT\n  [1, 0],  // RIGHT\n];\n\n/** @type {number} */\nlet heroUid = 0;\n/** @type {Set<number>} */\nconst escortUids = new Set();\n/** @type {Set<number>} */\nconst liveBeaconUids = new Set();\n/** @type {Map<number, number>} */\nconst aegisByHost = new Map();\n/** @type {Map<number, number>} */\nconst hostByAegis = new Map();\n/** @type {number} */\nlet planetProjUid = 0;\n/** @type {number} */\nlet moonProjUid = 0;\n/** @type {Set<number>} */\nconst s1OrbitProjUids = new Set();\n/** @type {Set<number>} */\nconst prismProjUids = new Set();\n/** @type {number} */\nlet maxDepthObserved = 0;\n/** @type {boolean} */\nlet inTier1Pure = false;\n\n/**\n * Cleanly remove bidirectional bindings for an overlay aegis.\n * @param {number} aegisUid\n */\nfunction unbindAegis(aegisUid) {\n  const hUid = hostByAegis.get(aegisUid);\n  if (hUid !== undefined) {\n    if (aegisByHost.get(hUid) === aegisUid) {\n      aegisByHost.delete(hUid);\n    }\n    hostByAegis.delete(aegisUid);\n  }\n}\n\n/**\n * Return the first live bound overlay aegis, if any.\n * @returns {ArkEntitySnapshot | null}\n */\nfunction findLiveAegis() {\n  for (const aUid of hostByAegis.keys()) {\n    const ent = ark.getEntity(aUid);\n    if (ent && ent.alive) return ent;\n  }\n  return null;\n}\n\n/**\n * Return the first live S1 escort mecha, if any.\n * @returns {ArkEntitySnapshot | null}\n */\nfunction findFirstLiveEscort() {\n  for (const uid of escortUids) {\n    const ent = ark.getEntity(uid);\n    if (ent && ent.alive) return ent;\n  }\n  return null;\n}\n\n/**\n * Build a valid 2-waypoint lowland route anchored right on a Beacon's `(row, col)` tile.\n * @param {number} row\n * @param {number} col\n * @returns {Array<{ row: number; col: number }>}\n */\nfunction buildBeaconSpawnWaypoints(row, col) {\n  const sz = ark.getMapSize();\n  const offsets = [\n    [0, 1],\n    [0, -1],\n    [1, 0],\n    [-1, 0],\n  ];\n  for (let i = 0; i < offsets.length; i++) {\n    const nr = row + offsets[i][0];\n    const nc = col + offsets[i][1];\n    if (nr < 0 || nr >= sz.height || nc < 0 || nc >= sz.width) continue;\n    const tile = ark.getTileInfo(nr, nc);\n    if (!tile) continue;\n    if ((tile.passableMask & 1) === 0 || tile.heightType !== ark.HeightType.LOWLAND) continue;\n    if (tile.tileKey === \"tile_hole\" || tile.tileKey === \"tile_forbidden\") continue;\n    return [\n      { row, col },\n      { row: nr, col: nc },\n    ];\n  }\n  return [\n    { row, col },\n    { row, col },\n  ];\n}\n\n/**\n * Stop both S1 Star-Planet-Moon projectiles and withdraw all S1-summoned Mechas cleanly.\n * @param {string} reason\n */\nfunction cleanupS1SummonsAndOrbits(reason) {\n  let stoppedProjs = 0;\n  const toStop = Array.from(s1OrbitProjUids);\n  s1OrbitProjUids.clear();\n  planetProjUid = 0;\n  moonProjUid = 0;\n  for (let i = 0; i < toStop.length; i++) {\n    if (ark.stopProjectile(toStop[i])) {\n      stoppedProjs += 1;\n    }\n  }\n\n  let finishedEscorts = 0;\n  const escorts = Array.from(escortUids);\n  escortUids.clear();\n  for (let i = 0; i < escorts.length; i++) {\n    const esc = ark.getEntity(escorts[i]);\n    if (esc && esc.alive) {\n      ark.finishEntity(escorts[i]);\n      finishedEscorts += 1;\n    }\n  }\n\n  if (stoppedProjs > 0 || finishedEscorts > 0) {\n    ark.incMetric(\"s1_cleanups\");\n    ark.pushEvent({\n      ev: \"s1_cleanup\",\n      reason,\n      stoppedProjs,\n      finishedEscorts,\n      frame: ark.frame(),\n    });\n  }\n}\n\n/**\n * Recharge up to 2 Beacons back into the player's Deck (capped at BEACON_MAX_STACK = 2).\n */\nfunction rechargeBeaconsOnS1End() {\n  const card = ark.getCardInfo(\"trap_custom_astral_beacon\");\n  if (!card) return;\n  const before = card.remainingCnt;\n  const addCnt = Math.max(0, Math.min(BEACON_MAX_STACK, BEACON_MAX_STACK - before));\n  if (addCnt > 0) {\n    ark.forceRechargeCard(\"trap_custom_astral_beacon\", addCnt, false, 0, false);\n  }\n  const afterCard = ark.getCardInfo(\"trap_custom_astral_beacon\");\n  const after = afterCard ? afterCard.remainingCnt : before;\n  ark.incMetric(\"s1_beacon_recharges\");\n  ark.setMetric(\"beacon_remaining_after_s1\", after);\n  ark.pushEvent({\n    ev: \"s1_beacon_recharge\",\n    before,\n    added: addCnt,\n    after,\n    frame: ark.frame(),\n  });\n}\n\n/**\n * Trigger Talent 2 「星图」Tier 1 -> Tier 2 cascade on `targetUid`:\n *   +10% Kristen live ATK PURE dmg (whose depth-1 `afterApplyModifier` synchronously heals Aegis/Mecha/Hero +120 & grants +100 ES)\n *   +120 SANITY (Neural) EP.\n * @param {number} targetUid\n */\nfunction triggerCausalCascade(targetUid) {\n  if (!heroUid) return;\n  const hero = ark.getEntity(heroUid);\n  const tgt = ark.getEntity(targetUid);\n  if (!hero || !hero.alive || !tgt || !tgt.alive || !tgt.isEnemy) return;\n  const pureDmg = hero.atk * TALENT2_PURE_ATK_RATIO;\n  ark.incMetric(\"cascade_tier1_triggers\");\n  ark.setMetric(\"cascade_last_pure_dmg\", pureDmg);\n  inTier1Pure = true;\n  try {\n    ark.dealRawDamage(heroUid, targetUid, ark.DamageType.PURE, pureDmg);\n  } finally {\n    inTier1Pure = false;\n  }\n  const tgtAfter = ark.getEntity(targetUid);\n  if (tgtAfter && tgtAfter.alive) {\n    ark.dealElementDamage(heroUid, targetUid, ark.ElementType.SANITY, 120.0);\n  }\n}\n\n// Mechanism 1a: Pure QuickJS-NG PvZ-style overlay deployment policy for `token_custom_astral_aegis`\nark.on(\"checkBuildable\", (ev) => {\n  if (ev.unitId !== \"token_custom_astral_aegis\") return;\n  if (ev.slotCount <= 0) {\n    ev.allow = false;\n    return;\n  }\n  if (!ev.existingUnit || ev.existingUnit.id === ev.unitId) {\n    ev.allow = false;\n    return;\n  }\n  if (ev.topToken && ev.topToken.id === ev.unitId) {\n    ev.allow = false;\n    return;\n  }\n  if ((ev.tileBuildableType & ev.deployPosition) === 0) {\n    ev.allow = false;\n    return;\n  }\n  ev.allow = true;\n  ev.overlap = true;\n});\n\n// Mechanism 1b: Track hero, deployed Beacons, and bind PvZ-style overlay Aegis\nark.on(\"characterBorn\", (ent) => {\n  if (!ent.isToken && ent.id === \"char_krst\") {\n    heroUid = ent.uid;\n    ark.incMetric(\"hero_born\");\n    return;\n  }\n  if (ent.isTrap && ent.id === \"trap_custom_astral_beacon\") {\n    liveBeaconUids.add(ent.uid);\n    ark.setMetric(\"live_beacon_count\", liveBeaconUids.size);\n    return;\n  }\n  if (ent.id === \"token_custom_astral_aegis\") {\n    ark.setMaxEsRatio(ent.uid, 1.0);\n    const tileUnits = ark.getTileUnits(ent.row, ent.col);\n    const host = tileUnits.find((u) => !u.isToken && !u.isEnemy && u.uid !== ent.uid);\n    if (host) {\n      const prevAegis = aegisByHost.get(host.uid);\n      if (prevAegis !== undefined) {\n        hostByAegis.delete(prevAegis);\n      }\n      aegisByHost.set(host.uid, ent.uid);\n      hostByAegis.set(ent.uid, host.uid);\n      const slots = ark.getTileSlotCount(ent.row, ent.col);\n      ark.setMetric(\"aegis_overlap_slots\", slots);\n      ark.incMetric(\"aegis_bound_count\");\n      ark.pushEvent({\n        ev: \"aegis_bound\",\n        aegisUid: ent.uid,\n        hostUid: host.uid,\n        hostId: host.id,\n        row: ent.row,\n        col: ent.col,\n        slots,\n        frame: ark.frame(),\n      });\n    }\n  }\n});\n\n// Clean up entity bindings on retreat/death\nark.on(\"entityFinish\", (ent) => {\n  if (ent.uid === heroUid) {\n    heroUid = 0;\n    cleanupS1SummonsAndOrbits(\"hero_finish\");\n  }\n  if (liveBeaconUids.has(ent.uid)) {\n    liveBeaconUids.delete(ent.uid);\n    ark.setMetric(\"live_beacon_count\", liveBeaconUids.size);\n  }\n  if (escortUids.has(ent.uid)) {\n    escortUids.delete(ent.uid);\n    ark.incMetric(\"escort_finished\");\n  }\n  if (hostByAegis.has(ent.uid)) {\n    unbindAegis(ent.uid);\n    ark.incMetric(\"aegis_finished\");\n  }\n  const boundAegis = aegisByHost.get(ent.uid);\n  if (boundAegis !== undefined) {\n    unbindAegis(boundAegis);\n  }\n});\n\n// Pre-settlement zero-copy ref Modifier mutations:\n//   (a) S2 prism mark consumption on hero's normal magical attack (+25%)\n//   (b) Overlay Aegis 50% damage redirection for bound host operator\nark.on(\"beforeApplyModifier\", (ctx) => {\n  const mod = ctx.mod;\n  if (ctx.depth !== 0 || !mod.isDamage || mod.isCancelled || mod.value <= 0) return;\n\n  if (\n    heroUid &&\n    mod.sourceUid === heroUid &&\n    mod.damageType === ark.DamageType.MAGICAL &&\n    mod.attackType === ark.AttackType.NORMAL &&\n    ark.hasBuff(ctx.targetUid, \"astral_prism_mark\")\n  ) {\n    mod.value = mod.value * 1.25;\n    ark.removeBuff(ctx.targetUid, \"astral_prism_mark\");\n    ark.incMetric(\"prism_mark_consumes\");\n  }\n\n  const aegisUid = aegisByHost.get(ctx.targetUid);\n  if (aegisUid === undefined) return;\n  const aegis = ark.getEntity(aegisUid);\n  if (!aegis || !aegis.alive) {\n    unbindAegis(aegisUid);\n    return;\n  }\n\n  const absorbed = mod.value * 0.5;\n  mod.value = mod.value - absorbed;\n  ark.incMetric(\"aegis_redirects\");\n  ark.incMetric(\"aegis_damage_absorbed\", absorbed);\n  ark.dealRawDamage(\n    mod.sourceUid || heroUid,\n    aegisUid,\n    ark.DamageType.PURE,\n    absorbed,\n    ark.ApplyWay.ALL,\n    ark.AttackType.ADDITION,\n    true\n  );\n});\n\n// Skill activation dispatcher:\n//   - S1 (`sk_astral_1`, 30s):\n//       1. Summon R-31 Escort Mecha(s) directly from each live deployed `信标` (`trap_custom_astral_beacon`)\n//          and immediately reclaim those Beacons from the field!\n//       2. Launch Star-Planet-Moon dual hierarchical orbiting projectiles (`planet` orbits Kristen; `moon` orbits\n//          `planet`), both applying official 30% `slow_down` (迟钝) + `astral_fragile` + Talent 2 within 0.7 tiles\n//   - S2 (`sk_astral_2`, 12s): 4 cardinal Rebound Prism orbs with Medium Force knockback & `astral_prism_mark`\nark.on(\"skillStart\", (owner, skillId) => {\n  if (owner.uid !== heroUid) return;\n\n  if (skillId === \"sk_astral_2\") {\n    for (let i = 0; i < CARDINAL_DIRS.length; i++) {\n      const dir = CARDINAL_DIRS[i];\n      const prism = ark.spawnStaticProjectile(\n        \"projectile_enemy_cstlrs_2\",\n        heroUid,\n        owner.row,\n        owner.col,\n        { lifeTime: PRISM_ORB_LIFETIME, scale: PRISM_ORB_SCALE }\n      );\n      if (prism) {\n        prismProjUids.add(prism.uid);\n        ark.setProjectileTrajectory(prism.uid, {\n          kind: \"rebound\",\n          vx: dir[0] * PRISM_ORB_SPEED,\n          vy: dir[1] * PRISM_ORB_SPEED,\n          maxBounces: PRISM_ORB_MAX_BOUNCES,\n          bounceOnEnemy: true,\n          bounceOnHighland: false,\n          bounceOnUnpassable: false,\n          bounceOnBounds: true,\n          speedScalePerBounce: 1.0,\n          dealDamage: true,\n          targetSide: ark.SideType.ENEMY,\n          hitRadius: PRISM_ORB_HIT_RADIUS,\n          hitCooldown: PRISM_ORB_HIT_COOLDOWN,\n          damageType: ark.DamageType.MAGICAL,\n          atkScale: 0.9,\n          sourceUid: heroUid,\n        });\n        ark.incMetric(\"prism_projectiles_launched\");\n      }\n    }\n    return;\n  }\n\n  // S1 (`sk_astral_1`): Reset any leftover S1 summons/orbits before launching fresh 30s cycle\n  cleanupS1SummonsAndOrbits(\"s1_restart\");\n\n  // 1. Beacon-linked Mecha deployment: summon 1 R-31 Escort Mecha from each live `信标` AND reclaim that Beacon!\n  const sortedBeacons = Array.from(liveBeaconUids).sort((a, b) => a - b);\n  for (let i = 0; i < sortedBeacons.length; i++) {\n    const bUid = sortedBeacons[i];\n    const beacon = ark.getEntity(bUid);\n    if (!beacon || !beacon.alive) {\n      liveBeaconUids.delete(bUid);\n      continue;\n    }\n    const bRow = beacon.row;\n    const bCol = beacon.col;\n    ark.spawnEffect(\"enemy_cstlrs_skill_01_start_01\", bUid, { source: heroUid });\n    const waypoints = buildBeaconSpawnWaypoints(bRow, bCol);\n    const escort = ark.spawnEnemy(\"enemy_custom_astral_mecha\", waypoints, {\n      side: ark.SideType.ALLY,\n      blockSide: ark.SideType.ENEMY,\n      canNotExit: true,\n      countInTotal: false,\n      harmful: false,\n      logInStats: false,\n    });\n    // Reclaim the consumed Beacon immediately as the Mecha materializes on its tile\n    liveBeaconUids.delete(bUid);\n    ark.finishEntity(bUid);\n    ark.incMetric(\"beacons_reclaimed_on_s1\");\n\n    if (escort) {\n      escortUids.add(escort.uid);\n      ark.addBuff(escort.uid, \"astral_escort_stance\", heroUid, null);\n      const buffed = ark.getEntity(escort.uid);\n      if (buffed && buffed.alive) {\n        ark.setHp(escort.uid, buffed.maxHp);\n      }\n      ark.setUnitPursuit(escort.uid, {\n        mode: \"nearest_enemy\",\n        speedScale: 1.15,\n        stopDist: 0.35,\n        onTargetLost: \"hold\",\n        respectPassable: false,\n      });\n      ark.watchBlock(escort.uid);\n      ark.incMetric(\"escort_spawned\");\n      ark.pushEvent({\n        ev: \"escort_spawned_from_beacon\",\n        uid: escort.uid,\n        beaconUid: bUid,\n        row: bRow,\n        col: bCol,\n        blockCnt: buffed ? buffed.blockCnt : escort.blockCnt,\n        frame: ark.frame(),\n      });\n    }\n  }\n  ark.setMetric(\"live_beacon_count\", liveBeaconUids.size);\n\n  // 2. Hierarchical Star-Planet-Moon Orbiting Projectiles (30s):\n  //    - Planet (`projectile_enemy_cstlrs_2`, scale 1.85x, 36 deg/s) orbits Kristen (Star)\n  //    - Moon (`projectile_enemy_cstlrs`, scale 1.55x, 108 deg/s) orbits Planet via `centerProjUid`\n  const planet = ark.spawnStaticProjectile(\n    \"projectile_enemy_cstlrs_2\",\n    heroUid,\n    owner.row,\n    owner.col,\n    { lifeTime: S1_DURATION_SEC, scale: PLANET_VISUAL_SCALE }\n  );\n  if (planet) {\n    planetProjUid = planet.uid;\n    s1OrbitProjUids.add(planet.uid);\n    ark.setProjectileTrajectory(planet.uid, {\n      kind: \"orbit\",\n      centerUid: heroUid,\n      stopWithCenter: true,\n      radius: 1.55,\n      angularSpeed: PLANET_ANGULAR_SPEED,\n      startAngle: 0.0,\n      dealDamage: true,\n      targetSide: ark.SideType.ENEMY,\n      hitRadius: ORBIT_AURA_RADIUS,\n      hitCooldown: 0.4,\n      damageType: ark.DamageType.MAGICAL,\n      atkScale: 0.7,\n      sourceUid: heroUid,\n    });\n    ark.incMetric(\"planet_projectiles_spawned\");\n\n    const moon = ark.spawnStaticProjectile(\n      \"projectile_enemy_cstlrs\",\n      heroUid,\n      owner.row,\n      owner.col,\n      { lifeTime: S1_DURATION_SEC, scale: MOON_VISUAL_SCALE }\n    );\n    if (moon) {\n      moonProjUid = moon.uid;\n      s1OrbitProjUids.add(moon.uid);\n      ark.setProjectileTrajectory(moon.uid, {\n        kind: \"orbit\",\n        centerProjUid: planet.uid,\n        stopWithCenter: true,\n        radius: 0.75,\n        angularSpeed: MOON_ANGULAR_SPEED,\n        startAngle: 0.0,\n        dealDamage: true,\n        targetSide: ark.SideType.ENEMY,\n        hitRadius: ORBIT_AURA_RADIUS,\n        hitCooldown: 0.4,\n        damageType: ark.DamageType.MAGICAL,\n        atkScale: 0.5,\n        sourceUid: heroUid,\n      });\n      ark.incMetric(\"moon_projectiles_spawned\");\n    }\n  }\n});\n\n// Skill end: cleanly retreat S1 Mecha(s), extinguish both Star-Planet-Moon projectiles, and recharge 2 Beacons!\nark.on(\"skillEnd\", (owner, skillId) => {\n  if (owner.uid !== heroUid) return;\n  if (skillId === \"sk_astral_1\") {\n    cleanupS1SummonsAndOrbits(\"skill_end\");\n    const hero = ark.getEntity(heroUid);\n    if (hero && hero.alive) {\n      rechargeBeaconsOnS1End();\n    }\n  }\n});\n\n// Zero-[Hotfix] BlockManager overrides for ALL S1 Ally Escorts (1.5x radius + anti-air intercept)\nark.on(\"overrideBlockRadius\", (blockerUid, baseRadius) => {\n  if (escortUids.has(blockerUid)) {\n    ark.incMetric(\"escort_block_radius_overrides\");\n    return baseRadius * 1.5;\n  }\n  return undefined;\n});\n\nark.on(\"overrideMotionBlock\", (enemy, blockerUid) => {\n  if (escortUids.has(blockerUid)) {\n    ark.incMetric(\"escort_motion_block_checks\");\n    if (enemy.motionMode === ark.MotionMode.FLY) {\n      ark.incMetric(\"escort_antiair_intercepts\");\n    }\n    return true;\n  }\n  return undefined;\n});\n\n// Track enemy/wall ricochets for S2 cardinal orbs\nark.on(\"projectileBounce\", (proj, info) => {\n  if (!prismProjUids.has(proj.uid)) return;\n  ark.incMetric(\"prism_bounces\");\n  if (info.reason === \"enemy\") {\n    ark.incMetric(\"prism_enemy_bounces\");\n  }\n  ark.pushEvent({\n    ev: \"prism_bounce\",\n    projUid: proj.uid,\n    reason: info.reason,\n    bounceCount: info.bounceCount,\n    x: Number(info.x.toFixed(2)),\n    y: Number(info.y.toFixed(2)),\n    vx: Number(info.vx.toFixed(2)),\n    vy: Number(info.vy.toFixed(2)),\n    frame: ark.frame(),\n  });\n});\n\n// Discrete callbacks from pure-C++ projectile trajectories\nark.on(\"projectileCustomHit\", (proj, target, _damage, hitInfo) => {\n  ark.incMetric(\"projectile_custom_hits\");\n  if (prismProjUids.has(proj.uid)) {\n    ark.incMetric(\"prism_hits\");\n    if (heroUid && target.isEnemy && target.alive) {\n      ark.addBuff(target.uid, \"astral_prism_mark\", heroUid, null);\n      // Push enemy away along the elastic contact vector with official Arknights Medium Force (forceLevel = 1)\n      let pushX = hitInfo ? -hitInfo.normalX : 0;\n      let pushY = hitInfo ? -hitInfo.normalY : 0;\n      if (Math.hypot(pushX, pushY) < 1e-4 && hitInfo) {\n        pushX = hitInfo.preVx;\n        pushY = hitInfo.preVy;\n      }\n      const force = ark.knockBack(target.uid, pushX, pushY, PRISM_PUSH_FORCE_LEVEL);\n      if (force > 0) {\n        ark.incMetric(\"prism_knockbacks\");\n        ark.incMetric(\"prism_knockback_force_sum\", force);\n      }\n      ark.pushEvent({\n        ev: \"prism_hit_push\",\n        projUid: proj.uid,\n        targetUid: target.uid,\n        targetId: target.id,\n        pushX: Number(pushX.toFixed(2)),\n        pushY: Number(pushY.toFixed(2)),\n        force: Number(force.toFixed(2)),\n        bounced: !!(hitInfo && hitInfo.bounced),\n        frame: ark.frame(),\n      });\n    }\n    return;\n  }\n\n  if (s1OrbitProjUids.has(proj.uid)) {\n    if (proj.uid === planetProjUid) {\n      ark.incMetric(\"planet_hits\");\n    } else if (proj.uid === moonProjUid) {\n      ark.incMetric(\"moon_hits\");\n    }\n    if (heroUid && target.isEnemy && target.alive) {\n      // 1. Official 30% slow_down (迟钝) via BuffTemplateDB[\"slow_down\"] + official common_slow_01 VFX\n      ark.addBuff(target.uid, \"astral_orbit_slow_down\", heroUid, null);\n      ark.incMetric(\"orbit_slow_down_applied\");\n\n      // 2. Apply `astral_fragile` + immediately trigger Talent 2 on first touch so even hit #1 procs full talent!\n      const hadFragile = ark.hasBuff(target.uid, \"astral_fragile\");\n      ark.addBuff(target.uid, \"astral_fragile\", heroUid, null);\n      ark.incMetric(\"astral_fragile_applied\");\n      if (!hadFragile) {\n        triggerCausalCascade(target.uid);\n      }\n    }\n  }\n});\n\nark.on(\"projectileStop\", (proj) => {\n  s1OrbitProjUids.delete(proj.uid);\n  if (proj.uid === planetProjUid) planetProjUid = 0;\n  if (proj.uid === moonProjUid) moonProjUid = 0;\n  prismProjUids.delete(proj.uid);\n});\n\n// Synchronous 3-Tier Re-entrant Causal Cascade (depth 0 -> 1 -> 2)\nark.on(\"afterApplyModifier\", (ctx) => {\n  if (ctx.depth > maxDepthObserved) {\n    maxDepthObserved = ctx.depth;\n    ark.setMetric(\"max_depth_observed\", maxDepthObserved);\n  }\n  if (!heroUid || !ctx.applied || ctx.mod.isCancelled) return;\n\n  // Tier 0 -> Tier 1 (depth 0 -> 1): Hero or any S1 Escort damages an enemy bearing `astral_fragile`\n  if (ctx.depth === 0 && ctx.mod.isDamage) {\n    const src = ctx.mod.sourceUid;\n    if (src === heroUid || escortUids.has(src)) {\n      const tgt = ark.getEntity(ctx.targetUid);\n      if (tgt && tgt.alive && tgt.isEnemy && ark.hasBuff(ctx.targetUid, \"astral_fragile\")) {\n        triggerCausalCascade(ctx.targetUid);\n      }\n    }\n    return;\n  }\n\n  // Tier 1 -> Tier 2 (depth 1 -> 2): Hero PURE detonation synchronously heals live Aegis (or Mecha/Hero) + grants ES\n  if (\n    ctx.depth === 1 &&\n    inTier1Pure &&\n    ctx.mod.sourceUid === heroUid &&\n    ctx.mod.damageType === ark.DamageType.PURE\n  ) {\n    const aegis = findLiveAegis();\n    let healTargetUid = 0;\n    if (aegis) {\n      healTargetUid = aegis.uid;\n    } else {\n      const esc = findFirstLiveEscort();\n      if (esc) {\n        healTargetUid = esc.uid;\n      }\n    }\n    if (!healTargetUid) {\n      const hero = ark.getEntity(heroUid);\n      if (hero && hero.alive) {\n        healTargetUid = hero.uid;\n      }\n    }\n    if (healTargetUid) {\n      ark.incMetric(\"cascade_tier2_triggers\");\n      ark.heal(heroUid, healTargetUid, 120.0);\n    }\n    if (aegis) {\n      const curAegis = ark.getEntity(aegis.uid);\n      if (curAegis && curAegis.alive) {\n        const nextEs = Math.min(curAegis.maxHp, curAegis.es + 100.0);\n        ark.setEs(curAegis.uid, nextEs);\n        ark.incMetric(\"aegis_es_grants\");\n      }\n    }\n  }\n});\n"
+    }
+  ]
+}

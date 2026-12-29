@@ -1,0 +1,1850 @@
+{
+  "version": "2.8.01",
+  "count": 160,
+  "enums": {
+    "Ability.FamilyGroupMask": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "ATTACK": 1,
+        "COMBAT": 2,
+        "SKILL": 4,
+        "TALENT": 8,
+        "GENERAL": 16,
+        "ATTACK_OR_COMBAT": 3,
+        "ALL": 31,
+        "EXCEPT_GENERAL": 15,
+        "ATTACK_OR_SKILL": 7
+      }
+    },
+    "Ability.FinishReason": {
+      "namespace": "",
+      "values": {
+        "NORMAL_EXIT": 0,
+        "INTERRUPTED": 1,
+        "OWNER_DEAD": 2,
+        "TARGET_DEAD": 3,
+        "PALSY": 4
+      }
+    },
+    "AbnormalCombo": {
+      "namespace": "Torappu",
+      "values": {
+        "SLEEPING": 0,
+        "SHELTERING": 1,
+        "ISOLATE": 2,
+        "NIGHTMARE": 3,
+        "E_NUM": 4
+      }
+    },
+    "AbnormalFlag": {
+      "namespace": "Torappu",
+      "values": {
+        "STUNNED": 0,
+        "SP_RECOVER_STOPPED": 1,
+        "TARGET_FREE": 2,
+        "BLOCK_FREE": 3,
+        "HIDDEN": 4,
+        "INVINCIBLE": 5,
+        "UNDEADABLE": 6,
+        "HEAL_FREE": 7,
+        "UNBALANCE_IMMUNE": 8,
+        "INVISIBLE": 9,
+        "UNUSED_PLACEHOLDER_2": 14,
+        "ALLY_TARGET_FREE": 15,
+        "UNUSED_PLACEHOLDER_1": 10,
+        "DISARMED": 11,
+        "SILENCED": 12,
+        "UNMOVABLE": 13,
+        "FROZEN": 16,
+        "CAMOUFLAGE": 17,
+        "FORCE_DISARMED": 18,
+        "STUNNED_NO_AMPLIFY_DAMAGE": 19,
+        "DISABLE_COMBAT": 20,
+        "ELEMENT_FREE_ALL": 21,
+        "UNMOVABLE_PRIVATE": 22,
+        "COLD": 23,
+        "SKILL_NOT_ACTIVATABLE": 24,
+        "LEVITATE": 25,
+        "DURANCE": 26,
+        "NOT_WITHDRAWABLE": 27,
+        "OUT_OF_GROUND": 28,
+        "SP_MODIFY_STOPPED": 29,
+        "ANTI_STATUS_RESISTABLE": 30,
+        "DISARMED_COMBAT": 31,
+        "TOWER_TARGET_FREE": 32,
+        "FEARED": 33,
+        "SKILL_ACTIVABLE_IN_ABNORMAL": 34,
+        "MOTION_TARGET_FREE": 35,
+        "FORCE_LEVITATE": 36,
+        "BUFF_ADD_CAN_BE_CANCELED_IF_DEFENSE": 37,
+        "DEFENSE_BUFF_ADD_IF_CANCELABLE_BUFF": 38,
+        "PALSY": 39,
+        "PALSYING": 40,
+        "ATTRACTED": 41,
+        "FEARED_PRIVATE": 42,
+        "DOZE": 43,
+        "TELEPORTED": 44,
+        "GROUND_BOUND": 45,
+        "E_NUM": 46
+      }
+    },
+    "Act1VaseManager.Act1VaseBattleData.GameState": {
+      "namespace": "",
+      "values": {
+        "SELECT_CHARACTER": 0,
+        "VASE_TIME": 1,
+        "VASE_END_TIME": 2,
+        "EARLY_SELECT_CHARACTER": 3,
+        "SELECT_CHARACTER_CONFIRMED": 4
+      }
+    },
+    "Act27SideBattleManager.MechanismSideType": {
+      "namespace": "",
+      "values": {
+        "ALLY": 0,
+        "ENEMY": 1,
+        "NONE": 2
+      }
+    },
+    "Act29SideManager.AudioType": {
+      "namespace": "",
+      "values": {
+        "None": 0,
+        "Enthusiastic": 1,
+        "Depressed": 2
+      }
+    },
+    "Act35SideBattleManager.GemsType": {
+      "namespace": "",
+      "values": {
+        "Null": 0,
+        "Clear": 1,
+        "Polluted": 2
+      }
+    },
+    "Act49SidePrintingManager.Act49SideTileType": {
+      "namespace": "",
+      "values": {
+        "None": 0,
+        "Pure": 1,
+        "Empty": 2,
+        "Fortune": 3,
+        "Food": 4,
+        "Camp": 5,
+        "Highland": 6,
+        "Anchor": 7,
+        "Trigger": 8,
+        "Carp": 9
+      }
+    },
+    "ActAutoChessModeDifficultyType": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": -1,
+        "TRAINING": 0,
+        "FUNNY": 1,
+        "NORMAL": 2,
+        "HARD": 3,
+        "ABYSS": 4,
+        "FAST": 5
+      }
+    },
+    "ActionPurposeMask": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "DAMAGE": 1,
+        "HEAL": 2,
+        "EP_DAMAGE": 4,
+        "EP_HEAL": 8
+      }
+    },
+    "AdvancedBuildableMask": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "DEFAULT": 1,
+        "DEEP_SEA": 2,
+        "TIDE_SEA": 4,
+        "NIGHT": 8,
+        "HIDE": 16,
+        "WOODRD_HOLE": 32,
+        "RIDGE_FIELD": 64,
+        "ENEMY_FTPRG": 128,
+        "RED_FOG": 256,
+        "ACT47SIDE_DURING_BALLOON_FLOAT": 512,
+        "ACT47SIDE_BANNED": 1024
+      }
+    },
+    "AdvancedSpShowBuffType": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "USE_BLACKBOARD_DELTA_AS_RATIO": 1,
+        "USE_BLACKBOARD_DELTA_AS_ADDTION": 2
+      }
+    },
+    "AttributeModifierData.AttributeModifier.FormulaItemType": {
+      "namespace": "",
+      "values": {
+        "ADDITION": 0,
+        "MULTIPLIER": 1,
+        "FINAL_ADDITION": 2,
+        "FINAL_SCALER": 3
+      }
+    },
+    "AttributeType": {
+      "namespace": "Torappu",
+      "values": {
+        "MAX_HP": 0,
+        "ATK": 1,
+        "DEF": 2,
+        "MAGIC_RESISTANCE": 3,
+        "COST": 4,
+        "BLOCK_CNT": 5,
+        "MOVE_SPEED": 6,
+        "ATTACK_SPEED": 7,
+        "BASE_ATTACK_TIME": 8,
+        "RESERVED_0": 9,
+        "RESERVED_1": 10,
+        "RESERVED_2": 11,
+        "RESERVED_3": 12,
+        "HP_RECOVERY_PER_SEC": 13,
+        "SP_RECOVERY_PER_SEC": 14,
+        "ABILITY_RANGE_FORWARD_EXTEND": 15,
+        "MAX_DEPLOY_COUNT": 16,
+        "DEF_PENETRATE": 17,
+        "MAGIC_RESIST_PENETRATE": 18,
+        "HP_RECOVERY_PER_SEC_BY_MAX_HP_RATIO": 19,
+        "TAUNT_LEVEL": 20,
+        "RESPAWN_TIME": 21,
+        "MAX_DECK_STACK_CNT": 22,
+        "MASS_LEVEL": 23,
+        "BASE_FORCE_LEVEL": 24,
+        "DEF_PENETRATE_FIXED": 25,
+        "ONE_MINUS_STATUS_RESISTANCE": 26,
+        "MAGIC_RESIST_PENETRATE_FIXED": 27,
+        "MAX_EP": 28,
+        "EP_RECOVERY_PER_SEC": 29,
+        "SP_RECOVER_RATIO": 30,
+        "EP_DAMAGE_RESISTANCE": 31,
+        "EP_RESISTANCE": 32,
+        "DAMAGE_HITRATE_PHYSICAL": 33,
+        "DAMAGE_HITRATE_MAGICAL": 34,
+        "EP_BREAK_RECOVER_SPEED": 35,
+        "SLOW_DOWN": 36,
+        "BLOCK_RADIUS_SCALE": 37,
+        "E_NUM": 38
+      }
+    },
+    "AutoChessBattleEntityManager.SwitchPutType": {
+      "namespace": "",
+      "values": {
+        "ORIGINAL": 0,
+        "LEFT": 1,
+        "RIGHT": 2
+      }
+    },
+    "AutoChessBattleEntityManager.SwitchSelectType": {
+      "namespace": "",
+      "values": {
+        "LEFT": 0,
+        "RIGHT": 1
+      }
+    },
+    "BattleController.GameResult": {
+      "namespace": "",
+      "values": {
+        "NOT_YET": 0,
+        "WIN": 1,
+        "LOSE": 2
+      }
+    },
+    "BattleGlobalBlackboard.BlackboardChannel": {
+      "namespace": "",
+      "values": {
+        "CHARACTER": 0,
+        "ENEMY": 1,
+        "LEVEL": 2,
+        "ROGUELIKE": 3,
+        "AUTOCHESS": 4,
+        "COOPERATE": 5,
+        "SANDBOXV3": 6,
+        "E_NUM": 7
+      }
+    },
+    "Buff.Event": {
+      "namespace": "",
+      "values": {
+        "ON_BUFF_START": 0,
+        "ON_BUFF_FINISH": 1,
+        "ON_BUFF_TRIGGER": 2,
+        "ON_OWNER_KILLED": 3,
+        "ON_OWNER_FINISH": 4,
+        "ON_BEFORE_APPLYING_MODIFIER": 5,
+        "ON_APPLYING_MODIFIER": 6,
+        "ON_APPLIED_MODIFIER": 7,
+        "ON_OUTPUT_MODIFIER": 8,
+        "ON_TARGET_KILLED": 9,
+        "ON_TAKE_DAMAGE": 10,
+        "ON_OUTPUT_DAMAGE": 11,
+        "ON_OWNER_BORN": 12,
+        "ON_OWNER_LOCATE": 13,
+        "ON_CALCULATE_DAMAGE": 14,
+        "ON_EVADE_DAMAGE": 15,
+        "ON_ABILITY_START": 16,
+        "ON_ABILITY_FINISH": 17,
+        "ON_ABILITY_SPELL_ON": 18,
+        "ON_ABILITY_CAST_ON_TARGET": 19,
+        "ON_SKILL_FINISH": 20,
+        "ON_AFTER_OUTPUT_DAMAGE": 21,
+        "ON_OUTPUT_ATK_OR_HEAL": 22,
+        "ON_AFTER_ATTACK": 23,
+        "ON_BUFF_ENABLE": 24,
+        "ON_BUFF_DISABLE": 25,
+        "ON_BEFORE_ATTACK": 26,
+        "ON_BEFORE_TRY_SET_HP_ZERO": 27,
+        "ON_BEFORE_DISAPPEAR": 28,
+        "ON_OWNER_KILLED_BY_MAIN_TARGET": 29,
+        "ON_ABNORMAL_FLAG_DIRTY": 30,
+        "ON_AFTER_CALCULATE_DAMAGE": 31,
+        "ON_BUFF_LATE_ENABLE": 32,
+        "ON_SKILL_START": 33,
+        "ON_OWNER_REACH_EXIT": 34,
+        "ON_OWNER_POST_BORN": 35,
+        "ON_OTHER_BUFF_START": 36,
+        "ON_OWNER_BLOCKEE_CHANGED": 37,
+        "ON_COLLIDE_WITH_HIGHLAND": 38,
+        "ON_BEFORE_EXIT_UNBALANCED_STATE": 39,
+        "ON_CALCULATE_CACHED_PROJECTILE_DAMAGE": 40,
+        "ON_APPLYING_SKIPPED_MODIFIER": 41,
+        "ON_ABILITY_INTERRUPTED": 42,
+        "ON_BEFORE_APPEAR": 43,
+        "ON_OWNER_ROOT_TILE_CHANGED": 44,
+        "ON_OTHER_RESISTABLE_BUFF_START": 45,
+        "ON_BEFORE_TRY_SET_EP_ZERO": 46,
+        "ON_ES_OVER_ZERO": 47,
+        "ON_ENTER_MAGICCIRCUIT": 48,
+        "ON_LEAVE_MAGICCIRCUIT": 49,
+        "ON_OWNER_DYING": 50,
+        "ON_GAME_OVER": 51,
+        "ON_MAKE_ENEMY_UNBALANCED": 52,
+        "ON_END_PULLING": 53,
+        "ON_BLOCK_DAMAGE": 54,
+        "ON_OWNER_OVERLAPPED": 55,
+        "ON_BOSS_WAVE_WILL_START": 56,
+        "ON_LEGION_MODE_DRAW_CARD": 57,
+        "ON_LEGION_MODE_REFRESH_CARD": 58,
+        "ON_MOTION_MODE_CHANGED": 59,
+        "ON_SANDBOX_OWNER_RES_CHANGED": 60,
+        "ON_BEFORE_TARGET_APPLY_MODIFIER": 61,
+        "ON_ENTER_LEVITATE_STATE": 62,
+        "ON_BEFORE_EXIT_LEVITATE_STATE": 63,
+        "ON_ENTITY_WILL_OVERLAP": 64,
+        "ON_SKILL_CAST_SUCCEED": 65,
+        "ON_DIRECTION_CHANGED": 66,
+        "ON_BEFORE_DIRECTION_CHANGE": 67,
+        "ON_TAKE_EP_DAMAGE": 68,
+        "ON_EP_BREAK_START": 69,
+        "ON_EP_BREAK_FINISH": 70,
+        "ON_BEFORE_FALLDOWN": 71,
+        "ON_OWNER_BEFORE_DEAD": 72,
+        "ON_BEING_CALCULATE_DAMAGE": 73,
+        "ON_STAGE_END": 74,
+        "ON_UNIT_SWITCH_MODE": 75,
+        "COOPERATE_PLAYER_DYING": 76,
+        "COOPERATE_PLAYER_REVIVE": 77,
+        "ON_ENTER_UNBALANCED_STATE": 78,
+        "ON_BEFORE_EP_BREAK_FINISH": 79,
+        "ON_TOGGLE_SKILL_START": 80,
+        "ON_BEFORE_EP_BREAK_START": 81,
+        "ON_POST_TRY_SET_HP_ZERO": 82,
+        "ON_AFTER_OUTPUT_ELEMENT_DAMAGE": 83,
+        "ON_BEFORE_ABILITY_SPELL_ON": 84,
+        "ON_AFTER_OUTPUT_HEAL": 85,
+        "ON_LEGION_MODE_DANGER_LEVEL_REFRESH": 86,
+        "ON_HALF_IDLE_TRAP_CHECK_UPGRADE": 87,
+        "ON_HALF_IDLE_KAWA_CLEANED": 88,
+        "ON_HALF_IDLE_KAWA_POLLUTED": 89,
+        "HALF_IDLE_GAIN_EQUIP": 90,
+        "HALF_IDLE_GAIN_TRAP": 91,
+        "ON_OUTPUT_ATK_OR_HEAL_EACH_SPELL": 92,
+        "ON_PALSY_OVERFLOW": 93,
+        "ON_TRIGGER_PALSY": 94,
+        "ON_SKILL_RETRIGGERED": 95,
+        "ON_AUTO_CHESS_MODE_CHANGED": 96,
+        "ON_OWNER_BLOCK_MODE_CHANGED": 97,
+        "ON_OWNER_HP_FULL": 98,
+        "ON_PROJECTILE_SELECT_TARGETS": 99,
+        "ON_OWNER_REBORN": 100,
+        "ON_SANDBOX_V3_RESOURCE_CNT_CHANGE": 101,
+        "ON_BLOCK_CNT_CHANGE": 102,
+        "ON_SANDBOX_V3_RECIPE_CHANGE": 103,
+        "ON_ENTER_GROUND_BOUND_STATE": 104,
+        "ON_BEFORE_EXIT_GROUND_BOUND_STATE": 105,
+        "ON_OTHER_BUFF_LATE_ENABLE": 106,
+        "ON_PROJECTILE_BORN": 107,
+        "ON_PROJECTILE_HIT_TARGET": 108,
+        "ON_OWNER_BORN_EXIT": 109,
+        "ON_NIGHTMARE_WAKE": 110,
+        "ON_BUFF_BEFORE_FINISH": 111,
+        "E_NUM": 112
+      }
+    },
+    "BuffData.OnEventPriority": {
+      "namespace": "",
+      "values": {
+        "HIGHER_PRIORITY": 2000,
+        "HIGH_PRIORITY": 1000,
+        "DEFAULT": 0,
+        "LOW_PRIORITY": -1000,
+        "LOWER_PRIORITY": -2000,
+        "LOWEST_PRIORITY": -3000,
+        "TITI_DOZE_PRIORITY": -4000
+      }
+    },
+    "BuffData.OverrideType": {
+      "namespace": "",
+      "values": {
+        "DEFAULT": 0,
+        "STACK": 1,
+        "UNIQUE": 2,
+        "EXTEND": 3,
+        "EXTEND_TIME": 4
+      }
+    },
+    "BuffData.StatusResistable": {
+      "namespace": "",
+      "values": {
+        "NO": 0,
+        "YES": 1,
+        "AUTOMATIC": 2
+      }
+    },
+    "BuildableType": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "MELEE": 1,
+        "RANGED": 2,
+        "ALL": 3
+      }
+    },
+    "BuildingElectricManager.WorkType": {
+      "namespace": "",
+      "values": {
+        "WOOD": 0,
+        "STONE": 1,
+        "IRON": 2,
+        "ELECTRIC": 3,
+        "AMPLIFY": 4
+      }
+    },
+    "CardUtil.SelectOrderMask": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "FROM_LEFT": 2,
+        "MIDDLE": 4,
+        "FROM_RIGHT": 8,
+        "NEXT_TO_RIGHT": 16,
+        "NEXT_TO_LEFT": 32,
+        "NEXT_TO": 48,
+        "FROM_LEFT_OR_RIGHT": 10
+      }
+    },
+    "Character.DisableClickCharacterInfoReasonMask": {
+      "namespace": "",
+      "values": {
+        "OWNER_SETTING": 1,
+        "FOG": 2,
+        "SANDBOX": 3,
+        "RACING": 4,
+        "RUNE": 5
+      }
+    },
+    "CheckpointType": {
+      "namespace": "Torappu",
+      "values": {
+        "MOVE": 0,
+        "WAIT_FOR_SECONDS": 1,
+        "WAIT_FOR_PLAY_TIME": 2,
+        "WAIT_CURRENT_FRAGMENT_TIME": 3,
+        "WAIT_CURRENT_WAVE_TIME": 4,
+        "DISAPPEAR": 5,
+        "APPEAR_AT_POS": 6,
+        "ALERT": 7,
+        "PATROL_MOVE": 8,
+        "WAIT_BOSSRUSH_WAVE": 9,
+        "MAP_OFFSET_MOVE": 10,
+        "INVALID": 11
+      }
+    },
+    "CheckpointTypeMask": {
+      "namespace": "Torappu",
+      "values": {
+        "MOVE": 1,
+        "WAIT_FOR_SECONDS": 2,
+        "WAIT_FOR_PLAY_TIME": 4,
+        "WAIT_CURRENT_FRAGMENT_TIME": 8,
+        "WAIT_CURRENT_WAVE_TIME": 16,
+        "DISAPPEAR": 32,
+        "APPEAR_AT_POS": 64,
+        "ALERT": 128,
+        "PATROL_MOVE": 256
+      }
+    },
+    "CompareType": {
+      "namespace": "Torappu",
+      "values": {
+        "LT": 0,
+        "LE": 1,
+        "GT": 2,
+        "GE": 3,
+        "EQUALS": 4
+      }
+    },
+    "DamageType": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "PHYSICAL": 1,
+        "MAGICAL": 2,
+        "PURE": 3,
+        "HEAL": 4,
+        "ELEMENT": 5,
+        "E_NUM": 6
+      }
+    },
+    "DamageTypeMask": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "PHYSICAL": 2,
+        "MAGICAL": 4,
+        "PURE": 8,
+        "HEAL": 16,
+        "ELEMENT": 32,
+        "ANY_ATTACK": 46,
+        "ANY_HEAL": 16,
+        "PHYSICAL_AND_MAGICAL": 6,
+        "ANY_ATTACK_EXCEPT_ELEMENT": 14
+      }
+    },
+    "Deck.Card.AdvancedCardBuildState": {
+      "namespace": "",
+      "values": {
+        "DEFAULT": 0,
+        "IN_SPECIAL_BUILD": 1
+      }
+    },
+    "Deck.Card.CardBuff.LifeType": {
+      "namespace": "",
+      "values": {
+        "UNTIL_NEXT_SPAWN": 0,
+        "HOLD_BY_BUFF": 1,
+        "ALL_THE_TIME": 2,
+        "UNTIL_NEXT_SPAWN_SYNC_WITH_BUFF": 3,
+        "IMMEDIATELY": 4,
+        "UNTIL_NEXT_SPAWN_DECK_TRIGGER_ONCE": 5,
+        "LIMITED": 6
+      }
+    },
+    "Deck.Card.RechargeTiming": {
+      "namespace": "",
+      "values": {
+        "NORMAL": 0,
+        "ON_FINISH": 1
+      }
+    },
+    "Deck.Card.State": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "READY": 1,
+        "USING": 2,
+        "RESPAWNING": 3,
+        "QUEUING": 4
+      }
+    },
+    "ElementType": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "SANITY": 1,
+        "WATER": 2,
+        "FIRE": 3,
+        "DARK": 4,
+        "ANGER": 5,
+        "E_NUM": 6
+      }
+    },
+    "Enemy.SpecialBlockCondition.Type": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "BUFF_KEY_PAIR_OR": 1,
+        "BUFF_KEY_MATCH_AND": 2,
+        "FILTER_TAGS": 3
+      }
+    },
+    "EnemyLevelMask": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "NORMAL": 1,
+        "ELITE": 2,
+        "BOSS": 4,
+        "ELITE_AND_NORMAL": 3,
+        "ELITE_AND_BOSS": 6,
+        "ALL": 7
+      }
+    },
+    "EnemyLevelType": {
+      "namespace": "Torappu",
+      "values": {
+        "NORMAL": 0,
+        "ELITE": 1,
+        "BOSS": 2,
+        "E_NUM": 3
+      }
+    },
+    "Entity.FinishReason": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "REACH_EXIT": 1,
+        "HP_ZERO": 2,
+        "FALLDOWN": 3,
+        "WITHDRAW": 4,
+        "DEADLIKE_WITHDRAW": 5,
+        "SILENT_WITHDRAW": 6,
+        "OTHER": 7,
+        "HP_ZERO_WITH_NO_SOURCE": 8,
+        "REPLACED": 9,
+        "RESPAWN_SELF": 10,
+        "MOVE_LIKE_RESPAWN_SELF": 11,
+        "MOVE_LIKE_RESPAWN_EXTERNAL": 12
+      }
+    },
+    "Entity.MountPointType": {
+      "namespace": "",
+      "values": {
+        "FOOT": 0,
+        "HIT": 1,
+        "MUZZLE": 2,
+        "HEAD": 3,
+        "UI": 4,
+        "SPECIAL_0": 5,
+        "SPECIAL_1": 6,
+        "GROUND": 7,
+        "SPECIAL_2": 8,
+        "SPECIAL_3": 9,
+        "SPECIAL_4": 10,
+        "SPECIAL_5": 11,
+        "SPECIAL_6": 12,
+        "SPECIAL_7": 13,
+        "SPECIAL_8": 14,
+        "SPECIAL_9": 15,
+        "SPECIAL_10": 16,
+        "SPECIAL_11": 17,
+        "SPECIAL_12": 18,
+        "SPECIAL_13": 19,
+        "SPECIAL_14": 20,
+        "SPECIAL_15": 21,
+        "SPECIAL_16": 22,
+        "SPECIAL_17": 23,
+        "SPECIAL_18": 24,
+        "SPECIAL_19": 25,
+        "SPECIAL_20": 26,
+        "SPECIAL_21": 27,
+        "SPECIAL_22": 28,
+        "SPECIAL_23": 29
+      }
+    },
+    "EntityCategory": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "DEFAULT": 1,
+        "TRAP_OR_ITEM": 2,
+        "OBSTACLE": 4
+      }
+    },
+    "FilterUtil.FilterType": {
+      "namespace": "",
+      "values": {
+        "ALL": 0,
+        "DIST_TO_EXIT_ASC": 1,
+        "HP_RATIO_ASC": 2,
+        "HP_RATIO_NOT_FULL_ASC": 3,
+        "HATRED_DES": 4,
+        "HP_RATIO_NOT_FULL": 5,
+        "HATRED_DES_FLY_FIRST": 6,
+        "HATRED_DES_RANGED_FIRST": 7,
+        "DEF_DES": 8,
+        "DEF_ASC": 9,
+        "DIST_TO_SOURCE_DES": 10,
+        "DIST_TO_SOURCE_ASC": 11,
+        "NOT_STUNNED_HATRED_DES": 12,
+        "DIRECTIONAL_DIST_TO_SOURCE_ASC": 13,
+        "RANDOM": 14,
+        "HP_DES": 15,
+        "HP_ASC": 16,
+        "ATK_DES": 17,
+        "ATK_ASC": 18,
+        "MAX_HP_DES": 19,
+        "MAX_HP_ASC": 20,
+        "HAAK_ONLY_FORWARD_FIRST_MANHATTAN_ASC": 21,
+        "HATRED_DES_UNBLOCKED_FIRST": 22,
+        "HP_NOT_FULL_RANDOM": 23,
+        "HATRED_DES_INVISIBLE_FIRST": 24,
+        "HATRED_DES_DIST_FARTHER_FIRST": 25,
+        "HATRED_DES_DIST_NEARER_FIRST": 26,
+        "MASS_DES": 27,
+        "MASS_ASC": 28,
+        "HATRED_DES_SLEEPING_FIRST": 29,
+        "HP_RATIO_ASC_CONTAINS_STATUS_RESISTABLE_BUFF_FIRST": 30,
+        "HATRED_DES_IMMUNE_SLEEPING_EXCLUDE": 31,
+        "EP_DES": 32,
+        "HATRED_DES_BLOCKED_FIRST": 33,
+        "CREATED_TIME_DES": 34,
+        "CREATED_TIME_ASC": 35,
+        "HP_RATIO_NOT_FULL_ASC_MY_TOKEN_OR_ME_FIRST": 36,
+        "EP_MIN_ASC_HP_RATIO_ASC_FIRST_NOT_ALL_FULL": 37,
+        "HP_RATIO_ASC_EP_MIN_ASC_FIRST_NOT_ALL_FULL": 38,
+        "HP_RATIO_ASC_CREATED_TIME_DES_FIRST": 39,
+        "HATRED_DES_COLD_FIRST_THEN_NOT_FROZEN": 40,
+        "GRIDPOS_BY_SMALL_COL_BIG_ROW": 41,
+        "BLOCK_COUNT_DES": 42,
+        "HP_RATIO_ASC_CONTAINS_STATUS_RESISTABLE_BUFF": 43,
+        "MASS_DES_SLEEPING_FIRST": 44,
+        "HP_RATIO_DES": 45,
+        "HATRED_ASC": 46,
+        "LOWLAND_FIRST_CREATED_TIME_DES": 47,
+        "TILE_HEIGHT_DES": 48,
+        "ONLY_LEVITATED_HATRED_DES": 49,
+        "ENEMY_FIRST_HATRED_DES": 50,
+        "HATRED_DES_LOWLAND_FIRST": 51,
+        "HATRED_DES_HIGHLAND_FIRST": 52,
+        "HATRED_DES_ELITE_BOSS_FIRST": 53,
+        "CROSS_ONLY_WITH_HATRED_DES": 54,
+        "FOOTBALL_SEARCH_TEAMMATE": 55,
+        "BLOCK_CNT_NO_ZERO_DIST_TO_SOURCE_ASC": 56,
+        "PREFER_NOT_IN_EP_BREAK_AND_HATRED_DES": 57,
+        "STAY_STILL_RANDOM": 58,
+        "HATRED_DES_BLOCKED_BY_OWNER_FIRST": 59,
+        "EP_WATER_DES": 60,
+        "BLOCK_COUNT_ASC_CREATED_TIME_DES_FIRST": 61,
+        "HATRED_DES_CHARACTER_FIRST": 62,
+        "HP_RATIO_ASC_CONTAINS_STATUS_RESISTABLE_BUFF_FIRST_EVEN_HP_FULL": 63,
+        "KALSIT_M3_SELECTOR": 64,
+        "HP_RATIO_ASC_BUT_SP_LOSS_DES_FIRST": 65,
+        "AMMO_NOT_FULL_ASC_CREATED_TIME_DES_FIRST": 66,
+        "MAGIC_RESIST_ASC": 67,
+        "MAGIC_RESIST_DES": 68,
+        "PREFER_IN_EP_BREAK_AND_MIN_EP_THEN_HATRED_DES": 69,
+        "DIST_TO_EXIT_DES": 70,
+        "FILTER_CHAR_BUILDABLE_TYPE_MELEE_FIRST_HATRED_DES": 71,
+        "HATRED_DES_SLEEPING_LAST": 72,
+        "HATRED_DES_SLEEPING_LAST_EXCLUDE_SLEEP_IMMUNE": 73,
+        "HP_RATIO_ASC_HATRED_DES": 74,
+        "HP_RATIO_NOT_FULL_ASC_FLY_FIRST": 75,
+        "PATH_DIST_TO_SOURCE_ASC": 76,
+        "DIST_TO_SOURCE_ASC_LOWLAND_FIRST": 77,
+        "HP_RATIO_ASC_DIST_TO_SOURCE_ASC_FIRST": 78,
+        "MAGIC_RESIST_ASC_DIST_TO_SOURCE_ASC_FIRST": 79,
+        "ATK_DES_ELITE_BOSS_FIRST": 80,
+        "SP_RATIO_DES_CREATED_TIME_DES_MAX_SP_NON_ZERO_FIRST": 81,
+        "HATRED_DES_NIGHTMARE_FIRST_THEN_SLEEPING": 82
+      }
+    },
+    "FireworkData.FireworkType": {
+      "namespace": "",
+      "values": {
+        "RED": 0,
+        "BLUE": 1,
+        "YELLOW": 2,
+        "GREEN": 3
+      }
+    },
+    "GameCityModeBattleData.UIScoreType": {
+      "namespace": "",
+      "values": {
+        "NORMAL": 0,
+        "STEAL": 1,
+        "NONE": 2
+      }
+    },
+    "GameModeFactory.HalfIdleGameMode.NumericInfectFactor.AffectType": {
+      "namespace": "",
+      "values": {
+        "None": 0,
+        "Exp": 1,
+        "ExpBook": 2
+      }
+    },
+    "GameModeFactory.HalfIdleGameMode.NumericInfectFactor.CalcType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "ADD": 1,
+        "MUL": 2,
+        "FINAL_ADD": 3
+      }
+    },
+    "GameModeFactory.HalfIdleGameMode.NumericInfectFactor.ValidSourceType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "NONE_ENTITY": 1,
+        "ENEMY": 2,
+        "CHARACTER": 4,
+        "ALL": 7
+      }
+    },
+    "GameModeFactory.RoguelikeDeifyGameMode.GameStage": {
+      "namespace": "",
+      "values": {
+        "STAGE_CHOSEN": 0,
+        "STAGE_BATTLE": 1
+      }
+    },
+    "GameModeFactory.RoguelikeDuelGameMode.GameStage": {
+      "namespace": "",
+      "values": {
+        "STAGE_CHOSEN": 0,
+        "STAGE_READY": 1,
+        "STAGE_BATTLE": 2
+      }
+    },
+    "GameModeMeta.GameModeType": {
+      "namespace": "",
+      "values": {
+        "DEFAULT": 0,
+        "ROGUELIKE": 1,
+        "MULTIPLAYER": 2,
+        "DANMAKU": 3,
+        "LEGION": 4,
+        "BOSSRUSH": 5,
+        "ACT_20_SIDE": 6,
+        "SANDBOX": 7,
+        "FUNLIVE": 8,
+        "ACT_27_SIDE": 9,
+        "STRIFE": 10,
+        "ACT_5_FUN": 11,
+        "RACING": 12,
+        "COOPERATE": 13,
+        "ROGUELIKE_DUEL": 14,
+        "AUTOCHESS": 15,
+        "GAME_CITY": 16,
+        "ACT_6_FUN": 17,
+        "ENEMY_DUEL": 18,
+        "HALF_IDLE": 19,
+        "ROGUELIKE_DEIFY": 20,
+        "ACT_7_FUN": 21,
+        "SANDBOX_V3": 22,
+        "SANDBOX_V3_BUILD": 23,
+        "FOOTBALL_CUP": 24,
+        "ARK_DEX": 25,
+        "ARK_DEX_CAPTURE": 26
+      }
+    },
+    "GatherSpatialMode": {
+      "namespace": "Torappu.Battle.SandboxV3",
+      "values": {
+        "Grid": 0,
+        "Radial": 1
+      }
+    },
+    "GraphicFollowPolicy": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "REJECT_IF_BUSY": 0,
+        "OVERRIDE_LOWER_ONLY": 1,
+        "OVERRIDE_ON_TIE_OR_HIGHER": 2,
+        "OVERRIDE_ALWAYS": 3
+      }
+    },
+    "HudPluginMask": {
+      "namespace": "Torappu.Battle.UI",
+      "values": {
+        "NONE": 0,
+        "HP": 1,
+        "EP": 2,
+        "SP": 4,
+        "SP_CAST": 8,
+        "BULLET": 16,
+        "CHANT": 32,
+        "BG": 64,
+        "OTHER_RESIDENT": 128,
+        "CUSTOM": 256,
+        "NIGHTMARE": 512,
+        "DEFAULT_SHOW": 448,
+        "EXCLUDE_SKILL": 451
+      }
+    },
+    "ItemChangeReason": {
+      "namespace": "Torappu.Battle.SandboxV3",
+      "values": {
+        "NONE": 0,
+        "SHOP_PURCHASE": 1,
+        "CONSTRUCT_OUTPUT": 2,
+        "PROCESS_OUTPUT": 4,
+        "PRODUCE_OUTPUT": 8,
+        "SHOP_SALE": 16,
+        "GATHER": 32,
+        "ENEMY_DROP": 64,
+        "ENEMY_SPECIFIC": 128,
+        "QUEST_REWARD": 256,
+        "WITHDRAW_RETURN": 512,
+        "SPECIAL_TRIGGER": 1024,
+        "ANIMAL_PRODUCE": 2048,
+        "DEPLOY": 1048576,
+        "CONSTRUCT_MATERIAL": 2097152,
+        "DELIVERY": 4194304,
+        "PROCESS_MATERIAL": 8388608,
+        "SHOP_PURCHASE_COST": 16777216,
+        "SHOP_SALE_COST": 33554432,
+        "MAINTAIN_SERVICE": 67108864,
+        "SHOP_REFRESH_COST": 134217728,
+        "ANIMAL_PRODUCE_COST": 268435456,
+        "GATHER_DROP": 1073741824
+      }
+    },
+    "LegionCardLibraryType": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NULL": 0,
+        "PENDING": 1,
+        "USING": 2,
+        "USED": 3,
+        "REWARD": 4,
+        "SPECIFIC_KEY": 5
+      }
+    },
+    "LegionSelectCardType": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NULL": 0,
+        "SELL": 1,
+        "DIRECT_EFFECT": 2,
+        "DISCARD": 3
+      }
+    },
+    "LifeType": {
+      "namespace": "Torappu",
+      "values": {
+        "IMMEDIATELY": 0,
+        "LIMITED": 1,
+        "INFINITY": 2,
+        "CUSTOM": 3
+      }
+    },
+    "ListenerType": {
+      "namespace": "Torappu.Battle.SandboxV3",
+      "values": {
+        "TRANSFER": 1,
+        "PRODUCER": 2,
+        "ENEMY": 4,
+        "BASE": 8,
+        "NORMAL_UPPER_MASK": 9,
+        "ALL": 15
+      }
+    },
+    "Mainline15PrtsManager.PrtsActionType": {
+      "namespace": "",
+      "values": {
+        "MOVE_AND_SPAWNENEMY": 0,
+        "MOVE_AND_CREATEBUFF": 1,
+        "MOVE_AND_DRAG_SOURCE": 2
+      }
+    },
+    "Mainline15PrtsManager.PrtsSubActionType": {
+      "namespace": "",
+      "values": {
+        "MOVE_TO_ORIGIN": 0,
+        "MOVE_TO_DRAG": 1,
+        "DRAG": 2,
+        "SPAWN": 3,
+        "MOVE_TO_CREATE_BUFF": 4,
+        "CREATE_BUFF": 5,
+        "FOLLOW_BOSS": 6
+      }
+    },
+    "Modifier.CancelReason": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "UNHURTABLE": 1,
+        "MISS": 2,
+        "BLOCKED": 3,
+        "BLOCKED_WITH_DAMAGE_NUMBER": 4,
+        "INTERRUPT": 5,
+        "HIT_FAILED": 6,
+        "MINUS_HEALTH": 7
+      }
+    },
+    "Modifier.CancelReasonMask": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "UNHURTABLE": 2,
+        "MISS": 4,
+        "BLOCKED": 8,
+        "BLOCKED_WITH_DAMAGE_NUMBER": 16,
+        "INTERRUPT": 32,
+        "HIT_FAILED": 64,
+        "MINUS_HEALTH": 128
+      }
+    },
+    "Modifier.DeltaType": {
+      "namespace": "",
+      "values": {
+        "CANCELLED": 0,
+        "ADD": 1,
+        "MINUS": 2
+      }
+    },
+    "Modifier.SharedFlagIndex": {
+      "namespace": "",
+      "values": {
+        "IS_CONTINUOUS": 0,
+        "FORCE_TO_DISPLAY_NUMBER": 1,
+        "FORCE_NOT_TO_DISPLAY_SP": 2,
+        "DAMAGE_IS_UNDEADABLE_THIS_TIME": 3,
+        "DAMAGE_WITHOUT_MODIFY": 4,
+        "IS_ENVIRONMENT_DAMAGE": 5,
+        "FORCE_TO_DISPLAY_NEGATIVE_NUMER": 6,
+        "SKIP_MODIFIER_EVENT": 7,
+        "DAMAGE_CAN_HURT_SLEEPING_ENTITY": 8,
+        "LIFE_POINT_LOSS_BY_REACH_EXIT": 9,
+        "HEAL_CAN_GENERAL_SHIELD": 10,
+        "FORCE_TO_DISPLAY_CRITICAL_NUMBER": 11,
+        "ALLOW_ADD_TEMP_LIFE_POINT_FLAG": 12,
+        "INSTANT_KILL_LIKE_DAMAGE": 13,
+        "IS_ENVIRONMENT_ELEMENT_DAMAGE": 14,
+        "SKIP_MODIFIER_CONSIDER_UNHURTABLE": 15,
+        "IS_NOT_CHANGEABLE_VALUE_MODIFIER": 16,
+        "IS_RETRIGGER_SKILL_USING": 17,
+        "IS_CAST_SKILL_WITH_COST_USING": 18,
+        "APPLY_TO_HAMMER_SUBCLASS_MAIN_TARGET": 19,
+        "APPLY_TO_HAMMER_SUBCLASS_SPLASH_TARGET": 20,
+        "IS_DEPLOY_COST_POST_DELTA": 21
+      }
+    },
+    "Modifier.SourceAttackType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "NORMAL": 1,
+        "SPLASH": 2,
+        "BUFF": 4,
+        "ADDITION": 8
+      }
+    },
+    "Modifier.TargetType": {
+      "namespace": "",
+      "values": {
+        "HP": 0,
+        "SP": 1,
+        "COST": 2,
+        "CHARCTER_LIMIT": 3,
+        "LIFE_POINT": 4,
+        "EP": 5,
+        "MAX_COST": 6,
+        "MIN_COST": 7,
+        "TRY_SET_HP_ZERO": 8
+      }
+    },
+    "MotionMask": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "WALK_ONLY": 1,
+        "FLY_ONLY": 2,
+        "ALL": 3
+      }
+    },
+    "MotionMode": {
+      "namespace": "Torappu",
+      "values": {
+        "WALK": 0,
+        "FLY": 1,
+        "E_NUM": 2
+      }
+    },
+    "Nodes.ActionBlackboardKeySource": {
+      "namespace": "",
+      "values": {
+        "CONSTANT": 0,
+        "TARGET_INSTANCE_UID": 1
+      }
+    },
+    "Nodes.ActionBlackboardSource": {
+      "namespace": "",
+      "values": {
+        "CURRENT": 0,
+        "PROJECTILE_SHARED": 1
+      }
+    },
+    "Nodes.ActionTargetType": {
+      "namespace": "",
+      "values": {
+        "TARGET": 0,
+        "SOURCE": 1,
+        "BUFF_SOURCE": 2,
+        "BUFF_OWNER": 3,
+        "MODIFIER_TARGET": 4,
+        "MODIFIER_SOURCE": 5,
+        "MAIN_TARGET": 6,
+        "MAINBUFF_SOURCE": 7,
+        "PROJECTILE_SOURCE": 8,
+        "PROJECTILE_TRACETARGET": 9,
+        "ABILITY_OWNER": 10,
+        "MODIFIER_ORIGINAL_SOURCE": 11
+      }
+    },
+    "Nodes.AssignAxisRelativeDirectionToBB.AxisType": {
+      "namespace": "",
+      "values": {
+        "HORIZONTAL": 0,
+        "VERTICAL": 1
+      }
+    },
+    "Nodes.AssignBuffBlackboard.AssignMode": {
+      "namespace": "",
+      "values": {
+        "OVERRIDE": 0,
+        "MIN": 1,
+        "MAX": 2
+      }
+    },
+    "Nodes.AssignBuffLifeTimeToBB.BuffType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "BUFF": 1,
+        "MAIN_BUFF": 2
+      }
+    },
+    "Nodes.AssignCharacterSkillRangeToBlackboard.AssignTarget": {
+      "namespace": "",
+      "values": {
+        "BLACKBOARD": 0,
+        "SKILL_BLACKBOARD": 1,
+        "SKILL_ABILITY_BLACKBOARD": 2,
+        "ABILITY_BLACKBOARD_BY_NAME": 3
+      }
+    },
+    "Nodes.AssignDirectionToBlackboard.AssignWay": {
+      "namespace": "",
+      "values": {
+        "TARGET_DIRECTION": 0,
+        "TARGET_DIRECTION_REVERSE": 1,
+        "RANDOM": 2
+      }
+    },
+    "Nodes.AssignNearbyAllyCombatCountToBB.CharacterTypeMask": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "CHARACTER": 1,
+        "TOKEN": 2,
+        "TRAP": 4,
+        "ALL": 7
+      }
+    },
+    "Nodes.AssignPlayTimeToBB.Clock": {
+      "namespace": "",
+      "values": {
+        "FIXED_PLAY_TIME": 0,
+        "USER_FIXED_PLAY_TIME": 1,
+        "FIXED_FRAME_COUNT": 2
+      }
+    },
+    "Nodes.AssignSpecificPositionAmongPositionListToBlackboard.FilterType": {
+      "namespace": "",
+      "values": {
+        "NEAREST_TO_TARGET": 0,
+        "FARTHEST_TO_TARGET": 1
+      }
+    },
+    "Nodes.AutoChessCheckMapLR.MapLOrR": {
+      "namespace": "",
+      "values": {
+        "Left": 0,
+        "Right": 1
+      }
+    },
+    "Nodes.AutoChessCreateCardBuffInRange.GetRangeType": {
+      "namespace": "",
+      "values": {
+        "CustomRange": 0,
+        "AttackRange": 1
+      }
+    },
+    "Nodes.AutoChessLogExtraBattleInfo.LogType": {
+      "namespace": "",
+      "values": {
+        "DEFAULT": 0,
+        "WITHOUT_INST_ID": 1
+      }
+    },
+    "Nodes.CheckAxisRelativeDirection.AxisType": {
+      "namespace": "",
+      "values": {
+        "Horizontal": 0,
+        "Vertical": 1
+      }
+    },
+    "Nodes.CheckAxisRelativeDirection.JudgeType": {
+      "namespace": "",
+      "values": {
+        "OPPOSITE": 0,
+        "EQUAL": 1,
+        "OPPOSITE_ALLOW_ZERO": 2,
+        "EQUAL_ALLOW_ZERO": 3
+      }
+    },
+    "Nodes.CheckAxisRelativeDirection.PositionType": {
+      "namespace": "",
+      "values": {
+        "GRID_POSITION": 0,
+        "MAP_POSITION": 1
+      }
+    },
+    "Nodes.CheckBuffAbnormalFlags.BuffType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "BUFF": 1,
+        "MAIN_BUFF": 2
+      }
+    },
+    "Nodes.CheckBuffAbnormalResistance.BuffType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "BUFF": 1,
+        "MAIN_BUFF": 2
+      }
+    },
+    "Nodes.CheckDirection.JudgeType": {
+      "namespace": "",
+      "values": {
+        "OPPOSITE": 0,
+        "EQUAL": 1,
+        "VERTICAL": 2,
+        "FACE_TARGET": 3
+      }
+    },
+    "Nodes.CheckDirectionWithBB.JudgeType": {
+      "namespace": "",
+      "values": {
+        "OPPOSITE": 0,
+        "EQUAL": 1,
+        "VERTICAL": 2
+      }
+    },
+    "Nodes.CheckEnemyFaceAndMoveDir.CheckType": {
+      "namespace": "",
+      "values": {
+        "SAME": 0,
+        "OPPOSITE": 1
+      }
+    },
+    "Nodes.CheckIfDurationBuff.BuffType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "BUFF": 1,
+        "MAIN_BUFF": 2
+      }
+    },
+    "Nodes.CheckIfSourceGridPosFaceTargetGridPos.FaceType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "FRONT": 1,
+        "BACK": 2
+      }
+    },
+    "Nodes.CreateCardBuffMarkInAbilityBlackboard.InfoType": {
+      "namespace": "",
+      "values": {
+        "ID": 0,
+        "UNIQUE_ID": 1
+      }
+    },
+    "Nodes.FaceLOrRToTarget.CheckType": {
+      "namespace": "",
+      "values": {
+        "MAP_POSITION": 0,
+        "GRID_POS": 1
+      }
+    },
+    "Nodes.FinishCardBuffByKeyInAbilityBlackboard.InfoType": {
+      "namespace": "",
+      "values": {
+        "ID": 0,
+        "UNIQUE_ID": 1
+      }
+    },
+    "Nodes.FootballAssignScoreToBB.ScoreType": {
+      "namespace": "",
+      "values": {
+        "Normal": 0,
+        "Ahead": 1,
+        "Behind": 2
+      }
+    },
+    "Nodes.ForEachTargetInRange.RangeCenterSource": {
+      "namespace": "",
+      "values": {
+        "PIVOT_ENTITY": 0,
+        "PROJECTILE_POSITION": 1
+      }
+    },
+    "Nodes.HealViaDamage.HealType": {
+      "namespace": "",
+      "values": {
+        "FIXED": 0,
+        "DAMAGE_SCALE": 1
+      }
+    },
+    "Nodes.HideCharacterOrTokenNotInAbilityBlackboard.InfoType": {
+      "namespace": "",
+      "values": {
+        "ID": 0,
+        "UNIQUE_ID": 1
+      }
+    },
+    "Nodes.IfTarget.UnitType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "CHARACTER": 1,
+        "ENEMY": 2
+      }
+    },
+    "Nodes.LogExtraBattleInfo.LogAttributeType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "HP_RATIO": 1,
+        "SP": 2,
+        "COST": 3
+      }
+    },
+    "Nodes.LogExtraBattleInfo.LogType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "SIMPLE": 1,
+        "DETAILED": 2,
+        "ATTRIBUTE": 3,
+        "CHARACTER_SKILL": 4,
+        "HIDDEN_WAVE_START": 5,
+        "HIDDEN_WAVE_END": 6,
+        "PLAY_TIME": 7,
+        "RUNE": 8
+      }
+    },
+    "Nodes.LogExtraBattleInfoForBossRush.InfoType": {
+      "namespace": "",
+      "values": {
+        "CURRENT_BOSS_WAVE": 0,
+        "MAX_BOSS_WAVE": 1,
+        "CURRENT_WAVE_CHAR_USE": 2
+      }
+    },
+    "Nodes.LogExtraBattleInfoForBuff.InfoType": {
+      "namespace": "",
+      "values": {
+        "EXISTING_TIME": 0
+      }
+    },
+    "Nodes.LogExtraBattleInfoForTile.InfoType": {
+      "namespace": "",
+      "values": {
+        "DYNAMIC_BUFF_TILE_MODE": 0
+      }
+    },
+    "Nodes.ManageTileEffectOneLine.LineType": {
+      "namespace": "",
+      "values": {
+        "ROW": 0,
+        "COL": 1
+      }
+    },
+    "Nodes.ModifyCharacterSpineColor.SpineColor": {
+      "namespace": "",
+      "values": {
+        "BLACK": 0
+      }
+    },
+    "Nodes.RecordCurrentHpRatio.RecordType": {
+      "namespace": "",
+      "values": {
+        "hpRatio": 0,
+        "hp": 1,
+        "maxHp": 2
+      }
+    },
+    "Nodes.RoguelikeLogExp.ExpType": {
+      "namespace": "",
+      "values": {
+        "ENEMY_KILLED": 0,
+        "TRAP_GAINED": 1
+      }
+    },
+    "Nodes.RoundBuffBlackboard.RoundType": {
+      "namespace": "",
+      "values": {
+        "Ceil": 0,
+        "Floor": 1,
+        "Round": 2
+      }
+    },
+    "Nodes.SaveHpToDynamicVar.SaveType": {
+      "namespace": "",
+      "values": {
+        "HP": 0,
+        "LOST_HP": 1
+      }
+    },
+    "Nodes.SetBodyDirectionByBuffTime.ChangeType": {
+      "namespace": "",
+      "values": {
+        "Face": 0,
+        "Body": 1,
+        "FaceAndBody": 2
+      }
+    },
+    "Nodes.SetBuffLifeTimeAndRemainingTime.BuffType": {
+      "namespace": "",
+      "values": {
+        "NONE": 0,
+        "BUFF": 1,
+        "MAIN_BUFF": 2
+      }
+    },
+    "Nodes.SetCharacterInfoToAbilityBlackboardAsKey.InfoType": {
+      "namespace": "",
+      "values": {
+        "ID": 0,
+        "UNIQUE_ID": 1
+      }
+    },
+    "Nodes.ShowRoutePreviewCursor.ShowType": {
+      "namespace": "",
+      "values": {
+        "FROM_BRANCH": 0,
+        "FROM_TARGET": 1
+      }
+    },
+    "Nodes.StartUnitGraphicFollow.FollowSourceKind": {
+      "namespace": "",
+      "values": {
+        "CURRENT_PROJECTILE": 0,
+        "TARGET_ENTITY": 1
+      }
+    },
+    "Nodes.SummonEnemyByAbilitySelector.ListAccessMode": {
+      "namespace": "",
+      "values": {
+        "Loop": 0,
+        "Random": 1
+      }
+    },
+    "Nodes.SwitchDynamicBuffTileMode.Operation": {
+      "namespace": "",
+      "values": {
+        "FLIP_BOOL": 0,
+        "INDEX": 1,
+        "DEC_INDEX": 2
+      }
+    },
+    "Nodes.SwitchDynamicBuffTileMode.TileType": {
+      "namespace": "",
+      "values": {
+        "REED_TILE": 0
+      }
+    },
+    "Nodes.SwitchDynamicBuffTileModeInRange.Operation": {
+      "namespace": "",
+      "values": {
+        "FLIP_BOOL": 0,
+        "INDEX": 1,
+        "DEC_INDEX": 2
+      }
+    },
+    "Nodes.SwitchDynamicBuffTileModeUseAbilitySelector.Operation": {
+      "namespace": "",
+      "values": {
+        "FLIP_BOOL": 0,
+        "INDEX": 1
+      }
+    },
+    "Nodes.UpdateScoreManually.ScoreType": {
+      "namespace": "",
+      "values": {
+        "FAIL": 0,
+        "BASIC": 3,
+        "ADVANCE": 4
+      }
+    },
+    "Nodes.YmgpckTouchTargetGainScoreOrGrade.GainType": {
+      "namespace": "",
+      "values": {
+        "SCORE": 0,
+        "GRADE": 1
+      }
+    },
+    "PathCostProfile": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "None": 0,
+        "IgnoreTrench": 1
+      }
+    },
+    "PlayerRoguelikeZoneType": {
+      "namespace": "Torappu",
+      "values": {
+        "NORMAL": 0,
+        "SP": 1
+      }
+    },
+    "PlayerSandboxV2.NodeState": {
+      "namespace": "",
+      "values": {
+        "LOCKED": 0,
+        "UNLOCKED": 1,
+        "COMPLETED": 2
+      }
+    },
+    "PlayerSide": {
+      "namespace": "Torappu",
+      "values": {
+        "INVALID": -1,
+        "DEFAULT": 0,
+        "SIDE_A": 1,
+        "SIDE_B": 2,
+        "SIDE_C": 3,
+        "SIDE_D": 4,
+        "E_NUM": 5
+      }
+    },
+    "ProducerDropType": {
+      "namespace": "Torappu.Battle.SandboxV3",
+      "values": {
+        "DEFAULT": 0,
+        "DIRECTLY_CONVERT_ITEM": 1
+      }
+    },
+    "ProfessionCategory": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "WARRIOR": 1,
+        "SNIPER": 2,
+        "TANK": 4,
+        "MEDIC": 8,
+        "SUPPORT": 16,
+        "CASTER": 32,
+        "SPECIAL": 64,
+        "TOKEN": 128,
+        "TRAP": 256,
+        "PIONEER": 512
+      }
+    },
+    "Projectile.Event": {
+      "namespace": "",
+      "values": {
+        "ON_HIT_OBJECT": 0,
+        "ON_REACHED_TARGET": 1,
+        "ON_HIT_TILE": 2,
+        "ON_PROJECTILE_STOP": 3,
+        "ON_PROJECTILE_ELIMINATE": 4,
+        "ON_PROJECTILE_BORN": 5,
+        "ON_PROJECTILE_TRIGGER": 6,
+        "E_NUM": 7
+      }
+    },
+    "RacingEnemy.RacingMode": {
+      "namespace": "",
+      "values": {
+        "Racing": 0,
+        "Recover": 1
+      }
+    },
+    "RarityRankMask": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "TIER_1": 1,
+        "TIER_2": 2,
+        "TIER_3": 4,
+        "TIER_4": 8,
+        "TIER_5": 16,
+        "TIER_6": 32,
+        "ALL": 63
+      }
+    },
+    "ResDropSourceType": {
+      "namespace": "Torappu.Battle.Sandbox",
+      "values": {
+        "TRAP": 0,
+        "ENEMY": 1
+      }
+    },
+    "SandboxOutput.EnemyDeathDetailType": {
+      "namespace": "",
+      "values": {
+        "CATCHED": 1,
+        "CATCHED_SHINING": 2,
+        "STOLEN": 3,
+        "ENUM": 4
+      }
+    },
+    "SandboxOutput.UniEnemyDeathDetailType": {
+      "namespace": "",
+      "values": {
+        "CATCHED": 1,
+        "CATCHED_SHINING": 2,
+        "ENUM": 3
+      }
+    },
+    "SandboxV2NodeType": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "HOME": 1,
+        "HOME_OUTPOST": 2,
+        "BATTLE": 3,
+        "NEST": 4,
+        "COLLECT": 5,
+        "HUNT": 6,
+        "CAVE": 7,
+        "MINE": 8,
+        "ENCOUNTER": 9,
+        "EXPEDITION": 10,
+        "SHOP": 11,
+        "GATE": 12,
+        "MARKET": 13,
+        "HOME_PORTABLE": 14,
+        "HOME_PORTABLE_RIFT": 15,
+        "SELECTION": 16,
+        "RACING": 17
+      }
+    },
+    "SandboxV2SeasonType": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "DRY": 1,
+        "RAINY": 2,
+        "CHALLENGE": 3
+      }
+    },
+    "SandboxV3GameFinishReason": {
+      "namespace": "Torappu.Battle.SandboxV3",
+      "values": {
+        "NONE": 0,
+        "TIME_UP": 1,
+        "BASE_BREAK": 2,
+        "SKIP": 3,
+        "QUIT": 4
+      }
+    },
+    "SandboxV3StatType": {
+      "namespace": "Torappu.Battle.SandboxV3",
+      "values": {
+        "PROSPERITY": 0,
+        "AESTHETICS": 1,
+        "POWER_PER_SEC": 2,
+        "E_NUM": 3
+      }
+    },
+    "SandboxV3TrapType": {
+      "namespace": "Torappu",
+      "values": {
+        "PRODUCER": 0,
+        "INFRASTRUCTURE": 1,
+        "PROCESSOR": 2,
+        "SERVICE": 3,
+        "AESTHETICS": 4,
+        "TACTICAL": 5
+      }
+    },
+    "SharedConsts.Direction": {
+      "namespace": "",
+      "values": {
+        "UP": 0,
+        "RIGHT": 1,
+        "DOWN": 2,
+        "LEFT": 3,
+        "E_NUM": 4,
+        "INVALID": 4
+      }
+    },
+    "SideType": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "ALLY": 1,
+        "ENEMY": 2,
+        "BOTH_ALLY_AND_ENEMY": 3,
+        "NEUTRAL": 4,
+        "ALL": 7
+      }
+    },
+    "SideTypeIndex": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "ALLY": 0,
+        "ENEMY": 1,
+        "NEUTRAL": 2,
+        "ENUM": 3
+      }
+    },
+    "SkillDurationType": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "AMMO": 1
+      }
+    },
+    "SkillType": {
+      "namespace": "Torappu",
+      "values": {
+        "PASSIVE": 0,
+        "MANUAL": 1,
+        "AUTO": 2
+      }
+    },
+    "SourceApplyWay": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "MELEE": 1,
+        "RANGED": 2,
+        "ALL": 3
+      }
+    },
+    "SpType": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "INCREASE_WITH_TIME": 1,
+        "INCREASE_WHEN_ATTACK": 2,
+        "INCREASE_WHEN_TAKEN_DAMAGE": 4,
+        "ATTACK_OR_DAMAGE": 6,
+        "ALL": 7
+      }
+    },
+    "SpeedLevel": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "SLOW_MOTION": 0,
+        "STANDARD": 1,
+        "FAST": 2,
+        "SUPER_FAST": 3,
+        "E_NUM": 4
+      }
+    },
+    "SubProfessionAttackType": {
+      "namespace": "Torappu",
+      "values": {
+        "NONE": 0,
+        "PHYSICAL": 1,
+        "MAGICAL": 2,
+        "HEAL": 3
+      }
+    },
+    "TileData.HeightType": {
+      "namespace": "",
+      "values": {
+        "LOWLAND": 0,
+        "HIGHLAND": 1,
+        "E_NUM": 2
+      }
+    },
+    "TileInfoMask": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "DEFAULT": 1,
+        "PROJECTILE_TRAP_VALID": 2,
+        "FIRST_REVEALED": 4,
+        "KEEP_REVEALED": 8
+      }
+    },
+    "TileTypesMask": {
+      "namespace": "Torappu.Battle",
+      "values": {
+        "NONE": 0,
+        "DEFAULT": 1,
+        "HOLE": 2,
+        "END": 4,
+        "START": 8,
+        "FAKE_HIGHLAND": 16,
+        "RESPAWN_ABNORMAL": 32
+      }
+    },
+    "UIController.RtUIPluginPosition": {
+      "namespace": "",
+      "values": {
+        "COST_PANAL": 0,
+        "TOP_BAR": 1,
+        "STATIC_ROOT": 2
+      }
+    },
+    "UIRoguelikePluginRL04.ToastTypeRL04": {
+      "namespace": "",
+      "values": {
+        "GOLD_STEAL": 7,
+        "DISASTER_CONTINUE": 8,
+        "SKZDD_PREACH": 9
+      }
+    },
+    "UIRoguelikePluginRL05.ToastTypeRL05": {
+      "namespace": "",
+      "values": {
+        "GOLD_STEAL": 7
+      }
+    },
+    "UIRoguelikePluginRL06.ToastTypeRL06": {
+      "namespace": "",
+      "values": {
+        "GOLD_STEAL": 7,
+        "MODEL_STEAL": 8,
+        "STEP_STEAL": 9
+      }
+    },
+    "UIToastController.SeType": {
+      "namespace": "",
+      "values": {
+        "DEFAULT": 0,
+        "ALERT": 1
+      }
+    },
+    "UIToastController.ToastType": {
+      "namespace": "",
+      "values": {
+        "INFO": 0,
+        "ENEMY": 1,
+        "LEGION_BLAST_CARD": 2,
+        "LEGION_TRAP_EFFECT": 3,
+        "ROGUE_DICE": 4,
+        "ROGUE_EMERGENCY_ALERT": 5,
+        "COOPERTE_BATTLE": 6,
+        "PLUGIN_0": 7,
+        "PLUGIN_1": 8,
+        "PLUGIN_2": 9,
+        "PLUGIN_3": 10
+      }
+    }
+  }
+}

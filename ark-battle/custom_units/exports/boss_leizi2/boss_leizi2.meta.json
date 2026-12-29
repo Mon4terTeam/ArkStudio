@@ -1,0 +1,154 @@
+{
+  "source_unit_id": "char_1043_leizi2",
+  "source_bundle": "char_1043_leizi2.ab",
+  "exported_files": [
+    "boss_leizi2.skel",
+    "boss_leizi2.atlas.txt",
+    "boss_leizi2.png"
+  ],
+  "external_spine": {
+    "skeleton_file": "exports/boss_leizi2/boss_leizi2.skel",
+    "atlas_file": "exports/boss_leizi2/boss_leizi2.atlas.txt",
+    "textures": [
+      "exports/boss_leizi2/boss_leizi2.png"
+    ],
+    "scale": 0.01,
+    "graphic_scale": 0.27,
+    "graphic_offset": [
+      0.0,
+      -0.16,
+      -0.1
+    ],
+    "default_face": "LEFT",
+    "muzzle_pos": [
+      0.0,
+      1.5,
+      0.0
+    ],
+    "hit_pos": [
+      0.0,
+      1.8,
+      0.0
+    ],
+    "head_pos": [
+      0.0,
+      4.0,
+      0.0
+    ],
+    "straight_alpha": true,
+    "animations": [
+      {
+        "anim_key": "Default",
+        "anim_name": "Default",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Born",
+        "anim_name": "Start",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Die",
+        "anim_name": "Die",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Idle",
+        "anim_name": "Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Die2",
+        "anim_name": "Die2",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_1_Begin",
+        "anim_name": "Skill_1_Begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_1_End",
+        "anim_name": "Skill_1_End",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_2_Begin",
+        "anim_name": "Skill_2_Begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_2_End",
+        "anim_name": "Skill_2_End",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_2_Idle",
+        "anim_name": "Skill_2_Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_2_Loop",
+        "anim_name": "Skill_2_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_3_Begin",
+        "anim_name": "Skill_3_Begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_3_End",
+        "anim_name": "Skill_3_End",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_3_Idle",
+        "anim_name": "Skill_3_Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_3_Loop",
+        "anim_name": "Skill_3_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      },
+      {
+        "anim_key": "Skill_Down_2_Loop",
+        "anim_name": "Skill_Down_2_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "source_unit_id": "enemy_1514_smephi",
+  "source_bundle": "enm_art_16.404456.ab",
+  "exported_files": [
+    "singer.skel",
+    "singer.json",
+    "singer.atlas.txt",
+    "singer.png"
+  ],
+  "external_spine": {
+    "skeleton_file": "assets/char_custom_ember_cantor/spine/singer.skel",
+    "atlas_file": "assets/char_custom_ember_cantor/spine/singer.atlas.txt",
+    "textures": [
+      "assets/char_custom_ember_cantor/spine/singer.png"
+    ],
+    "scale": 0.01,
+    "graphic_scale": 0.27,
+    "graphic_offset": [
+      0.0,
+      -0.2,
+      -0.06
+    ],
+    "default_face": "LEFT",
+    "muzzle_pos": [
+      2.9917,
+      2.1245,
+      0.0
+    ],
+    "hit_pos": [
+      0.0,
+      1.31,
+      0.0
+    ],
+    "head_pos": [
+      0.0,
+      4.0,
+      -0.2
+    ],
+    "straight_alpha": false,
+    "animations": [
+      {
+        "anim_key": "Attack",
+        "anim_name": "Attack",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Default",
+        "anim_name": "Default",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Default_2",
+        "anim_name": "Default_2",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Die",
+        "anim_name": "Die",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Idle",
+        "anim_name": "Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Revive_Start",
+        "anim_name": "Idle_2_begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Revive_Loop",
+        "anim_name": "Idle_2_loop",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Revive_End",
+        "anim_name": "Idle_2_end",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Disappear",
+        "anim_name": "Move_begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Hide",
+        "anim_name": "Move_loop",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Appear",
+        "anim_name": "Move_end",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill",
+        "anim_name": "Skill",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_2",
+        "anim_name": "Skill_2",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Move",
+        "anim_name": "Default",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="480" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">地图拓扑、SPFA 寻路、移动、阻挡与失衡推拉管线</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">常规寻路与移动主路径</text><line x1="182" y1="52" x2="200" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="206" y="56" font-size="12" fill="#6b7280">阻挡接敌双向交互</text><line x1="315" y1="52" x2="333" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="339" y="56" font-size="12" fill="#6b7280">强制位移、失衡物理与坠坑</text>
+  <rect x="20" y="74" width="920" height="118" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">地图拓扑、流场寻路与路径游标</text><rect x="20" y="212" width="920" height="114" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="238.5" font-size="13.5" font-weight="700" fill="#111827">常规移动步进与阻挡接敌</text><rect x="20" y="348" width="920" height="116" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="374.5" font-size="13.5" font-weight="700" fill="#111827">推拉力度计算、Physics2D 失衡物理与坠坑</text>
+  <g>
+  <defs><clipPath id="clip_36_114_0"><rect x="36" y="114" width="274" height="62" rx="8"/></clipPath></defs>
+  <rect x="36" y="114" width="274" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="114" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_36_114_0)"/>
+  <text x="49" y="135" font-size="12.5" font-weight="700" fill="#111827">Map &amp; Tile 网格拓扑</text>
+  <text x="49" y="151.0" font-size="11.2" fill="#4b5563">MapData / TileData / Tile.Options</text>
+  <text x="49" y="166.5" font-size="10.9" fill="#4b5563">passableMask · buildableType · Behaviour</text>
+</g><g>
+  <defs><clipPath id="clip_342_114_1"><rect x="342" y="114" width="284" height="62" rx="8"/></clipPath></defs>
+  <rect x="342" y="114" width="284" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="342" y="114" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_342_114_1)"/>
+  <text x="355" y="135" font-size="12.5" font-weight="700" fill="#111827">SPFA.GenerateNextMap (0x913010)</text>
+  <text x="355" y="151.0" font-size="11.2" fill="#4b5563">PathRequest 缓存多源最短路</text>
+  <text x="355" y="166.5" font-size="11.2" fill="#4b5563">_RaycastBresenhamLine 视线平滑防穿角</text>
+</g><g>
+  <defs><clipPath id="clip_658_114_2"><rect x="658" y="114" width="266" height="62" rx="8"/></clipPath></defs>
+  <rect x="658" y="114" width="266" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="658" y="114" width="4.5" height="62" fill="#3b82f6" clip-path="url(#clip_658_114_2)"/>
+  <text x="671" y="135" font-size="12.5" font-weight="700" fill="#111827">BasicCursor / DirectionCursor</text>
+  <text x="671" y="151.0" font-size="11.2" fill="#4b5563">Route.Node[,] nextMap 读取期望方向</text>
+  <text x="671" y="166.5" font-size="11.2" fill="#4b5563">Checkpoint 状态机（移动/等待/消失）</text>
+</g><g>
+  <defs><clipPath id="clip_36_252_3"><rect x="36" y="252" width="286" height="60" rx="8"/></clipPath></defs>
+  <rect x="36" y="252" width="286" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="252" width="4.5" height="60" fill="#3b82f6" clip-path="url(#clip_36_252_3)"/>
+  <text x="49" y="273" font-size="12.5" font-weight="700" fill="#111827">MoveController.CalculateMoveDelta</text>
+  <text x="49" y="289.0" font-size="11.2" fill="#4b5563">0x957180 · 转向力 + 3 帧周期避障分离力</text>
+  <text x="49" y="304.5" font-size="11.2" fill="#4b5563">叠加 _ConveyorMove 传送带偏移</text>
+</g><g>
+  <defs><clipPath id="clip_354_252_4"><rect x="354" y="252" width="240" height="60" rx="8"/></clipPath></defs>
+  <rect x="354" y="252" width="240" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="354" y="252" width="4.5" height="60" fill="#3b82f6" clip-path="url(#clip_354_252_4)"/>
+  <text x="367" y="273" font-size="12.5" font-weight="700" fill="#111827">Enemy.MoveState.OnTick</text>
+  <text x="367" y="289.0" font-size="11.2" fill="#4b5563">0xB120E0 · 更新坐标、rootTile</text>
+  <text x="367" y="304.5" font-size="11.2" fill="#4b5563">检查入点与蓝门到达</text>
+</g><g>
+  <defs><clipPath id="clip_626_252_5"><rect x="626" y="252" width="298" height="60" rx="8"/></clipPath></defs>
+  <rect x="626" y="252" width="298" height="60" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="626" y="252" width="4.5" height="60" fill="#22c55e" clip-path="url(#clip_626_252_5)"/>
+  <text x="639" y="273" font-size="12.5" font-weight="700" fill="#111827">BlockManager ↔ CombatState</text>
+  <text x="639" y="289.0" font-size="11.2" fill="#4b5563">SearchBlockee (0xB1B330) + BlockBalancer</text>
+  <text x="639" y="304.5" font-size="11.2" fill="#4b5563">命中阻挡切 CombatState (0xB03F50)</text>
+</g><g>
+  <defs><clipPath id="clip_36_388_6"><rect x="36" y="388" width="286" height="60" rx="8"/></clipPath></defs>
+  <rect x="36" y="388" width="286" height="60" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="36" y="388" width="4.5" height="60" fill="#f97316" clip-path="url(#clip_36_388_6)"/>
+  <text x="49" y="409" font-size="12.5" font-weight="700" fill="#111827">推拉 ActionNode 与力度公式</text>
+  <text x="49" y="425.0" font-size="10.6" fill="#4b5563">Knockback / DragTowardSource / PullHitTarget</text>
+  <text x="49" y="440.5" font-size="11.2" fill="#4b5563">CalculatePushForce / CalculatePullForce</text>
+</g><g>
+  <defs><clipPath id="clip_354_388_7"><rect x="354" y="388" width="286" height="60" rx="8"/></clipPath></defs>
+  <rect x="354" y="388" width="286" height="60" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="354" y="388" width="4.5" height="60" fill="#f97316" clip-path="url(#clip_354_388_7)"/>
+  <text x="367" y="409" font-size="12.5" font-weight="700" fill="#111827">UnbalanceState (IPhysicObject)</text>
+  <text x="367" y="425.0" font-size="11.2" fill="#4b5563">Physics2D 冲量模拟 + 摩擦力衰减</text>
+  <text x="367" y="440.5" font-size="11.2" fill="#4b5563">高台碰撞反弹；低速且过保护期回 Move</text>
+</g><g>
+  <defs><clipPath id="clip_672_388_8"><rect x="672" y="388" width="252" height="60" rx="8"/></clipPath></defs>
+  <rect x="672" y="388" width="252" height="60" rx="8" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.2"/>
+  <rect x="672" y="388" width="4.5" height="60" fill="#ec4899" clip-path="url(#clip_672_388_8)"/>
+  <text x="685" y="409" font-size="12.5" font-weight="700" fill="#111827">FallDownState（坠坑死亡）</text>
+  <text x="685" y="425.0" font-size="11.2" fill="#4b5563">失衡期间踩中 isHoleLike 地块</text>
+  <text x="685" y="440.5" font-size="11.2" fill="#4b5563">触发 Enemy.FallDown 直接死亡结算</text>
+</g>
+  <polyline points="310,145 342,145" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="626,145 658,145" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="791,176 791,198 179,198 179,252" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="322,282 354,282" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="594,282 626,282" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-start="url(#arr-start-green)" marker-end="url(#arr-green)"/><polyline points="322,418 354,418" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="640,418 672,418" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-pink)"/><polyline points="497,388 497,312" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-orange)"/>
+  <g><rect x="426.0" y="188.0" width="118" height="20" rx="4" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/><text x="485.0" y="202.0" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">期望方向 direction</text></g><g><rect x="619.0" y="390.0" width="74" height="20" rx="4" fill="#ffffff" stroke="#f9a8d4" stroke-width="1"/><text x="656.0" y="404.0" text-anchor="middle" font-size="11" font-weight="600" fill="#db2777">isHoleLike</text></g><g><rect x="510.0" y="326.0" width="60" height="20" rx="4" fill="#ffffff" stroke="#fdba74" stroke-width="1"/><text x="540.0" y="340.0" text-anchor="middle" font-size="11" font-weight="600" fill="#ea580c">恢复移动</text></g>
+</svg>

@@ -1,0 +1,312 @@
+{
+  "nodes": [
+    {
+      "id": "root",
+      "kind": "unit",
+      "label": "测试干员1 (char_custom_test1)",
+      "subtitle": "WARRIOR/primguard · 外观 ZeroChassis"
+    },
+    {
+      "id": "talent_t1_stacking_dodge",
+      "kind": "talent",
+      "label": "敏锐本能",
+      "subtitle": "每次受到物理或法术伤害时，分别使自身获得可叠加的20%物理闪避或法术闪避（最高100%）；成功触发对应闪避后重置该项闪避"
+    },
+    {
+      "id": "talent_t2_dodge_empower",
+      "kind": "talent",
+      "label": "狂躁反噬",
+      "subtitle": "成功闪避后的3秒内，造成的伤害提升至120%，且造成伤害时附带相当于伤害值20%的<$ba.dt.rampage2>狂躁"
+    },
+    {
+      "id": "skill_1",
+      "kind": "skill",
+      "label": "S1 预备！ (CastSkillWithLimitTimes)",
+      "subtitle": "SP 20/40 · MANUAL · 10发弹药"
+    },
+    {
+      "id": "skill_2",
+      "kind": "skill",
+      "label": "S2 破锋连击 (ReplacementSkill)",
+      "subtitle": "SP 0/3 · AUTO · 0s"
+    },
+    {
+      "id": "buff_test1_t1_phys_dodge",
+      "kind": "buff",
+      "label": "test1_t1_phys_dodge",
+      "subtitle": "ON_TAKE_DAMAGE(4), ON_EVADE_DAMAGE(3)"
+    },
+    {
+      "id": "buff_test1_t1_mag_dodge",
+      "kind": "buff",
+      "label": "test1_t1_mag_dodge",
+      "subtitle": "ON_TAKE_DAMAGE(4), ON_EVADE_DAMAGE(3)"
+    },
+    {
+      "id": "buff_test1_t1_atk_stack",
+      "kind": "buff",
+      "label": "test1_t1_atk_stack",
+      "subtitle": "ATK:MULTIPLIER=0.05"
+    },
+    {
+      "id": "buff_test1_t2_dodge_empower_trigger",
+      "kind": "buff",
+      "label": "test1_t2_dodge_empower_trigger",
+      "subtitle": "ON_EVADE_DAMAGE(1)"
+    },
+    {
+      "id": "buff_test1_t2_empower_buff",
+      "kind": "buff",
+      "label": "test1_t2_empower_buff",
+      "subtitle": "ON_OUTPUT_DAMAGE(1), ON_AFTER_OUTPUT_DAMAGE(1)"
+    },
+    {
+      "id": "buff_test1_s1_active",
+      "kind": "buff",
+      "label": "test1_s1_active",
+      "subtitle": "ON_BUFF_START(1), ON_BUFF_FINISH(5)"
+    },
+    {
+      "id": "buff_test1_s1_stance",
+      "kind": "buff",
+      "label": "test1_s1_stance",
+      "subtitle": "DISARMED | ON_TAKE_DAMAGE(9), ON_BUFF_FINISH(4)"
+    },
+    {
+      "id": "buff_test1_s1_counter_cnt",
+      "kind": "buff",
+      "label": "test1_s1_counter_cnt",
+      "subtitle": ""
+    },
+    {
+      "id": "buff_test1_s1_phase2",
+      "kind": "buff",
+      "label": "test1_s1_phase2",
+      "subtitle": "ATK:MULTIPLIER=1.2 | ON_BUFF_START(1), ON_CALCULATE_DAMAGE(3), ON_AFTER_OUTPUT_DAMAGE(6)"
+    },
+    {
+      "id": "script_root",
+      "kind": "script",
+      "label": "QuickJS-NG 引擎脚本 (3 Hooks)",
+      "subtitle": "afterApplyModifier, stageTimer, entityFinish"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"afterApplyModifier\")",
+      "subtitle": "afterApplyModifier L68"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !ctx.applied || mod.isCancelled || !mod.isHeal || mod.value <= 0 则跳过",
+      "subtitle": "afterApplyModifier L70"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_cond_3",
+      "kind": "script_cond",
+      "label": "前置守卫：若 mod.sourceUid !== ctx.targetUid 则跳过",
+      "subtitle": "afterApplyModifier L71"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_cond_4",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !ark.hasBuff(ctx.targetUid, \"test1_s1_phase2\") 则跳过",
+      "subtitle": "afterApplyModifier L72"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_cond_5",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !ent || !ent.alive 则跳过",
+      "subtitle": "afterApplyModifier L75"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_cond_6",
+      "kind": "script_cond",
+      "label": "前置守卫：若 overheal <= 1e-4 则跳过",
+      "subtitle": "afterApplyModifier L79"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_cond_7",
+      "kind": "script_cond",
+      "label": "前置守卫：若 actualGrant <= 1e-4 则跳过",
+      "subtitle": "afterApplyModifier L91"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_act_8",
+      "kind": "script_action",
+      "label": "ark.setEs(ent.uid, Math.min(maxEs, ent.es + actualGrant))",
+      "subtitle": "afterApplyModifier L98"
+    },
+    {
+      "id": "qjs_h1_afterApplyModifier_act_9",
+      "kind": "script_action",
+      "label": "ark.stageSchedule(FRAMES_PER_SEC, DECAY_TIMER_TAG, { uid: ent.uid }, { groupKey:",
+      "subtitle": "afterApplyModifier L60"
+    },
+    {
+      "id": "qjs_h2_stageTimer_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"stageTimer\")",
+      "subtitle": "stageTimer L104"
+    },
+    {
+      "id": "qjs_h2_stageTimer_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 ev.tag !== DECAY_TIMER_TAG || !ev.payload 则跳过",
+      "subtitle": "stageTimer L105"
+    },
+    {
+      "id": "qjs_h2_stageTimer_cond_3",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !st 则跳过",
+      "subtitle": "stageTimer L108"
+    },
+    {
+      "id": "qjs_h2_stageTimer_act_4",
+      "kind": "script_action",
+      "label": "ark.setEs(uid, Math.max(0.0, ent.es - expiredSum))",
+      "subtitle": "stageTimer L128"
+    },
+    {
+      "id": "qjs_h2_stageTimer_cond_5",
+      "kind": "script_cond",
+      "label": "条件：st.tranches.length > 0",
+      "subtitle": "stageTimer L131"
+    },
+    {
+      "id": "qjs_h2_stageTimer_act_6",
+      "kind": "script_action",
+      "label": "ark.stageSchedule(FRAMES_PER_SEC, DECAY_TIMER_TAG, { uid: uid }, { groupKey: \"te",
+      "subtitle": "stageTimer L60"
+    },
+    {
+      "id": "qjs_h3_entityFinish_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"entityFinish\")",
+      "subtitle": "entityFinish L138"
+    },
+    {
+      "id": "qjs_h3_entityFinish_cond_2",
+      "kind": "script_cond",
+      "label": "条件：barrierStates.has(ent.uid)",
+      "subtitle": "entityFinish L139"
+    },
+    {
+      "id": "qjs_h3_entityFinish_act_3",
+      "kind": "script_action",
+      "label": "ark.stageCancelScheduled(\"test1_barrier_\" + ent.uid)",
+      "subtitle": "entityFinish L141"
+    }
+  ],
+  "edges": [
+    {
+      "from": "root",
+      "to": "talent_t1_stacking_dodge"
+    },
+    {
+      "from": "talent_t1_stacking_dodge",
+      "to": "buff_test1_t1_phys_dodge"
+    },
+    {
+      "from": "talent_t1_stacking_dodge",
+      "to": "buff_test1_t1_mag_dodge"
+    },
+    {
+      "from": "root",
+      "to": "talent_t2_dodge_empower"
+    },
+    {
+      "from": "talent_t2_dodge_empower",
+      "to": "buff_test1_t2_dodge_empower_trigger"
+    },
+    {
+      "from": "root",
+      "to": "skill_1"
+    },
+    {
+      "from": "skill_1",
+      "to": "buff_test1_s1_active"
+    },
+    {
+      "from": "root",
+      "to": "skill_2"
+    },
+    {
+      "from": "root",
+      "to": "script_root"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h1_afterApplyModifier_ev_1"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_ev_1",
+      "to": "qjs_h1_afterApplyModifier_cond_2"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_cond_2",
+      "to": "qjs_h1_afterApplyModifier_cond_3"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_cond_3",
+      "to": "qjs_h1_afterApplyModifier_cond_4"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_cond_4",
+      "to": "qjs_h1_afterApplyModifier_cond_5"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_cond_5",
+      "to": "qjs_h1_afterApplyModifier_cond_6"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_cond_6",
+      "to": "qjs_h1_afterApplyModifier_cond_7"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_cond_7",
+      "to": "qjs_h1_afterApplyModifier_act_8"
+    },
+    {
+      "from": "qjs_h1_afterApplyModifier_act_8",
+      "to": "qjs_h1_afterApplyModifier_act_9"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h2_stageTimer_ev_1"
+    },
+    {
+      "from": "qjs_h2_stageTimer_ev_1",
+      "to": "qjs_h2_stageTimer_cond_2"
+    },
+    {
+      "from": "qjs_h2_stageTimer_cond_2",
+      "to": "qjs_h2_stageTimer_cond_3"
+    },
+    {
+      "from": "qjs_h2_stageTimer_cond_3",
+      "to": "qjs_h2_stageTimer_act_4"
+    },
+    {
+      "from": "qjs_h2_stageTimer_act_4",
+      "to": "qjs_h2_stageTimer_cond_5"
+    },
+    {
+      "from": "qjs_h2_stageTimer_cond_5",
+      "to": "qjs_h2_stageTimer_act_6"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h3_entityFinish_ev_1"
+    },
+    {
+      "from": "qjs_h3_entityFinish_ev_1",
+      "to": "qjs_h3_entityFinish_cond_2"
+    },
+    {
+      "from": "qjs_h3_entityFinish_cond_2",
+      "to": "qjs_h3_entityFinish_act_3"
+    }
+  ]
+}

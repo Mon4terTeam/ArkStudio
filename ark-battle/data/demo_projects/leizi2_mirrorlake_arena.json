@@ -1,0 +1,7088 @@
+{
+  "name": "leizi2_mirrorlake_arena",
+  "source_stage_id": null,
+  "scene_name": "",
+  "scene_mode": "custom",
+  "theme_id": "rogue5_4-3",
+  "mounted_themes": [
+    "act31side"
+  ],
+  "stacked_mechanics": [],
+  "width": 30,
+  "height": 9,
+  "components": {
+    "camera": {
+      "type": "scripted_move",
+      "origin_offset": [
+        -8.5,
+        -0.88,
+        -1.72
+      ],
+      "move_time": 3.5
+    },
+    "vision": {
+      "mode": "pollute"
+    }
+  },
+  "regions": {
+    "west_arena": {
+      "rects": [
+        [
+          0,
+          0,
+          8,
+          12
+        ]
+      ],
+      "tiles": []
+    },
+    "east_arena": {
+      "rects": [
+        [
+          0,
+          17,
+          8,
+          29
+        ]
+      ],
+      "tiles": []
+    },
+    "east_water_pool": {
+      "rects": [
+        [
+          1,
+          19,
+          4,
+          21
+        ],
+        [
+          1,
+          23,
+          4,
+          27
+        ]
+      ],
+      "tiles": []
+    },
+    "east_dry_veranda": {
+      "rects": [
+        [
+          6,
+          20,
+          6,
+          26
+        ]
+      ],
+      "tiles": []
+    },
+    "boss_fly_loop": {
+      "rects": [],
+      "tiles": [
+        [
+          6,
+          20
+        ],
+        [
+          4,
+          23
+        ],
+        [
+          2,
+          26
+        ],
+        [
+          5,
+          26
+        ],
+        [
+          3,
+          20
+        ],
+        [
+          2,
+          22
+        ]
+      ]
+    }
+  },
+  "visual_layers": [],
+  "vars": {
+    "phase": 1
+  },
+  "director": [
+    {
+      "id": "phase1_lock_east",
+      "once": true,
+      "on": {
+        "event": "battle_start"
+      },
+      "do": [
+        {
+          "delay": 0.0,
+          "action": "var.set",
+          "key": "phase",
+          "value": 1
+        },
+        {
+          "delay": 0.0,
+          "action": "tile.set_state",
+          "region": "east_arena",
+          "buildable": "NONE",
+          "passable": false,
+          "visible": true,
+          "block_input": true
+        }
+      ]
+    },
+    {
+      "id": "phase2_shift_to_east",
+      "once": true,
+      "on": {
+        "event": "unit_hp_below",
+        "unit": "enemy_boss_leizi2",
+        "ratio": 5e-05
+      },
+      "if": [
+        {
+          "var": "phase",
+          "op": "eq",
+          "value": 1
+        }
+      ],
+      "do": [
+        {
+          "delay": 0.0,
+          "action": "var.set",
+          "key": "phase",
+          "value": 2
+        },
+        {
+          "delay": 0.0,
+          "action": "camera.shake",
+          "duration": 0.55,
+          "intensity": 0.25
+        },
+        {
+          "delay": 0.0,
+          "action": "waves.skip_wave"
+        },
+        {
+          "delay": 0.0,
+          "action": "units.clear",
+          "region": "west_arena",
+          "characters": {
+            "mode": "force_withdraw",
+            "respawn_ratio": 0.0
+          },
+          "enemies": {
+            "mode": "kill",
+            "enemy_level_mask": [
+              "NORMAL",
+              "ELITE"
+            ]
+          }
+        },
+        {
+          "delay": 0.0,
+          "action": "tile.set_state",
+          "region": "west_arena",
+          "buildable": "NONE",
+          "passable": false,
+          "visible": true,
+          "block_input": true
+        },
+        {
+          "delay": 5.0,
+          "action": "tile.set_state",
+          "region": "east_arena",
+          "restore_initial": true,
+          "visible": true,
+          "block_input": false
+        },
+        {
+          "delay": 5.2,
+          "action": "predefined.activate",
+          "alias": "pillar_xb2ltr_se"
+        },
+        {
+          "delay": 5.0,
+          "action": "camera.move",
+          "offset": [
+            8.5,
+            -0.88,
+            -1.72
+          ],
+          "duration": 3.5,
+          "tween": true
+        },
+        {
+          "delay": 5.0,
+          "action": "lighting.set",
+          "exposure": 1.38,
+          "dir_color": [
+            0.78,
+            0.88,
+            1.0
+          ],
+          "dir_intensity": 1.18,
+          "ambient_scale": 0.8,
+          "duration": 3.5
+        },
+        {
+          "delay": 5.0,
+          "action": "audio.play_bgm",
+          "bgm": "bat_boss_minima"
+        },
+        {
+          "delay": 5.5,
+          "action": "waves.trigger_branch",
+          "branch": "east_phase2_wave",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "phase2_shift_to_east_signal",
+      "once": true,
+      "on": {
+        "event": "custom_event",
+        "name": "enter_phase2"
+      },
+      "if": [
+        {
+          "var": "phase",
+          "op": "eq",
+          "value": 1
+        }
+      ],
+      "do": [
+        {
+          "delay": 0.0,
+          "action": "var.set",
+          "key": "phase",
+          "value": 2
+        },
+        {
+          "delay": 0.0,
+          "action": "camera.shake",
+          "duration": 0.55,
+          "intensity": 0.25
+        },
+        {
+          "delay": 0.0,
+          "action": "waves.skip_wave"
+        },
+        {
+          "delay": 0.0,
+          "action": "units.clear",
+          "region": "west_arena",
+          "characters": {
+            "mode": "force_withdraw",
+            "respawn_ratio": 0.0
+          },
+          "enemies": {
+            "mode": "kill",
+            "enemy_level_mask": [
+              "NORMAL",
+              "ELITE"
+            ]
+          }
+        },
+        {
+          "delay": 0.0,
+          "action": "tile.set_state",
+          "region": "west_arena",
+          "buildable": "NONE",
+          "passable": false,
+          "visible": true,
+          "block_input": true
+        },
+        {
+          "delay": 5.0,
+          "action": "tile.set_state",
+          "region": "east_arena",
+          "restore_initial": true,
+          "visible": true,
+          "block_input": false
+        },
+        {
+          "delay": 5.2,
+          "action": "predefined.activate",
+          "alias": "pillar_xb2ltr_se"
+        },
+        {
+          "delay": 5.0,
+          "action": "camera.move",
+          "offset": [
+            8.5,
+            -0.88,
+            -1.72
+          ],
+          "duration": 3.5,
+          "tween": true
+        },
+        {
+          "delay": 5.0,
+          "action": "lighting.set",
+          "exposure": 1.38,
+          "dir_color": [
+            0.78,
+            0.88,
+            1.0
+          ],
+          "dir_intensity": 1.18,
+          "ambient_scale": 0.8,
+          "duration": 3.5
+        },
+        {
+          "delay": 5.0,
+          "action": "audio.play_bgm",
+          "bgm": "bat_boss_minima"
+        },
+        {
+          "delay": 5.5,
+          "action": "waves.trigger_branch",
+          "branch": "east_phase2_wave",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "phase2_hp78",
+      "once": true,
+      "on": {
+        "event": "unit_hp_below",
+        "unit": "enemy_boss_leizi2_p2",
+        "ratio": 0.78
+      },
+      "if": [
+        {
+          "var": "phase",
+          "op": "eq",
+          "value": 2
+        }
+      ],
+      "do": [
+        {
+          "delay": 0.0,
+          "action": "camera.shake",
+          "duration": 0.28,
+          "intensity": 0.12
+        },
+        {
+          "delay": 1.0,
+          "action": "waves.trigger_branch",
+          "branch": "east_phase2_hp78",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "phase2_hp42",
+      "once": true,
+      "on": {
+        "event": "unit_hp_below",
+        "unit": "enemy_boss_leizi2_p2",
+        "ratio": 0.42
+      },
+      "if": [
+        {
+          "var": "phase",
+          "op": "eq",
+          "value": 2
+        }
+      ],
+      "do": [
+        {
+          "delay": 0.0,
+          "action": "camera.shake",
+          "duration": 0.35,
+          "intensity": 0.16
+        },
+        {
+          "delay": 1.0,
+          "action": "waves.trigger_branch",
+          "branch": "east_phase2_hp42",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "phase2_boss_dead",
+      "once": true,
+      "on": {
+        "event": "unit_dead",
+        "unit": "enemy_boss_leizi2_p2"
+      },
+      "if": [
+        {
+          "var": "phase",
+          "op": "eq",
+          "value": 2
+        }
+      ],
+      "do": [
+        {
+          "delay": 0.0,
+          "action": "var.set",
+          "key": "phase",
+          "value": 3
+        }
+      ]
+    }
+  ],
+  "tiles": [
+    {
+      "row": 0,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 3,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 4,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 5,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 6,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 7,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 8,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 9,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 10,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 11,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 18,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 19,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 20,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 21,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 22,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 23,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 24,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 25,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 26,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 27,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 28,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 0,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 3,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 4,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 5,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 6,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 7,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 8,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 9,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 10,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 11,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 18,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 19,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 20,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 1,
+      "col": 21,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 1,
+      "col": 22,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 23,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 1,
+      "col": 24,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 1,
+      "col": 25,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 1,
+      "col": 26,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 27,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 28,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 1,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "tile_key": "tile_start",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 2,
+      "tile_key": "tile_floor",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 4,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 5,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 6,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 7,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 8,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 9,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 10,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 11,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 18,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 19,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 20,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 21,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 22,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 23,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 24,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 25,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 26,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 27,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 2,
+      "col": 28,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 2,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 1,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 2,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 3,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 4,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 5,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 6,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 7,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 8,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 9,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 10,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 11,
+      "tile_key": "tile_end",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 3,
+      "col": 18,
+      "tile_key": "tile_start",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 19,
+      "tile_key": "tile_floor",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 20,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 21,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 22,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 23,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 24,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 25,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 26,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 27,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 28,
+      "tile_key": "tile_end",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 3,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 1,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 2,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 3,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 4,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 5,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 6,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 7,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 8,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 9,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 10,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 11,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 18,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 19,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 20,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 21,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 22,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 23,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 24,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 25,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 26,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 27,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 4,
+      "col": 28,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 4,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 1,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 2,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 3,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 4,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 5,
+      "tile_key": "tile_floor",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 5,
+      "col": 6,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 7,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 5,
+      "col": 8,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 5,
+      "col": 9,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 5,
+      "col": 10,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 11,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 18,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 19,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 20,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 21,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 5,
+      "col": 22,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 23,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 24,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 25,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 26,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 5,
+      "col": 27,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 28,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 5,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 1,
+      "tile_key": "tile_start",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 2,
+      "tile_key": "tile_floor",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 3,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 4,
+      "tile_key": "tile_floor",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 5,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 6,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 7,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 8,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 9,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 10,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 11,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 18,
+      "tile_key": "tile_flystart",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 19,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 20,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 21,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 22,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 23,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 24,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 25,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 26,
+      "tile_key": "tile_road",
+      "height_type": 0,
+      "buildable_type": 1,
+      "passable_mask": 3
+    },
+    {
+      "row": 6,
+      "col": 27,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 28,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 6,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 1,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 2,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 3,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 4,
+      "tile_key": "tile_start",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 7,
+      "col": 5,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 6,
+      "tile_key": "tile_flystart",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 7,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 8,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 9,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 10,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 11,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 18,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 19,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 20,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 21,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 22,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 23,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 24,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 25,
+      "tile_key": "tile_start",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 3
+    },
+    {
+      "row": 7,
+      "col": 26,
+      "tile_key": "tile_wall",
+      "height_type": 1,
+      "buildable_type": 2,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 27,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 28,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 7,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 0,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 1,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 2,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 3,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 4,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 5,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 6,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 7,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 8,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 9,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 10,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 11,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 12,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 13,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 14,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 15,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 16,
+      "tile_key": "tile_empty",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 17,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 18,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 19,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 20,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 21,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 22,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 23,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 24,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 25,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 26,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 27,
+      "tile_key": "tile_deepwater",
+      "height_type": 0,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 28,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    },
+    {
+      "row": 8,
+      "col": 29,
+      "tile_key": "tile_forbidden",
+      "height_type": 1,
+      "buildable_type": 0,
+      "passable_mask": 2
+    }
+  ],
+  "surface_overrides": {},
+  "tile_surface_overrides": {},
+  "brushes": [
+    {
+      "row": 2,
+      "col": 2,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 2,
+      "col": 4,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 2,
+      "col": 5,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 2,
+      "col": 6,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 2,
+      "col": 7,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 3,
+      "col": 3,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 3,
+      "col": 4,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 3,
+      "col": 5,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 3,
+      "col": 7,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 3,
+      "col": 8,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 3,
+      "col": 9,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 3,
+      "col": 10,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 4,
+      "col": 3,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 4,
+      "col": 5,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 4,
+      "col": 6,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 4,
+      "col": 7,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 4,
+      "col": 8,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 4,
+      "col": 9,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 5,
+      "col": 5,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 5,
+      "col": 7,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 5,
+      "col": 8,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 5,
+      "col": 9,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 2,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 3,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 4,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 5,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 6,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 20,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 21,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 22,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 23,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 24,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 25,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 6,
+      "col": 26,
+      "brush_id": "s_playground_ground_7c3b17256d",
+      "theme": "rogue5_4-3",
+      "rotation_deg": 0.0,
+      "z_offset": 0.0
+    },
+    {
+      "row": 1,
+      "col": 20,
+      "brush_id": "s_playground_patch_983ef813d3",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 1,
+      "col": 21,
+      "brush_id": "s_playground_patch_983ef813d3",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 1,
+      "col": 23,
+      "brush_id": "s_playground_patch_983ef813d3",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 1,
+      "col": 24,
+      "brush_id": "s_playground_patch_983ef813d3",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 1,
+      "col": 25,
+      "brush_id": "s_playground_patch_983ef813d3",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 2,
+      "col": 19,
+      "brush_id": "s_playground_low_14a824cd7c",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 2,
+      "col": 20,
+      "brush_id": "s_playground_low_703269fa56",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 2,
+      "col": 21,
+      "brush_id": "s_playground_low_1395a25dd4",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 2,
+      "col": 23,
+      "brush_id": "s_playground_low_14a824cd7c",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 2,
+      "col": 24,
+      "brush_id": "s_playground_low_703269fa56",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 2,
+      "col": 25,
+      "brush_id": "s_playground_low_1395a25dd4",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 2,
+      "col": 27,
+      "brush_id": "s_playground_low_14a824cd7c",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 19,
+      "brush_id": "s_playground_low_9169ac4e3b",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 20,
+      "brush_id": "s_playground_low_14a824cd7c",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 21,
+      "brush_id": "s_playground_low_703269fa56",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 23,
+      "brush_id": "s_playground_low_9169ac4e3b",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 24,
+      "brush_id": "s_playground_low_14a824cd7c",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 25,
+      "brush_id": "s_playground_low_703269fa56",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 26,
+      "brush_id": "s_playground_low_1395a25dd4",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 3,
+      "col": 27,
+      "brush_id": "s_playground_low_9169ac4e3b",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 4,
+      "col": 20,
+      "brush_id": "s_playground_low_9169ac4e3b",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 4,
+      "col": 21,
+      "brush_id": "s_playground_low_14a824cd7c",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 4,
+      "col": 23,
+      "brush_id": "s_playground_low_1395a25dd4",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 4,
+      "col": 24,
+      "brush_id": "s_playground_low_9169ac4e3b",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 4,
+      "col": 25,
+      "brush_id": "s_playground_low_14a824cd7c",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 4,
+      "col": 26,
+      "brush_id": "s_playground_low_703269fa56",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    },
+    {
+      "row": 4,
+      "col": 27,
+      "brush_id": "s_playground_low_1395a25dd4",
+      "theme": "act31side",
+      "rotation_deg": 0.0
+    }
+  ],
+  "props": [
+    {
+      "name": "west_bigting_nw",
+      "prop_id": "s_outworld_bigting_9409c7f46c",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 0,
+      "align": "base_on_surface",
+      "offset": [
+        -0.45,
+        0.25,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    {
+      "name": "west_bigting_ne",
+      "prop_id": "s_outworld_bigting_6bd382f763",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 12,
+      "align": "base_on_surface",
+      "offset": [
+        0.35,
+        0.2,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    {
+      "name": "east_bigting_nw",
+      "prop_id": "s_outworld_bigting_9409c7f46c",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 17,
+      "align": "base_on_surface",
+      "offset": [
+        -0.35,
+        0.2,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.68,
+        0.68,
+        0.68
+      ]
+    },
+    {
+      "name": "east_bigting_ne",
+      "prop_id": "s_outworld_bigting_6bd382f763",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 29,
+      "align": "base_on_surface",
+      "offset": [
+        0.35,
+        0.2,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    {
+      "name": "west_rail_ne_cove_1",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 5,
+      "col": 7,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "west_rail_ne_cove_2",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 5,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "west_rail_ne_cove_3",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 5,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "west_rail_se_cove_1",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 3,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        -0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "west_rail_se_cove_2",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 3,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        -0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "west_rail_w_cove",
+      "prop_id": "s_outworld_kweilan_8e12dfbb22",
+      "theme": "rogue5_4-3",
+      "row": 4,
+      "col": 3,
+      "align": "base_on_surface",
+      "offset": [
+        -0.44,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "west_lantern_cove_ne",
+      "prop_id": "s_outworld_ltingzi_bd8a8ddbd1",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 10,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ]
+    },
+    {
+      "name": "west_lantern_nw_rim",
+      "prop_id": "s_outworld_ltingzi_2fb505b721",
+      "theme": "rogue5_4-3",
+      "row": 7,
+      "col": 1,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    {
+      "name": "west_lantern_ne_corner",
+      "prop_id": "s_outworld_ltingzi_ea34e7d32e",
+      "theme": "rogue5_4-3",
+      "row": 7,
+      "col": 11,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    {
+      "name": "west_bonsai_sw",
+      "prop_id": "s_outworld_item_4defd05ff3",
+      "theme": "rogue5_4-3",
+      "row": 1,
+      "col": 1,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    {
+      "name": "west_basin_se",
+      "prop_id": "s_outworld_item_8691f7bcc6",
+      "theme": "rogue5_4-3",
+      "row": 1,
+      "col": 11,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    {
+      "name": "west_rock_w",
+      "prop_id": "s_outworld_stone_baa24d26f4",
+      "theme": "rogue5_4-3",
+      "row": 3,
+      "col": 1,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        18.0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    {
+      "name": "west_rock_se",
+      "prop_id": "s_outworld_stone_bf794cc7e1",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 12,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -22.0
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    {
+      "name": "west_lotus_ne0",
+      "prop_id": "s_outworld_lianhua_d447d0ea1c",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 7,
+      "align": "base_on_surface",
+      "offset": [
+        0.12,
+        -0.05,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -22.0
+      ],
+      "scale": [
+        1.08,
+        1.08,
+        1.08
+      ]
+    },
+    {
+      "name": "west_leaf_ne0",
+      "prop_id": "s_outworld_heyel_1750afcf4e",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 7,
+      "align": "base_on_surface",
+      "offset": [
+        -0.18,
+        0.16,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "scale": [
+        0.98,
+        0.98,
+        0.98
+      ]
+    },
+    {
+      "name": "west_lotus_ne1",
+      "prop_id": "s_outworld_lianhua_8a7299210e",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        0.08,
+        0.06,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        18.0
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    {
+      "name": "west_leaf_ne1",
+      "prop_id": "s_outworld_heyel_8ba40456e0",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        -0.26,
+        -0.14,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -24.0
+      ],
+      "scale": [
+        1.05,
+        1.05,
+        1.05
+      ]
+    },
+    {
+      "name": "west_leaf_ne2",
+      "prop_id": "s_outworld_heyel_aec03cfa27",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        -0.12,
+        0.14,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        42.0
+      ],
+      "scale": [
+        0.98,
+        0.98,
+        0.98
+      ]
+    },
+    {
+      "name": "west_lotus_ne2",
+      "prop_id": "s_outworld_lianhua_aab8017353",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        0.22,
+        -0.12,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": [
+        1.02,
+        1.02,
+        1.02
+      ]
+    },
+    {
+      "name": "west_lotus_se0",
+      "prop_id": "s_outworld_lianhua_8a7299210e",
+      "theme": "rogue5_4-3",
+      "row": 2,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        -0.14,
+        0.1,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -12.0
+      ],
+      "scale": [
+        1.08,
+        1.08,
+        1.08
+      ]
+    },
+    {
+      "name": "west_lotus_se1",
+      "prop_id": "s_outworld_lianhua_d447d0ea1c",
+      "theme": "rogue5_4-3",
+      "row": 2,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        -0.06,
+        0.08,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        32.0
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ]
+    },
+    {
+      "name": "west_leaf_se1",
+      "prop_id": "s_outworld_heyel_df373b2213",
+      "theme": "rogue5_4-3",
+      "row": 2,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        0.2,
+        -0.1,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -15.0
+      ],
+      "scale": [
+        1.02,
+        1.02,
+        1.02
+      ]
+    },
+    {
+      "name": "west_leaf_se2",
+      "prop_id": "s_outworld_heye_7c58431d4f",
+      "theme": "rogue5_4-3",
+      "row": 2,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        0.24,
+        -0.2,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        68.0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "name": "west_lotus_w1",
+      "prop_id": "s_outworld_lianhua_757ba16179",
+      "theme": "rogue5_4-3",
+      "row": 4,
+      "col": 2,
+      "align": "base_on_surface",
+      "offset": [
+        0.05,
+        0.12,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": [
+        1.12,
+        1.12,
+        1.12
+      ]
+    },
+    {
+      "name": "west_leaf_w1",
+      "prop_id": "s_outworld_heyel_1750afcf4e",
+      "theme": "rogue5_4-3",
+      "row": 3,
+      "col": 2,
+      "align": "base_on_surface",
+      "offset": [
+        -0.1,
+        0.16,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "scale": [
+        1.02,
+        1.02,
+        1.02
+      ]
+    },
+    {
+      "name": "west_leaf_w2",
+      "prop_id": "s_outworld_heye_b6f43dd793",
+      "theme": "rogue5_4-3",
+      "row": 5,
+      "col": 2,
+      "align": "base_on_surface",
+      "offset": [
+        0.12,
+        -0.14,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        55.0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "name": "west_lotus_n1",
+      "prop_id": "s_outworld_lianhua_8a7299210e",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 3,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        -0.08,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ]
+    },
+    {
+      "name": "west_leaf_n1",
+      "prop_id": "s_outworld_heyel_8ba40456e0",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 4,
+      "align": "base_on_surface",
+      "offset": [
+        -0.18,
+        0.06,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -28.0
+      ],
+      "scale": [
+        1.08,
+        1.08,
+        1.08
+      ]
+    },
+    {
+      "name": "west_lotus_n2",
+      "prop_id": "s_outworld_lianhua_aab8017353",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        0.06,
+        -0.06,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        48.0
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    {
+      "name": "west_leaf_n2",
+      "prop_id": "s_outworld_heyel_c620fbb1e1",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        0.16,
+        0.1,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        14.0
+      ],
+      "scale": [
+        1.02,
+        1.02,
+        1.02
+      ]
+    },
+    {
+      "name": "west_lotus_s1",
+      "prop_id": "s_outworld_lianhua_d447d0ea1c",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 3,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.08,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -30.0
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    {
+      "name": "west_leaf_s1",
+      "prop_id": "s_outworld_heyel_df373b2213",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 4,
+      "align": "base_on_surface",
+      "offset": [
+        -0.14,
+        -0.04,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        25.0
+      ],
+      "scale": [
+        1.06,
+        1.06,
+        1.06
+      ]
+    },
+    {
+      "name": "west_lotus_s2",
+      "prop_id": "s_outworld_lianhua_757ba16179",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 8,
+      "align": "base_on_surface",
+      "offset": [
+        0.08,
+        0.06,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        58.0
+      ],
+      "scale": [
+        1.16,
+        1.16,
+        1.16
+      ]
+    },
+    {
+      "name": "west_leaf_s2",
+      "prop_id": "s_outworld_heyel_aec03cfa27",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 9,
+      "align": "base_on_surface",
+      "offset": [
+        -0.18,
+        -0.08,
+        -0.02
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        -18.0
+      ],
+      "scale": [
+        1.04,
+        1.04,
+        1.04
+      ]
+    },
+    {
+      "name": "east_lantern_balcony_ne",
+      "prop_id": "s_outworld_ltingzi_bd8a8ddbd1",
+      "theme": "rogue5_4-3",
+      "row": 5,
+      "col": 25,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ]
+    },
+    {
+      "name": "east_lantern_north_mid",
+      "prop_id": "s_outworld_ltingzi_2fb505b721",
+      "theme": "rogue5_4-3",
+      "row": 7,
+      "col": 23,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ]
+    },
+    {
+      "name": "east_lantern_gatehouse",
+      "prop_id": "s_outworld_ltingzi_ea34e7d32e",
+      "theme": "rogue5_4-3",
+      "row": 8,
+      "col": 25,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.84,
+        0.84,
+        0.84
+      ]
+    },
+    {
+      "name": "east_lantern_sw",
+      "prop_id": "s_outworld_ltingzi_ea34e7d32e",
+      "theme": "rogue5_4-3",
+      "row": 1,
+      "col": 18,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    {
+      "name": "east_bonsai_se",
+      "prop_id": "s_outworld_item_4defd05ff3",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 27,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.84,
+        0.84,
+        0.84
+      ]
+    },
+    {
+      "name": "east_basin_sw",
+      "prop_id": "s_outworld_item_8691f7bcc6",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 20,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.84,
+        0.84,
+        0.84
+      ]
+    },
+    {
+      "name": "east_rock_south",
+      "prop_id": "s_outworld_stone_baa24d26f4",
+      "theme": "rogue5_4-3",
+      "row": 0,
+      "col": 23,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ]
+    },
+    {
+      "name": "east_veranda_rail_1",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 22,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        -0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "east_veranda_rail_2",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 23,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        -0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "east_veranda_rail_3",
+      "prop_id": "s_outworld_kweilan_178a060076",
+      "theme": "rogue5_4-3",
+      "row": 6,
+      "col": 24,
+      "align": "base_on_surface",
+      "offset": [
+        0.0,
+        -0.44,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "east_willow_nw",
+      "prop_id": "s_outworld_transparent_leaf_52b61b40a1",
+      "theme": "act31side",
+      "row": 7,
+      "col": 19,
+      "align": "base_on_surface",
+      "offset": [
+        0.05,
+        0.08,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    {
+      "name": "east_willow_ne",
+      "prop_id": "s_outworld_transparent_leaf_9ddff30301",
+      "theme": "act31side",
+      "row": 7,
+      "col": 27,
+      "align": "base_on_surface",
+      "offset": [
+        -0.05,
+        0.08,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    {
+      "name": "east_willow_se",
+      "prop_id": "s_outworld_transparent_leaf_713970d363",
+      "theme": "act31side",
+      "row": 1,
+      "col": 28,
+      "align": "base_on_surface",
+      "offset": [
+        0.06,
+        -0.05,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "trap_id": "trap_288_sunmao",
+      "row": 4,
+      "col": 20,
+      "direction": "RIGHT",
+      "hidden": false,
+      "alias": "pillar_sunmao_nw",
+      "skill_index": 0,
+      "main_skill_lvl": 1
+    },
+    {
+      "trap_id": "trap_288_sunmao",
+      "row": 2,
+      "col": 21,
+      "direction": "RIGHT",
+      "hidden": false,
+      "alias": "pillar_sunmao_sw",
+      "skill_index": 0,
+      "main_skill_lvl": 1
+    },
+    {
+      "trap_id": "trap_550_xb2ltr",
+      "row": 4,
+      "col": 24,
+      "direction": "LEFT",
+      "hidden": false,
+      "alias": "pillar_xb2ltr_ne",
+      "skill_index": -1,
+      "main_skill_lvl": 1
+    },
+    {
+      "trap_id": "trap_550_xb2ltr",
+      "row": 2,
+      "col": 25,
+      "direction": "LEFT",
+      "hidden": true,
+      "alias": "pillar_xb2ltr_se",
+      "skill_index": -1,
+      "main_skill_lvl": 1
+    },
+    {
+      "trap_id": "trap_139_dhtl",
+      "row": 5,
+      "col": 21,
+      "direction": "DOWN",
+      "hidden": false,
+      "alias": "sluice_nw_veranda",
+      "skill_index": 1,
+      "main_skill_lvl": 1
+    },
+    {
+      "trap_id": "trap_139_dhtl",
+      "row": 3,
+      "col": 22,
+      "direction": "LEFT",
+      "hidden": false,
+      "alias": "sluice_mid_dam",
+      "skill_index": 1,
+      "main_skill_lvl": 1
+    },
+    {
+      "trap_id": "trap_139_dhtl",
+      "row": 5,
+      "col": 26,
+      "direction": "DOWN",
+      "hidden": false,
+      "alias": "sluice_ne_flank",
+      "skill_index": 1,
+      "main_skill_lvl": 1
+    }
+  ],
+  "token_cards": [],
+  "waters": [
+    {
+      "name": "west_mirrorlake_red",
+      "r0": 0,
+      "c0": 1,
+      "r1": 8,
+      "c1": 11,
+      "water": "rogue5_4-3:MT_MirrorLakeRed_water01",
+      "surface_z": 0.14,
+      "basin_depth": 0.55
+    },
+    {
+      "name": "east_paddy_polluted_west",
+      "r0": 1,
+      "c0": 19,
+      "r1": 4,
+      "c1": 21,
+      "water": "act31side:MT_Cropland_water",
+      "surface_z": -0.025,
+      "basin_depth": 0.0
+    },
+    {
+      "name": "east_paddy_clean_east",
+      "r0": 1,
+      "c0": 23,
+      "r1": 4,
+      "c1": 27,
+      "water": "act31side:MT_Cropland_water",
+      "surface_z": -0.025,
+      "basin_depth": 0.0
+    },
+    {
+      "name": "east_north_canal_w",
+      "r0": 8,
+      "c0": 19,
+      "r1": 8,
+      "c1": 24,
+      "water": "act31side:MT_Cropland_water",
+      "surface_z": 0.06,
+      "basin_depth": 0.45
+    },
+    {
+      "name": "east_north_canal_e",
+      "r0": 8,
+      "c0": 26,
+      "r1": 8,
+      "c1": 27,
+      "water": "act31side:MT_Cropland_water",
+      "surface_z": 0.06,
+      "basin_depth": 0.45
+    }
+  ],
+  "lights": [
+    {
+      "name": "west_vermilion_pool_ne",
+      "kind": "point",
+      "row": 6,
+      "col": 8,
+      "color": [
+        0.92,
+        0.3,
+        0.24
+      ],
+      "intensity": 2.4,
+      "range": 5.5,
+      "height": 2.4
+    },
+    {
+      "name": "west_vermilion_pool_sw",
+      "kind": "point",
+      "row": 3,
+      "col": 3,
+      "color": [
+        0.9,
+        0.28,
+        0.24
+      ],
+      "intensity": 2.2,
+      "range": 5.2,
+      "height": 2.4
+    },
+    {
+      "name": "west_lantern_gold_ne",
+      "kind": "point",
+      "row": 6,
+      "col": 10,
+      "color": [
+        1.0,
+        0.74,
+        0.32
+      ],
+      "intensity": 2.1,
+      "range": 3.4,
+      "height": 1.8
+    },
+    {
+      "name": "west_lantern_gold_nw",
+      "kind": "point",
+      "row": 7,
+      "col": 1,
+      "color": [
+        1.0,
+        0.72,
+        0.3
+      ],
+      "intensity": 2.0,
+      "range": 3.4,
+      "height": 1.8
+    },
+    {
+      "name": "east_thunder_pool_glow",
+      "kind": "point",
+      "row": 3,
+      "col": 24,
+      "color": [
+        0.64,
+        0.9,
+        1.0
+      ],
+      "intensity": 1.8,
+      "range": 6.5,
+      "height": 2.5
+    },
+    {
+      "name": "east_balcony_lantern_ne",
+      "kind": "point",
+      "row": 5,
+      "col": 25,
+      "color": [
+        1.0,
+        0.72,
+        0.34
+      ],
+      "intensity": 1.9,
+      "range": 3.8,
+      "height": 1.9
+    }
+  ],
+  "lighting": {
+    "exposure": 1.78,
+    "mood": null,
+    "shadow_profile": null,
+    "cast_from_backdrop": false,
+    "sun_euler": [
+      30.91,
+      1.75,
+      125.7
+    ],
+    "sun_color": [
+      0.96,
+      0.95,
+      1.0
+    ],
+    "sun_intensity": 1.08,
+    "shadow_strength": 0.36,
+    "ambient_sky": [
+      0.68,
+      0.75,
+      0.88
+    ],
+    "ambient_equator": [
+      0.564,
+      0.623,
+      0.73
+    ],
+    "ambient_ground": [
+      0.394,
+      0.435,
+      0.51
+    ],
+    "area_scale": 0.42,
+    "point_scale": 0.65,
+    "backdrop_color": [
+      0.16,
+      0.14,
+      0.22
+    ]
+  },
+  "custom_manifests": [
+    "ark-battle/custom_units/exports/boss_leizi2/boss_leizi2.manifest.json"
+  ],
+  "enemies": [
+    {
+      "id": "enemy_boss_leizi2",
+      "level": 0
+    },
+    {
+      "id": "enemy_boss_leizi2_p2",
+      "level": 0
+    },
+    {
+      "id": "enemy_2102_dytmbr",
+      "level": 0,
+      "overrides": {
+        "talentBlackboard": {
+          "Eat.hp_ratio": 0.55
+        }
+      }
+    },
+    {
+      "id": "enemy_2103_dykens",
+      "level": 0,
+      "overrides": {
+        "massLevel": 4,
+        "spData": {
+          "maxSp": 4,
+          "initSp": 4
+        }
+      }
+    },
+    {
+      "id": "enemy_2104_dycast",
+      "level": 0,
+      "overrides": {
+        "skills": [
+          {
+            "prefabKey": "GlobalAttack",
+            "initCooldown": 12.0,
+            "cooldown": 16.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "enemy_10165_tjggb",
+      "level": 0
+    },
+    {
+      "id": "enemy_2101_dyspll",
+      "level": 0
+    },
+    {
+      "id": "enemy_2121_dyspl2",
+      "level": 0
+    },
+    {
+      "id": "enemy_1390_dhsbr",
+      "level": 0
+    },
+    {
+      "id": "enemy_1391_dhbow",
+      "level": 0
+    },
+    {
+      "id": "enemy_1392_dhshld",
+      "level": 0,
+      "overrides": {
+        "massLevel": 4,
+        "blockVolume": 2,
+        "immunities": {
+          "stunImmune": true,
+          "sleepImmune": true
+        },
+        "talentBlackboard": {
+          "Passive.extra_value": 25.0
+        }
+      }
+    },
+    {
+      "id": "enemy_1394_dhzts",
+      "level": 0,
+      "overrides": {
+        "immunities": {
+          "frozenImmune": true,
+          "levitateImmune": true
+        },
+        "talentBlackboard": {
+          "Reborning.duration": 4.0,
+          "Reborning.def_add": 0.45
+        }
+      }
+    },
+    {
+      "id": "enemy_1395_dhxts",
+      "level": 0,
+      "overrides": {
+        "moveSpeed": 2.1,
+        "rangeRadius": 0.7
+      }
+    }
+  ],
+  "routes": [
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 7,
+        "col": 4
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 11
+      },
+      "spawnRandomRange": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 4
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 1,
+          "time": 6.0,
+          "position": {
+            "row": 6,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 7,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 5,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 1,
+          "time": 6.0,
+          "position": {
+            "row": 4,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 10
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": false,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 6,
+        "col": 1
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 11
+      },
+      "spawnRandomRange": {
+        "x": 0.12,
+        "y": 0.12
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 2
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 5,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 9
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.08
+          },
+          "randomizeReachOffset": true,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 9
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 10
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": false,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 2,
+        "col": 1
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 11
+      },
+      "spawnRandomRange": {
+        "x": 0.1,
+        "y": 0.1
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 2
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 7
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 7
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 10
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": false,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 2,
+        "col": 1
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 11
+      },
+      "spawnRandomRange": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 2
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 3
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 3
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 7,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 3
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 1,
+          "time": 12.0,
+          "position": {
+            "row": 4,
+            "col": 3
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 3
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 5
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 10
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": false,
+      "visitEveryNodeCenter": true,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 1,
+      "startPosition": {
+        "row": 7,
+        "col": 6
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 11
+      },
+      "spawnRandomRange": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 1,
+          "time": 2.5,
+          "position": {
+            "row": 6,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 8
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 10
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": false,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    }
+  ],
+  "extra_routes": [
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 3,
+        "col": 18
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 28
+      },
+      "spawnRandomRange": {
+        "x": 0.1,
+        "y": 0.1
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 19
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 21
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 22
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 27
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": false,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 3,
+        "col": 18
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 28
+      },
+      "spawnRandomRange": {
+        "x": 0.08,
+        "y": 0.08
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 19
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 19
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 20
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 1,
+          "time": 1.5,
+          "position": {
+            "row": 2,
+            "col": 20
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 20
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 22
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 27
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": true,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 1,
+      "startPosition": {
+        "row": 6,
+        "col": 18
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 28
+      },
+      "spawnRandomRange": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 20
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 7,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 20
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 23
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 5,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 20
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 2,
+            "col": 22
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 27
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": false,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 3,
+        "col": 18
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 28
+      },
+      "spawnRandomRange": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 19
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 21
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 21
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 5,
+            "col": 21
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 21
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 5,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 27
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": true,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    },
+    {
+      "motionMode": 0,
+      "startPosition": {
+        "row": 7,
+        "col": 25
+      },
+      "endPosition": {
+        "row": 3,
+        "col": 28
+      },
+      "spawnRandomRange": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "spawnOffset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "checkpoints": [
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 25
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 7,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 25
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 1,
+          "time": 5.0,
+          "position": {
+            "row": 6,
+            "col": 25
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 6,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 5,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 4,
+            "col": 26
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        },
+        {
+          "type": 0,
+          "time": 0.0,
+          "position": {
+            "row": 3,
+            "col": 27
+          },
+          "reachOffset": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "randomizeReachOffset": false,
+          "reachDistance": 0.0
+        }
+      ],
+      "allowDiagonalMove": true,
+      "visitEveryTileCenter": true,
+      "visitEveryNodeCenter": false,
+      "visitEveryCheckPoint": false
+    }
+  ],
+  "branches": {
+    "east_phase2_wave": {
+      "phases": [
+        {
+          "preDelay": 0.0,
+          "actions": [
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 3.5,
+              "interval": 0.3,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1390_dhsbr",
+              "count": 2,
+              "preDelay": 4.5,
+              "interval": 4.5,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 7.5,
+              "interval": 0.3,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1395_dhxts",
+              "count": 2,
+              "preDelay": 9.0,
+              "interval": 4.0,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 11.5,
+              "interval": 0.3,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_boss_leizi2_p2",
+              "count": 1,
+              "preDelay": 14.5,
+              "interval": 1.0,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": true,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 19.0,
+              "interval": 0.3,
+              "routeIndex": 4,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1392_dhshld",
+              "count": 1,
+              "preDelay": 21.5,
+              "interval": 1.0,
+              "routeIndex": 4,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1391_dhbow",
+              "count": 2,
+              "preDelay": 23.5,
+              "interval": 4.5,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            }
+          ]
+        }
+      ]
+    },
+    "east_phase2_hp78": {
+      "phases": [
+        {
+          "preDelay": 0.0,
+          "actions": [
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 0.0,
+              "interval": 0.3,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1395_dhxts",
+              "count": 2,
+              "preDelay": 2.5,
+              "interval": 4.5,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1394_dhzts",
+              "count": 1,
+              "preDelay": 4.5,
+              "interval": 1.0,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1391_dhbow",
+              "count": 2,
+              "preDelay": 7.5,
+              "interval": 4.5,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1392_dhshld",
+              "count": 1,
+              "preDelay": 5.0,
+              "interval": 2.0,
+              "routeIndex": 4,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": "east_blight_surge",
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1395_dhxts",
+              "count": 1,
+              "preDelay": 9.0,
+              "interval": 2.0,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": "east_blight_surge",
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            }
+          ]
+        }
+      ]
+    },
+    "east_phase2_hp42": {
+      "phases": [
+        {
+          "preDelay": 0.0,
+          "actions": [
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 0.0,
+              "interval": 0.3,
+              "routeIndex": 4,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1392_dhshld",
+              "count": 1,
+              "preDelay": 2.0,
+              "interval": 1.0,
+              "routeIndex": 4,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1394_dhzts",
+              "count": 1,
+              "preDelay": 4.0,
+              "interval": 1.0,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1390_dhsbr",
+              "count": 2,
+              "preDelay": 6.0,
+              "interval": 3.5,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1395_dhxts",
+              "count": 2,
+              "preDelay": 8.5,
+              "interval": 4.0,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1394_dhzts",
+              "count": 1,
+              "preDelay": 10.0,
+              "interval": 2.0,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": "east_blight_surge",
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_1395_dhxts",
+              "count": 1,
+              "preDelay": 11.5,
+              "interval": 2.0,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": "east_blight_surge",
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false,
+              "useExtraRoute": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "waves": [
+    {
+      "preDelay": 1.5,
+      "postDelay": 0.0,
+      "maxTimeWaitingForNextWave": -1.0,
+      "fragments": [
+        {
+          "preDelay": 0.0,
+          "actions": [
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 0.0,
+              "interval": 0.3,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_10165_tjggb",
+              "count": 2,
+              "preDelay": 1.5,
+              "interval": 4.5,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2102_dytmbr",
+              "count": 2,
+              "preDelay": 4.5,
+              "interval": 5.5,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            }
+          ]
+        },
+        {
+          "preDelay": 3.5,
+          "actions": [
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 0.0,
+              "interval": 0.3,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_boss_leizi2",
+              "count": 1,
+              "preDelay": 3.0,
+              "interval": 1.0,
+              "routeIndex": 0,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": true,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2101_dyspll",
+              "count": 2,
+              "preDelay": 6.0,
+              "interval": 4.5,
+              "routeIndex": 4,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": true,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2103_dykens",
+              "count": 1,
+              "preDelay": 8.0,
+              "interval": 1.0,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            }
+          ]
+        },
+        {
+          "preDelay": 4.5,
+          "actions": [
+            {
+              "actionType": 1,
+              "managedByScheduler": true,
+              "key": "",
+              "count": 1,
+              "preDelay": 0.0,
+              "interval": 0.3,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": false,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2104_dycast",
+              "count": 1,
+              "preDelay": 1.5,
+              "interval": 1.0,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2102_dytmbr",
+              "count": 2,
+              "preDelay": 6.0,
+              "interval": 5.5,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2103_dykens",
+              "count": 2,
+              "preDelay": 10.0,
+              "interval": 6.0,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_10165_tjggb",
+              "count": 2,
+              "preDelay": 12.5,
+              "interval": 4.0,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2103_dykens",
+              "count": 1,
+              "preDelay": 8.0,
+              "interval": 2.0,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": "west_elite_ambush",
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2104_dycast",
+              "count": 1,
+              "preDelay": 14.0,
+              "interval": 2.0,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": "west_elite_ambush",
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            }
+          ]
+        },
+        {
+          "preDelay": 10.0,
+          "actions": [
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2102_dytmbr",
+              "count": 1,
+              "preDelay": 0.0,
+              "interval": 1.0,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2103_dykens",
+              "count": 1,
+              "preDelay": 2.0,
+              "interval": 1.0,
+              "routeIndex": 2,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2104_dycast",
+              "count": 1,
+              "preDelay": 5.5,
+              "interval": 1.0,
+              "routeIndex": 3,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2101_dyspll",
+              "count": 2,
+              "preDelay": 7.5,
+              "interval": 4.5,
+              "routeIndex": 4,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": null,
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": true,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": true
+            },
+            {
+              "actionType": 0,
+              "managedByScheduler": true,
+              "key": "enemy_2103_dykens",
+              "count": 1,
+              "preDelay": 4.0,
+              "interval": 2.0,
+              "routeIndex": 1,
+              "blockFragment": false,
+              "autoPreviewRoute": true,
+              "autoDisplayEnemyInfo": false,
+              "isUnharmfulAndAlwaysCountAsKilled": false,
+              "hiddenGroup": "west_elite_ambush",
+              "randomSpawnGroupKey": null,
+              "randomSpawnGroupPackKey": null,
+              "randomType": 0,
+              "refreshType": 0,
+              "weight": 0,
+              "dontBlockWave": false,
+              "forceBlockWaveInBranch": false,
+              "notCountInTotal": false
+            }
+          ]
+        }
+      ],
+      "advancedWaveTag": null
+    }
+  ],
+  "level_options": {
+    "initialCost": 30,
+    "maxCost": 99,
+    "maxLifePoint": 10,
+    "characterLimit": 9,
+    "moveMultiplier": 0.5,
+    "bgmEvent": "wetfield_bat01_ease"
+  },
+  "affixes": [
+    {
+      "id": "mirrorlake_blight_env",
+      "name": "常驻环境：怀黍离田地病害",
+      "description": "东镜湖西水田初始染病（3,20 病害值 100），由三道阻流阀与东侧净水田、北侧干廊隔离。",
+      "enabled": true,
+      "category": "mechanic",
+      "scope": "always",
+      "score": 0.0,
+      "mutex_group": null,
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "env_system_new",
+          "blackboard": {
+            "key": "env_010_act31side_pollute",
+            "init_pollut_value": "3,20:100",
+            "hp_recovery_per_sec": 50.0,
+            "damage_ratio": 3.0,
+            "basic_damage": 20.0,
+            "first_basic_damage": 100.0,
+            "first_damage_ratio": 9.0
+          },
+          "selector": {
+            "professionMask": 1023,
+            "buildableMask": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "mirrorlake_challenge",
+      "name": "突袭：雷霆威压",
+      "description": "所有敌方生命值提升至 125%、攻击力提升至 120%，且西镜湖中枢高台 (5,6) 禁止部署。",
+      "enabled": true,
+      "category": "enemy",
+      "scope": "challenge",
+      "score": 0.0,
+      "mutex_group": null,
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "enemy_attribute_mul",
+          "blackboard": {
+            "max_hp": 1.25,
+            "atk": 1.2
+          }
+        },
+        {
+          "key": "global_forbid_location",
+          "blackboard": {
+            "location": "(5,6)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract_boss_thunder_2",
+      "name": "司霆惊蛰：天威难测 II",
+      "description": "<司霆惊蛰> 一、二阶段生命值 +40%，攻击力 +15%。",
+      "enabled": false,
+      "category": "enemy",
+      "scope": "optional",
+      "score": 2.0,
+      "mutex_group": "boss_tier",
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "enemy_attribute_additive_mul",
+          "blackboard": {
+            "enemy": "enemy_boss_leizi2",
+            "max_hp": 0.4,
+            "atk": 0.15
+          }
+        },
+        {
+          "key": "enemy_attribute_additive_mul",
+          "blackboard": {
+            "enemy": "enemy_boss_leizi2_p2",
+            "max_hp": 0.4,
+            "atk": 0.15
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract_boss_thunder_3",
+      "name": "司霆惊蛰：天威难测 III",
+      "description": "<司霆惊蛰> 一、二阶段生命值 +80%，攻击力 +30%，攻击速度 +20。",
+      "enabled": false,
+      "category": "enemy",
+      "scope": "optional",
+      "score": 3.0,
+      "mutex_group": "boss_tier",
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "enemy_attribute_additive_mul",
+          "blackboard": {
+            "enemy": "enemy_boss_leizi2",
+            "max_hp": 0.8,
+            "atk": 0.3
+          }
+        },
+        {
+          "key": "enemy_attribute_additive_mul",
+          "blackboard": {
+            "enemy": "enemy_boss_leizi2_p2",
+            "max_hp": 0.8,
+            "atk": 0.3
+          }
+        },
+        {
+          "key": "enemy_attribute_add",
+          "blackboard": {
+            "enemy": "enemy_boss_leizi2",
+            "attack_speed": 20.0
+          }
+        },
+        {
+          "key": "enemy_attribute_add",
+          "blackboard": {
+            "enemy": "enemy_boss_leizi2_p2",
+            "attack_speed": 20.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract_west_ambush_2",
+      "name": "目标：赤镜伏兵",
+      "description": "第一幕西镜湖启用隐藏伏兵组（额外 <平剑客> 与 <靳天师>），所有敌方移速提升 15%。",
+      "enabled": false,
+      "category": "enemy",
+      "scope": "optional",
+      "score": 2.0,
+      "mutex_group": null,
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "level_hidden_group_enable",
+          "blackboard": {
+            "key": "west_elite_ambush"
+          }
+        },
+        {
+          "key": "enemy_attribute_mul",
+          "blackboard": {
+            "move_speed": 1.15
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract_east_blight_3",
+      "name": "目标：浊浪翻涌",
+      "description": "第二幕东镜湖启用隐藏浊浪精锐组（额外 <肮>、<瘴> 与双路 <田鼷>），且 <肮> 与 <瘴> 生命值 +40%。",
+      "enabled": false,
+      "category": "enemy",
+      "scope": "optional",
+      "score": 3.0,
+      "mutex_group": null,
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "level_hidden_group_enable",
+          "blackboard": {
+            "key": "east_blight_surge"
+          }
+        },
+        {
+          "key": "enemy_attribute_additive_mul",
+          "blackboard": {
+            "enemy": "enemy_1392_dhshld",
+            "max_hp": 0.4
+          }
+        },
+        {
+          "key": "enemy_attribute_additive_mul",
+          "blackboard": {
+            "enemy": "enemy_1394_dhzts",
+            "max_hp": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract_dp_tax_2",
+      "name": "环境：重税行军",
+      "description": "所有我方单位部署费用 +4。",
+      "enabled": false,
+      "category": "ally",
+      "scope": "optional",
+      "score": 2.0,
+      "mutex_group": "ally_constraint",
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "char_cost_add",
+          "blackboard": {
+            "value": 4.0
+          },
+          "selector": {
+            "professionMask": 1023,
+            "buildableMask": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract_life_seal_2",
+      "name": "环境：背水一战",
+      "description": "我方目标生命上限降至 1。",
+      "enabled": false,
+      "category": "global",
+      "scope": "optional",
+      "score": 2.0,
+      "mutex_group": "ally_constraint",
+      "essential": false,
+      "source": "custom",
+      "source_ref": null,
+      "runes": [
+        {
+          "key": "global_lifepoint",
+          "blackboard": {
+            "value": 1.0
+          }
+        }
+      ]
+    }
+  ],
+  "options": {
+    "per_cell_ground_graphics": false,
+    "void_policy": "explicit",
+    "enable_functional_fallbacks": true,
+    "use_theme_backdrop_ring": false
+  }
+}

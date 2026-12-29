@@ -1,0 +1,685 @@
+{
+  "schema": "ark-custom-operator-v1",
+  "id": "char_custom_ember_cantor",
+  "name": "歌者",
+  "description": "擅长精准锁敌与元素损伤协同的巫役干员。攻击优先选择防御力最高的敌人并可无视隐匿与迷彩效果；能为陷入狂躁损伤爆发的友方提供持续生命恢复，亦可开启悼亡将战场上的伤害与治疗折射为各类元素损伤。",
+  "trait_description": "攻击造成<@ba.kw>法术伤害</>，可以造成<@ba.kw>元素损伤</>",
+  "rarity": 6,
+  "chassis": {
+    "external_spine": {
+      "skeleton_file": "assets/char_custom_ember_cantor/spine/singer.skel",
+      "atlas_file": "assets/char_custom_ember_cantor/spine/singer.atlas.txt",
+      "textures": [
+        "assets/char_custom_ember_cantor/spine/singer.png"
+      ],
+      "scale": 0.01,
+      "graphic_scale": 0.27,
+      "graphic_offset": [
+        0.0,
+        -0.2,
+        -0.06
+      ],
+      "default_face": "LEFT",
+      "muzzle_pos": [
+        2.9917,
+        2.1245,
+        0.0
+      ],
+      "hit_pos": [
+        0.0,
+        1.31,
+        0.0
+      ],
+      "head_pos": [
+        0.0,
+        4.0,
+        -0.2
+      ],
+      "straight_alpha": false,
+      "animations": [
+        {
+          "anim_key": "Attack",
+          "anim_name": "Attack",
+          "loop": false,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Default",
+          "anim_name": "Default",
+          "loop": false,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Default_2",
+          "anim_name": "Default_2",
+          "loop": false,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Die",
+          "anim_name": "Die",
+          "loop": false,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Idle",
+          "anim_name": "Idle",
+          "loop": true,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Skill",
+          "anim_name": "Skill",
+          "loop": false,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Skill_2",
+          "anim_name": "Skill_2",
+          "loop": false,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Skill_3_Begin",
+          "anim_name": "Idle_2_begin",
+          "loop": false,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Skill_3_Loop",
+          "anim_name": "Idle_2_loop",
+          "loop": true,
+          "speed": 1.0
+        },
+        {
+          "anim_key": "Skill_3_End",
+          "anim_name": "Idle_2_end",
+          "loop": false,
+          "speed": 1.0
+        }
+      ],
+      "mix_settings": [
+        {
+          "source_anim_name": "Idle_2_loop",
+          "target_anim_name": "Idle",
+          "mix_anim_name": "Idle_2_end"
+        },
+        {
+          "source_anim_name": "Idle_2_begin",
+          "target_anim_name": "Idle",
+          "mix_anim_name": "Idle_2_end"
+        }
+      ]
+    },
+    "profession": "SUPPORT",
+    "sub_profession_id": "ritualist",
+    "position": "RANGED",
+    "avatar_file": "assets/char_custom_ember_cantor/ui/avatar.png",
+    "portrait_file": "assets/char_custom_ember_cantor/ui/portrait.png"
+  },
+  "stats": {
+    "max_hp": 1680,
+    "atk": 470,
+    "def": 135,
+    "magic_resistance": 25.0,
+    "cost": 16,
+    "block_cnt": 1,
+    "base_attack_time": 1.6,
+    "attack_speed": 100.0,
+    "respawn_time": 70
+  },
+  "base_range": {
+    "mode": "preset",
+    "range_id": "y-2"
+  },
+  "base_attack": {
+    "damage_type": "MAGICAL",
+    "ignore_camouflage": true,
+    "target_options": {
+      "target_side": "ENEMY",
+      "target_motion": "ALL",
+      "target_category": "DEFAULT",
+      "enable_advanced_options": true,
+      "ignore_target_free": true,
+      "only_ignore_some_of_target_free_case": true,
+      "abnormal_flag": "INVISIBLE",
+      "purpose_mask": "DAMAGE"
+    },
+    "target_priority": "DEF_DES",
+    "projectile_key": "projectile_enemy_smephi"
+  },
+  "custom_effects": [
+    {
+      "effect_key": "ember_cantor_s3_range",
+      "source_effect_key": "cello_skill_03_buff_range",
+      "desaturate": 1.0,
+      "tint": [
+        0.92,
+        0.94,
+        0.98,
+        1.0
+      ],
+      "brightness": 1.15,
+      "grade_textures": true,
+      "sub_effect_overrides": {
+        "cello_skill_03_buff_range_end": "ember_cantor_s3_range_end",
+        "cello_buff_01": ""
+      }
+    },
+    {
+      "effect_key": "ember_cantor_s3_range_end",
+      "source_effect_key": "cello_skill_03_buff_range_end",
+      "desaturate": 1.0,
+      "tint": [
+        0.92,
+        0.94,
+        0.98,
+        1.0
+      ],
+      "brightness": 1.15,
+      "grade_textures": true
+    }
+  ],
+  "custom_buffs": [
+    {
+      "buff_key": "ember_cantor_t1_regen",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "HP_RECOVERY_PER_SEC",
+          "formula_item": "ADDITION",
+          "value": 80.0
+        }
+      ]
+    },
+    {
+      "buff_key": "ember_cantor_t1_aura",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "kind": "raw_node",
+            "node_type": "IsTargetInEPBreakRecovery",
+            "fields": {
+              "_target": "BUFF_OWNER",
+              "_checkRecoveryType": true,
+              "_elementType": "ANGER"
+            }
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "ember_cantor_t1_regen",
+            "target": "BUFF_OWNER",
+            "is_derived": true,
+            "finish_with_parent": true
+          }
+        ],
+        "ON_EP_BREAK_START": [
+          {
+            "kind": "raw_node",
+            "node_type": "IsTargetInEPBreakRecovery",
+            "fields": {
+              "_target": "BUFF_OWNER",
+              "_checkRecoveryType": true,
+              "_elementType": "ANGER"
+            }
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "ember_cantor_t1_regen",
+            "target": "BUFF_OWNER",
+            "is_derived": true,
+            "finish_with_parent": true
+          }
+        ],
+        "ON_EP_BREAK_FINISH": [
+          {
+            "kind": "remove_buff",
+            "buff_key": "ember_cantor_t1_regen",
+            "target": "BUFF_OWNER"
+          }
+        ],
+        "ON_BUFF_FINISH": [
+          {
+            "kind": "remove_buff",
+            "buff_key": "ember_cantor_t1_regen",
+            "target": "BUFF_OWNER"
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "ember_cantor_s1_anger_ep",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "blackboard": {
+        "ep_damage_ratio": 0.15
+      },
+      "events": {
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "ApplyElementDamageBasedOnDamageValue",
+            "fields": {
+              "_elementType": "ANGER",
+              "_sourceType": "BUFF_OWNER",
+              "_targetType": "MODIFIER_TARGET",
+              "_filterDamageType": false,
+              "_damageMask": "ANY_ATTACK"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "ember_cantor_s1_cast",
+      "life_time_type": "IMMEDIATELY",
+      "override_type": "DEFAULT",
+      "status_resistable": "NO",
+      "blackboard": {
+        "atk_scale": 1.6,
+        "max_target": 3.0,
+        "range_id": "y-2"
+      },
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "kind": "apply_buff",
+            "buff_key": "ember_cantor_s1_anger_ep",
+            "target": "BUFF_OWNER"
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "AOEDamage",
+            "fields": {
+              "_useAbilitySourceSide": false,
+              "_sourceType": "BUFF_OWNER",
+              "_targetType": "BUFF_OWNER",
+              "_damageType": "MAGICAL",
+              "_sourceApplyWay": "RANGED",
+              "_targetOptions": {
+                "target_side": "ENEMY",
+                "target_motion": "ALL",
+                "target_category": "DEFAULT",
+                "enable_advanced_options": true,
+                "ignore_target_free": true,
+                "only_ignore_some_of_target_free_case": true,
+                "abnormal_flag": "INVISIBLE",
+                "purpose_mask": "DAMAGE"
+              },
+              "_excludeTarget": false,
+              "_rangeId": "y-2",
+              "_useRadius": false,
+              "_damageScale": "atk_scale",
+              "_buffs": [
+                "ember_cantor_s1_mr_shred"
+              ],
+              "_attackType": "NORMAL",
+              "_createEffect": false,
+              "_maxTargetCountKey": "max_target",
+              "_filterType": "DEF_DES"
+            }
+          },
+          {
+            "kind": "remove_buff",
+            "buff_key": "ember_cantor_s1_anger_ep",
+            "target": "BUFF_OWNER"
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "ember_cantor_s1_mr_shred",
+      "life_time_type": "LIMITED",
+      "life_time": 6.0,
+      "duration_key": "mr_shred_duration",
+      "override_type": "EXTEND",
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "MAGIC_RESISTANCE",
+          "formula_item": "ADDITION",
+          "value": -15.0
+        }
+      ]
+    },
+    {
+      "buff_key": "ember_cantor_s2_splash",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "blackboard": {
+        "range_radius": 0.75,
+        "splash_scale": 0.5
+      },
+      "events": {
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterAttackType": true,
+              "_attackTypeFilter": "NORMAL",
+              "_filterDamageType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "AOEDamage",
+            "fields": {
+              "_useAbilitySourceSide": false,
+              "_sourceType": "BUFF_OWNER",
+              "_targetType": "MODIFIER_TARGET",
+              "_damageType": "MAGICAL",
+              "_sourceApplyWay": "RANGED",
+              "_targetOptions": {
+                "target_side": "ENEMY",
+                "target_motion": "ALL",
+                "target_category": "DEFAULT",
+                "enable_advanced_options": true,
+                "ignore_target_free": true,
+                "only_ignore_some_of_target_free_case": true,
+                "abnormal_flag": "INVISIBLE",
+                "purpose_mask": "DAMAGE"
+              },
+              "_excludeTarget": true,
+              "_useRadius": true,
+              "_radius": 0.75,
+              "_damageScale": "splash_scale",
+              "_attackType": "SPLASH",
+              "_createEffect": false,
+              "_filterType": "ALL"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "ember_cantor_s3_enemy_echo",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO"
+    },
+    {
+      "buff_key": "ember_cantor_s3_ally_frenzy",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO"
+    },
+    {
+      "buff_key": "ember_cantor_t2_atk_stack",
+      "life_time_type": "INFINITY",
+      "override_type": "STACK",
+      "max_stack_cnt": 4,
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 0.05
+        }
+      ]
+    },
+    {
+      "buff_key": "ember_cantor_t2_aspd_stack",
+      "life_time_type": "INFINITY",
+      "override_type": "STACK",
+      "max_stack_cnt": 4,
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "ATTACK_SPEED",
+          "formula_item": "ADDITION",
+          "value": 5.0
+        }
+      ]
+    },
+    {
+      "buff_key": "ember_cantor_s3_border",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "effect_key": "ember_cantor_s3_range"
+    }
+  ],
+  "talents": [
+    {
+      "id": "t1_frenzy_vitality",
+      "name": "狂躁律动",
+      "description": "攻击范围内处于<$ba.dt.rampage>狂躁损伤</>爆发期间的友方单位每秒恢复80点生命；自身优先攻击防御力最高的敌人，且攻击无视<$ba.invisible>隐匿</>与<$ba.camou>迷彩</>效果",
+      "buff_keys": [],
+      "auras": [
+        {
+          "id": "aura_t1_anger_regen",
+          "active_when": "always",
+          "range_mode": "attack_range",
+          "target_side": "ALLY",
+          "target_motion": "ALL",
+          "target_category": "DEFAULT",
+          "self_option": "INCLUDE",
+          "remove_when_target_leave": true,
+          "buff_keys": [
+            "ember_cantor_t1_aura"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2_elegy_crescendo",
+      "name": "哀歌",
+      "description": "全场友方元素损伤爆发时，自身攻击力+5%，最多叠加4层；全场敌方元素损伤爆发时，自身攻击速度+5，最多叠加4层",
+      "buff_keys": []
+    }
+  ],
+  "skills": [
+    {
+      "slot": 1,
+      "id": "sk_ember_cantor_1",
+      "name": "礼赞",
+      "description": "立即对攻击范围内最多<@ba.vup>3</>名防御力最高的敌人造成相当于攻击力<@ba.vup>160%</>的法术伤害并附带相当于伤害值<@ba.vup>15%</>的<$ba.dt.rampage>狂躁损伤</>，同时使其法术抗性<@ba.vup>-15</>，持续<@ba.vup>6</>秒",
+      "icon_id": "skchr_cello_1",
+      "skill_class": "CastSkill",
+      "skill_type": "MANUAL",
+      "sp": {
+        "type": "INCREASE_WITH_TIME",
+        "init": 5,
+        "cost": 12,
+        "max_charge": 1
+      },
+      "duration_type": "NONE",
+      "duration": 0.0,
+      "buff_keys": [
+        "ember_cantor_s1_cast"
+      ],
+      "begin_effects": [],
+      "icon_file": "assets/char_custom_ember_cantor/ui/skill_1_sk_ember_cantor_1.png"
+    },
+    {
+      "slot": 2,
+      "id": "sk_ember_cantor_2",
+      "name": "颂词",
+      "description": "<@ba.rem>可以在下列状态和初始状态间切换：</>\n攻击范围<@ba.vup>改变</>，同时攻击<@ba.vup>2</>个目标，攻击时对目标周围敌人造成相当于攻击力<@ba.vup>50%</>的法术溅射伤害",
+      "icon_id": "skchr_cello_2",
+      "skill_class": "ToggleSkill",
+      "skill_type": "MANUAL",
+      "sp": {
+        "type": "INCREASE_WITH_TIME",
+        "init": 0,
+        "cost": 5,
+        "max_charge": 1
+      },
+      "duration_type": "NONE",
+      "duration": 0.0,
+      "range": {
+        "mode": "grid",
+        "grids": [
+          [
+            -1,
+            0
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            -1,
+            2
+          ],
+          [
+            -1,
+            3
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      },
+      "attack_override": {
+        "max_targets": 2,
+        "damage_type": "MAGICAL",
+        "reset_attack_cd": true
+      },
+      "buff_keys": [
+        "ember_cantor_s2_splash"
+      ],
+      "begin_effects": [],
+      "icon_file": "assets/char_custom_ember_cantor/ui/skill_2_sk_ember_cantor_2.png"
+    },
+    {
+      "slot": 3,
+      "id": "sk_ember_cantor_3",
+      "name": "悼亡",
+      "description": "攻击范围扩大，持续<@ba.vup>45</>秒，攻击随机选取攻击范围内<@ba.vup>3</>名友方干员回复相当于攻击力<@ba.vup>100%</>的生命（优先选择不重复目标，目标不足时可重复选择同一目标）；攻击范围内的敌人受到法术/物理/真实伤害时，分别附带相当于伤害值<@ba.vup>25%</>的<$ba.dt.burning2>灼燃损伤</>/<$ba.dt.erosion2>侵蚀损伤</>/<$ba.dt.neural2>神经损伤</>（单次最高<@ba.vup>500</>点）；攻击范围内的友方单位受到治疗时，附带相当于治疗量<@ba.vup>60%</>的<$ba.dt.rampage>狂躁损伤</>\n<@ba.rem>可随时停止技能</>",
+      "icon_id": "skchr_cello_3",
+      "skill_class": "CastSkillWithSuspendable",
+      "skill_type": "MANUAL",
+      "sp": {
+        "type": "INCREASE_WITH_TIME",
+        "init": 15,
+        "cost": 30,
+        "max_charge": 1
+      },
+      "duration_type": "NONE",
+      "duration": 45.0,
+      "range": {
+        "mode": "preset",
+        "range_id": "y-8"
+      },
+      "attack_override": {
+        "ability_class": "Heal",
+        "damage_type": "HEAL",
+        "target_side": "ALLY",
+        "target_motion": "ALL",
+        "target_priority": "HP_RATIO_NOT_FULL_ASC",
+        "target_options": {
+          "target_side": "ALLY",
+          "target_motion": "ALL",
+          "target_category": "DEFAULT",
+          "purpose_mask": "HEAL"
+        },
+        "anim_key": "",
+        "wait_for_attack_event": false,
+        "has_no_action_node": true,
+        "reset_attack_cd": true
+      },
+      "restart_fsm_on_end": true,
+      "buff_keys": [
+        "ember_cantor_s3_border"
+      ],
+      "auras": [
+        {
+          "id": "aura_s3_enemy_echo",
+          "active_when": "skill_active",
+          "range_mode": "attack_range",
+          "target_side": "ENEMY",
+          "target_motion": "ALL",
+          "target_category": "DEFAULT",
+          "self_option": "EXCLUDE",
+          "remove_when_target_leave": true,
+          "buff_keys": [
+            "ember_cantor_s3_enemy_echo"
+          ]
+        },
+        {
+          "id": "aura_s3_ally_frenzy",
+          "active_when": "skill_active",
+          "range_mode": "attack_range",
+          "target_side": "ALLY",
+          "target_motion": "ALL",
+          "target_category": "DEFAULT",
+          "self_option": "INCLUDE",
+          "remove_when_target_leave": true,
+          "buff_keys": [
+            "ember_cantor_s3_ally_frenzy"
+          ]
+        }
+      ],
+      "begin_effects": [],
+      "channeling_anim": {
+        "begin_anim": "Skill_3_Begin",
+        "loop_anim": "Skill_3_Loop",
+        "end_anim": "Skill_3_End",
+        "play_idle_anim_in_the_end": false
+      },
+      "animator_hooker": {
+        "exclude_anim_keys": [
+          "Born",
+          "Idle",
+          "Attack"
+        ]
+      },
+      "icon_file": "assets/char_custom_ember_cantor/ui/skill_3_sk_ember_cantor_3.png"
+    }
+  ],
+  "extra_effects": [
+    "agoat2_skill_03_hit_01",
+    "cello_skill_03_buff_range",
+    "cello_skill_03_buff_range_end"
+  ],
+  "script_file": "scripts/char_custom_ember_cantor.js",
+  "acceptance_criteria": [
+    {
+      "description": "Zero runtime errors",
+      "metric": "runtime_errors_count",
+      "op": "==",
+      "expected": 0
+    },
+    {
+      "description": "Base atk == 470",
+      "metric": "stats_idle.atk",
+      "op": "==",
+      "expected": 470
+    }
+  ]
+}

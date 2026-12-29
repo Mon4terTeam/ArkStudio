@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 444" width="100%" style="max-width:920px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="444" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">技能生命周期、派生体系与 Behaviour 概览</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">核心状态流转</text><line x1="133" y1="52" x2="151" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="157" y="56" font-size="12" fill="#6b7280">派生子类族</text><line x1="230" y1="52" x2="248" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="254" y="56" font-size="12" fill="#6b7280">可插拔 Behaviour</text>
+  <rect x="20" y="72" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="98.5" font-size="13.5" font-weight="700" fill="#111827">核心生命周期流转</text><rect x="20" y="196" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="222.5" font-size="13.5" font-weight="700" fill="#111827">27 类 BasicSkill 派生体系</text><rect x="20" y="320" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="346.5" font-size="13.5" font-weight="700" fill="#111827">20 类 Behaviour 扩展插件</text>
+  <g>
+  <defs><clipPath id="clip_36_108_0"><rect x="36" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="108" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="108" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_36_108_0)"/>
+  <text x="49" y="129" font-size="12.5" font-weight="700" fill="#111827">待机与充能</text>
+  <text x="49" y="145.0" font-size="11.2" fill="#4b5563">监听 SP 满与按键指令</text>
+  <text x="49" y="160.5" font-size="11.2" fill="#4b5563">满足条件切入开启</text>
+</g><g>
+  <defs><clipPath id="clip_330_108_1"><rect x="330" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="108" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="330" y="108" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_330_108_1)"/>
+  <text x="343" y="129" font-size="12.5" font-weight="700" fill="#111827">持续生效（OnSkill）</text>
+  <text x="343" y="145.0" font-size="11.2" fill="#4b5563">锁或扣 SP，改范围/攻速</text>
+  <text x="343" y="160.5" font-size="11.2" fill="#4b5563">托管持续 Buff 与弹药</text>
+</g><g>
+  <defs><clipPath id="clip_624_108_2"><rect x="624" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="108" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="624" y="108" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_624_108_2)"/>
+  <text x="637" y="129" font-size="12.5" font-weight="700" fill="#111827">终止与清理</text>
+  <text x="637" y="145.0" font-size="11.2" fill="#4b5563">耗尽、手关或异常打断</text>
+  <text x="637" y="160.5" font-size="11.2" fill="#4b5563">清理衍生效果回到待机</text>
+</g><g>
+  <defs><clipPath id="clip_36_232_3"><rect x="36" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="232" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="232" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_36_232_3)"/>
+  <text x="49" y="253" font-size="12.5" font-weight="700" fill="#111827">常规与永续切换</text>
+  <text x="49" y="269.0" font-size="11.2" fill="#4b5563">限时爆发 / 永续暖机</text>
+  <text x="49" y="284.5" font-size="11.2" fill="#4b5563">可开关切换态技能</text>
+</g><g>
+  <defs><clipPath id="clip_330_232_4"><rect x="330" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="232" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="330" y="232" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_330_232_4)"/>
+  <text x="343" y="253" font-size="12.5" font-weight="700" fill="#111827">强击与蓄力弹药</text>
+  <text x="343" y="269.0" font-size="11.2" fill="#4b5563">下次普攻替换技能</text>
+  <text x="343" y="284.5" font-size="11.2" fill="#4b5563">弹药计数与超载蓄力</text>
+</g><g>
+  <defs><clipPath id="clip_624_232_5"><rect x="624" y="232" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="232" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="624" y="232" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_624_232_5)"/>
+  <text x="637" y="253" font-size="12.5" font-weight="700" fill="#111827">瞬发与特化子类</text>
+  <text x="637" y="269.0" font-size="11.2" fill="#4b5563">全图瞬发、召唤与变身</text>
+  <text x="637" y="284.5" font-size="11.2" fill="#4b5563">形态切换与联动技</text>
+</g><g>
+  <defs><clipPath id="clip_36_356_6"><rect x="36" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="356" width="260" height="58" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="36" y="356" width="4.5" height="58" fill="#22c55e" clip-path="url(#clip_36_356_6)"/>
+  <text x="49" y="377" font-size="12.5" font-weight="700" fill="#111827">动画与特效插件</text>
+  <text x="49" y="393.0" font-size="11.2" fill="#4b5563">接管技能动作与蓄力特效</text>
+  <text x="49" y="408.5" font-size="11.2" fill="#4b5563">同步语音与镜头提示</text>
+</g><g>
+  <defs><clipPath id="clip_330_356_7"><rect x="330" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="356" width="260" height="58" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="330" y="356" width="4.5" height="58" fill="#22c55e" clip-path="url(#clip_330_356_7)"/>
+  <text x="343" y="377" font-size="12.5" font-weight="700" fill="#111827">条件与范围改写</text>
+  <text x="343" y="393.0" font-size="11.2" fill="#4b5563">动态扩展或锁定攻击格</text>
+  <text x="343" y="408.5" font-size="11.2" fill="#4b5563">附加释放前提校验</text>
+</g><g>
+  <defs><clipPath id="clip_624_356_8"><rect x="624" y="356" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="356" width="260" height="58" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="624" y="356" width="4.5" height="58" fill="#22c55e" clip-path="url(#clip_624_356_8)"/>
+  <text x="637" y="377" font-size="12.5" font-weight="700" fill="#111827">手牌与部署联动</text>
+  <text x="637" y="393.0" font-size="11.2" fill="#4b5563">光环影响待部署区</text>
+  <text x="637" y="408.5" font-size="11.2" fill="#4b5563">联动撤退、回费与召唤</text>
+</g>
+  <polyline points="296,137 330,137" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="590,137 624,137" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="754,166 754,180 166,180 166,166" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-blue)"/><polyline points="460,166 460,232" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="460,290 460,356" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/>
+  
+</svg>

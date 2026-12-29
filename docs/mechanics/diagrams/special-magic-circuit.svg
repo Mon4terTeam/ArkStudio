@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 200" width="100%" style="max-width:920px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="200" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">重整束流：路径推演、回音壁反射与 Buff 驱动</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">束流路径生成</text><line x1="133" y1="52" x2="151" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="157" y="56" font-size="12" fill="#6b7280">干员与回音壁转向</text><line x1="266" y1="52" x2="284" y2="52" stroke="#22c55e" stroke-width="2.2"/><text x="290" y="56" font-size="12" fill="#6b7280">进出束流事件</text>
+  <rect x="20" y="72" width="880" height="108" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="98.5" font-size="13.5" font-weight="700" fill="#111827">重整束流（MagicCircuitController）路径推演与联动</text>
+  <g>
+  <defs><clipPath id="clip_36_108_0"><rect x="36" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="108" width="260" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="108" width="4.5" height="58" fill="#3b82f6" clip-path="url(#clip_36_108_0)"/>
+  <text x="49" y="129" font-size="12.5" font-weight="700" fill="#111827">防相交防成环与截断</text>
+  <text x="49" y="145.0" font-size="11.2" fill="#4b5563">遇已占格即停，防交叉成环</text>
+  <text x="49" y="160.5" font-size="11.2" fill="#4b5563">障碍格计入末梢格后再截断</text>
+</g><g>
+  <defs><clipPath id="clip_330_108_1"><rect x="330" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="330" y="108" width="260" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="330" y="108" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_330_108_1)"/>
+  <text x="343" y="129" font-size="12.5" font-weight="700" fill="#111827">干员折射与回音壁反射</text>
+  <text x="343" y="145.0" font-size="11.2" fill="#4b5563">8 职业干员按朝向折射出口</text>
+  <text x="343" y="160.5" font-size="11.2" fill="#4b5563">回音壁两面反射，背面截断</text>
+</g><g>
+  <defs><clipPath id="clip_624_108_2"><rect x="624" y="108" width="260" height="58" rx="8"/></clipPath></defs>
+  <rect x="624" y="108" width="260" height="58" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="624" y="108" width="4.5" height="58" fill="#22c55e" clip-path="url(#clip_624_108_2)"/>
+  <text x="637" y="129" font-size="12.5" font-weight="700" fill="#111827">异步校验与技力事件</text>
+  <text x="637" y="145.0" font-size="11.2" fill="#4b5563">维护干员与敌人束流引用计数</text>
+  <text x="637" y="160.5" font-size="11.2" fill="#4b5563">派发进出事件由 Buff 算技力</text>
+</g>
+  <polyline points="296,137 330,137" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="590,137 624,137" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/>
+  
+</svg>

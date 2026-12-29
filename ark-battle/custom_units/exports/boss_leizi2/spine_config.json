@@ -1,0 +1,551 @@
+{
+  "schema": "ark-boss-spine-config-v1",
+  "boss_id": "boss_leizi2",
+  "boss_name": "司霆惊蛰",
+  "source_operator_id": "char_1043_leizi2",
+  "source_bundle": "game/Arknights/Arknights_Data/StreamingAssets/AB/Windows/chararts/char_1043_leizi2.ab",
+  "official_art_only": true,
+  "external_spine": {
+    "skeleton_file": "exports/boss_leizi2/boss_leizi2.json",
+    "pristine_skel_file": "exports/boss_leizi2/boss_leizi2.skel",
+    "atlas_file": "exports/boss_leizi2/boss_leizi2.atlas.txt",
+    "textures": [
+      "exports/boss_leizi2/boss_leizi2.png"
+    ],
+    "scale": 0.01,
+    "graphic_scale": 0.32,
+    "graphic_offset": [
+      0.0,
+      -0.16,
+      -0.1
+    ],
+    "default_face": "LEFT",
+    "default_face_enum": 3,
+    "muzzle_pos": [
+      0.45,
+      1.85,
+      0.0
+    ],
+    "hit_pos": [
+      0.0,
+      1.8,
+      0.0
+    ],
+    "head_pos": [
+      0.0,
+      4.1,
+      -0.1
+    ],
+    "straight_alpha": true,
+    "animations": [
+      {
+        "anim_key": "Default",
+        "anim_name": "Default",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Born",
+        "anim_name": "Start",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Idle",
+        "anim_name": "Idle_Ground",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Move",
+        "anim_name": "Move",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Attack",
+        "anim_name": "Skill_2_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Die",
+        "anim_name": "Die2",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Idle_Ground",
+        "anim_name": "Idle_Ground",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Idle_Air",
+        "anim_name": "Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Move_Ground",
+        "anim_name": "Move",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Move_P2",
+        "anim_name": "Move_P2",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Move_Fly",
+        "anim_name": "Move_Fly",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Combo_3",
+        "anim_name": "Combo_3",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Die_Ground",
+        "anim_name": "Die2",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Die_Air",
+        "anim_name": "Die",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_1_Begin",
+        "anim_name": "Skill_1_Begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_1_End",
+        "anim_name": "Skill_1_End",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_2_Begin",
+        "anim_name": "Skill_2_Begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_2_Idle",
+        "anim_name": "Skill_2_Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_2_Loop",
+        "anim_name": "Skill_2_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_2_End",
+        "anim_name": "Skill_2_End",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_Down_2_Loop",
+        "anim_name": "Skill_Down_2_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_3_Begin",
+        "anim_name": "Skill_3_Begin",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_3_Idle",
+        "anim_name": "Skill_3_Idle",
+        "loop": true,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_3_Loop",
+        "anim_name": "Skill_3_Loop",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      },
+      {
+        "anim_key": "Skill_3_End",
+        "anim_name": "Skill_3_End",
+        "loop": false,
+        "speed": 1.0,
+        "ignore_missing": false
+      }
+    ],
+    "mix_settings": []
+  },
+  "phase_anim_maps": {
+    "phase1_ground": {
+      "Idle": "Idle_Ground",
+      "Move": "Move_Ground",
+      "Attack": "Skill_2_Loop",
+      "Die": "Die_Ground"
+    },
+    "phase2_sky_patrol": {
+      "Idle": "Idle_Air",
+      "Move": "Move_Fly",
+      "Attack": "Skill_2_Loop",
+      "Die": "Die_Air"
+    },
+    "phase2_descent_combat": {
+      "Idle": "Skill_3_Idle",
+      "Move": "Move_P2",
+      "Attack": "Combo_3",
+      "Die": "Die_Ground"
+    }
+  },
+  "height_control": {
+    "note": "Official Nodes.ModifyGraphicHolderHeight (same mechanism as char_1043_leizi2 `leizi2_height_ctrl[tween]`) lifts Graphic smoothly while keeping ground-level HP bar, Disorder EP ring, and ground buff effects cleanly anchored on the tile.",
+    "hover_height_offset": 0.45,
+    "takeoff_duration_sec": 0.35,
+    "landing_duration_sec": 0.25,
+    "takeoff_anim_key": "Skill_2_End",
+    "landing_anim_key": "Skill_1_Begin",
+    "landing_calm_anim_key": "Skill_3_Begin",
+    "buff_specs_manifest_v2": [
+      {
+        "buff_key": "boss_leizi2_height_up",
+        "life_time_type": 0,
+        "life_time": 0.0,
+        "override_type": 0,
+        "events": {
+          "0": [
+            {
+              "node_type": "ModifyGraphicHolderHeight",
+              "fields": [
+                {
+                  "name": "_target",
+                  "kind": "int",
+                  "i": 0
+                },
+                {
+                  "name": "_offset",
+                  "kind": "float",
+                  "d": 0.45
+                },
+                {
+                  "name": "_OffsetKey",
+                  "kind": "string",
+                  "s": "height_offset"
+                },
+                {
+                  "name": "_duration",
+                  "kind": "float",
+                  "d": 0.35
+                },
+                {
+                  "name": "_durationKey",
+                  "kind": "string",
+                  "s": "height_duration"
+                },
+                {
+                  "name": "_useGlobalPos",
+                  "kind": "bool",
+                  "b": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "buff_key": "boss_leizi2_height_down",
+        "life_time_type": 0,
+        "life_time": 0.0,
+        "override_type": 0,
+        "events": {
+          "0": [
+            {
+              "node_type": "ModifyGraphicHolderHeight",
+              "fields": [
+                {
+                  "name": "_target",
+                  "kind": "int",
+                  "i": 0
+                },
+                {
+                  "name": "_offset",
+                  "kind": "float",
+                  "d": 0.0
+                },
+                {
+                  "name": "_OffsetKey",
+                  "kind": "string",
+                  "s": "height_offset"
+                },
+                {
+                  "name": "_duration",
+                  "kind": "float",
+                  "d": 0.25
+                },
+                {
+                  "name": "_durationKey",
+                  "kind": "string",
+                  "s": "height_duration"
+                },
+                {
+                  "name": "_useGlobalPos",
+                  "kind": "bool",
+                  "b": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "recommended_official_vfx": {
+    "hover_ground_aura": "leizi2_talent_01_buff",
+    "p2_combat_aura": "leizi2_skill_03_buff",
+    "chain_projectile": "projectile_leizi_s2",
+    "chain_line": "leizi_skill_02_line",
+    "chain_hit": "leizi_skill_02_hit",
+    "descent_thunder_pillar": "leizi2_talent_02_hit_02",
+    "melee_cleave_hit": "leizi2_skill_03_hit",
+    "takeoff_burst": "leizi2_skill_03_start"
+  },
+  "animation_catalog": {
+    "Combo_3": {
+      "duration_sec": 2.0,
+      "source": "synthesized_boss_animation",
+      "events": [
+        {
+          "time": 0.34,
+          "name": "OnAttack"
+        },
+        {
+          "time": 0.8,
+          "name": "OnAttack"
+        },
+        {
+          "time": 1.4,
+          "name": "OnAttack"
+        }
+      ]
+    },
+    "Default": {
+      "duration_sec": 0.0,
+      "source": "official_char_1043_leizi2",
+      "events": []
+    },
+    "Die": {
+      "duration_sec": 1.0,
+      "source": "official_char_1043_leizi2",
+      "events": []
+    },
+    "Die2": {
+      "duration_sec": 1.0,
+      "source": "official_char_1043_leizi2",
+      "events": []
+    },
+    "Idle": {
+      "duration_sec": 1.6667,
+      "source": "official_char_1043_leizi2",
+      "events": []
+    },
+    "Idle_Ground": {
+      "duration_sec": 2.4,
+      "source": "synthesized_boss_animation",
+      "events": []
+    },
+    "Move": {
+      "duration_sec": 1.6,
+      "source": "synthesized_boss_animation",
+      "events": []
+    },
+    "Move_Fly": {
+      "duration_sec": 2.0,
+      "source": "synthesized_boss_animation",
+      "events": []
+    },
+    "Move_P2": {
+      "duration_sec": 1.76,
+      "source": "synthesized_boss_animation",
+      "events": []
+    },
+    "Skill_1_Begin": {
+      "duration_sec": 0.5,
+      "source": "official_char_1043_leizi2",
+      "events": [
+        {
+          "time": 0.1333,
+          "name": "OnStart"
+        },
+        {
+          "time": 0.3,
+          "name": "OnAttack"
+        }
+      ]
+    },
+    "Skill_1_End": {
+      "duration_sec": 0.9333,
+      "source": "official_char_1043_leizi2",
+      "events": [
+        {
+          "time": 0.1,
+          "name": "OnStart"
+        },
+        {
+          "time": 0.4,
+          "name": "OnStart"
+        }
+      ]
+    },
+    "Skill_2_Begin": {
+      "duration_sec": 0.5,
+      "source": "official_char_1043_leizi2_unmirrored",
+      "events": [
+        {
+          "time": 0.0,
+          "name": "OnStart"
+        },
+        {
+          "time": 0.1333,
+          "name": "OnStart"
+        }
+      ]
+    },
+    "Skill_2_End": {
+      "duration_sec": 0.9333,
+      "source": "official_char_1043_leizi2_unmirrored",
+      "events": [
+        {
+          "time": 0.1333,
+          "name": "OnStart"
+        },
+        {
+          "time": 0.4,
+          "name": "OnStart"
+        }
+      ]
+    },
+    "Skill_2_Idle": {
+      "duration_sec": 3.3333,
+      "source": "official_char_1043_leizi2_unmirrored",
+      "events": []
+    },
+    "Skill_2_Loop": {
+      "duration_sec": 1.2,
+      "source": "official_char_1043_leizi2_unmirrored",
+      "events": [
+        {
+          "time": 0.4333,
+          "name": "OnAttack"
+        }
+      ]
+    },
+    "Skill_3_Begin": {
+      "duration_sec": 0.5,
+      "source": "official_char_1043_leizi2",
+      "events": [
+        {
+          "time": 0.0,
+          "name": "OnStart"
+        },
+        {
+          "time": 0.1667,
+          "name": "OnStart"
+        }
+      ]
+    },
+    "Skill_3_End": {
+      "duration_sec": 0.8333,
+      "source": "official_char_1043_leizi2",
+      "events": [
+        {
+          "time": 0.1333,
+          "name": "OnStart"
+        },
+        {
+          "time": 0.4,
+          "name": "OnStart"
+        }
+      ]
+    },
+    "Skill_3_Idle": {
+      "duration_sec": 3.3333,
+      "source": "official_char_1043_leizi2",
+      "events": []
+    },
+    "Skill_3_Loop": {
+      "duration_sec": 2.0,
+      "source": "official_char_1043_leizi2",
+      "events": [
+        {
+          "time": 0.4,
+          "name": "OnAttack"
+        }
+      ]
+    },
+    "Skill_Down_2_Loop": {
+      "duration_sec": 1.2,
+      "source": "official_char_1043_leizi2_unmirrored",
+      "events": [
+        {
+          "time": 0.4333,
+          "name": "OnAttack"
+        }
+      ]
+    },
+    "Start": {
+      "duration_sec": 1.0,
+      "source": "official_char_1043_leizi2",
+      "events": [
+        {
+          "time": 0.2667,
+          "name": "OnStart"
+        }
+      ]
+    }
+  },
+  "qa_notes": {
+    "straight_alpha_required": "TRUE — char_1043_leizi2.png uses modern Arknights `_UseBleed=1` (36,779 alpha==0 pixels carry non-zero RGB bleed, including a bright white hair-shine strip). Setting straight_alpha=false causes a severe solid white forehead/eye artifact under PMA shaders; straight_alpha=true premultiplies RGB*=A and rebuilds mipmaps cleanly (verified 100% pixel-clean in GL).",
+    "facing_verified": "default_face='LEFT' (3) matches all vanilla Arknights bosses and ensures spawn-frame left facing + automatic FaceSwitcher bidirectional flip (walk LEFT -> faces LEFT, walk RIGHT -> faces RIGHT, zero moonwalking).",
+    "scale_verified": "graphic_scale=0.32 (+18.5% over operator 0.27, matching enemy_custom_arsenal_arbiter=0.32 & enemy_custom_cinder_crown=0.33). Commanding Boss silhouette without clipping or HUD overlap.",
+    "liberator_air_vs_ground_gotcha": "char_1043_leizi2 is a Liberator Guard whose official `Idle` & `Die` are AIRBORNE (feet dangling ~60-95px off ground, eyes closed), while `Idle_Ground`, `Skill_2_Idle`, `Skill_3_Idle`, and `Die2` are GROUNDED (boots flat, eyes open). All 5 `Skill_2_*` clips are un-mirrored (det=+1.00 forward boots), `Move`/`Move_P2`/`Idle_Ground` lower both arms naturally, and `Combo_3` adds a 3-slash melee combo modeled on official 校官 & 奎隆 cadence.",
+    "shadow_and_hud": "SynthesizeExternalEnemyPrototype sets Enemy._shadow=null, while Enemy._effectTransform (`Others/Effects`) and Enemy._uiMountPoint (red Boss HP bar + bright-yellow #FFEE00 Disorder EP ring) stay cleanly anchored at ground tile y=0 even when ModifyGraphicHolderHeight(+0.45) elevates Graphic. Pairing hover state with official ground aura `leizi2_talent_01_buff` provides crisp ground anchoring during sky patrol."
+  }
+}

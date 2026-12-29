@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="500" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">Buff 容器、覆盖仲裁与 ActionNode 事件执行架构</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">静态配置与 BSON 模板加载</text><line x1="207" y1="52" x2="225" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="231" y="56" font-size="12" fill="#6b7280">容器仲裁与事件派发</text><line x1="353" y1="52" x2="371" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="377" y="56" font-size="12" fill="#6b7280">ActionNode 执行与回写反馈</text>
+  <rect x="20" y="74" width="920" height="114" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">静态配置与模板层</text><rect x="20" y="210" width="920" height="128" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="236.5" font-size="13.5" font-weight="700" fill="#111827">Buff 容器与覆盖仲裁层（Entity +0x168）</text><rect x="20" y="360" width="920" height="124" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="386.5" font-size="13.5" font-weight="700" fill="#111827">事件总线与 ActionNode 执行层</text>
+  <g>
+  <defs><clipPath id="clip_36_116_0"><rect x="36" y="116" width="404" height="58" rx="8"/></clipPath></defs>
+  <rect x="36" y="116" width="404" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="116" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_36_116_0)"/>
+  <text x="49" y="137" font-size="12.5" font-weight="700" fill="#111827">buff_table.json / BuffDB</text>
+  <text x="49" y="155.0" font-size="11.2" fill="#4b5563">115 条共享全局 BuffData（基础属性、覆盖键、生存期、抵抗标记）</text>
+</g><g>
+  <defs><clipPath id="clip_464_116_1"><rect x="464" y="116" width="460" height="58" rx="8"/></clipPath></defs>
+  <rect x="464" y="116" width="460" height="58" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="464" y="116" width="4.5" height="58" fill="#a855f7" clip-path="url(#clip_464_116_1)"/>
+  <text x="477" y="137" font-size="12.5" font-weight="700" fill="#111827">buff_template_data（18.7 MB BSON）</text>
+  <text x="477" y="155.0" font-size="11.2" fill="#4b5563">9,325 份 BuffTemplate · eventToActions[Buff.Event] → ActionNode[]</text>
+</g><g>
+  <defs><clipPath id="clip_36_252_2"><rect x="36" y="252" width="296" height="72" rx="8"/></clipPath></defs>
+  <rect x="36" y="252" width="296" height="72" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="252" width="4.5" height="72" fill="#3b82f6" clip-path="url(#clip_36_252_2)"/>
+  <text x="49" y="273" font-size="12.5" font-weight="700" fill="#111827">Buff.BuffContainer</text>
+  <text x="49" y="289.0" font-size="11.2" fill="#4b5563">m_buffs (SortedDoubleBufferedBuffList)</text>
+  <text x="49" y="304.5" font-size="11.2" fill="#4b5563">m_buffOverrideMap (overrideKey → Group)</text>
+  <text x="49" y="320.0" font-size="11.2" fill="#4b5563">m_buffUidMap (uint → Buff)</text>
+</g><g>
+  <defs><clipPath id="clip_356_252_3"><rect x="356" y="252" width="266" height="72" rx="8"/></clipPath></defs>
+  <rect x="356" y="252" width="266" height="72" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="356" y="252" width="4.5" height="72" fill="#3b82f6" clip-path="url(#clip_356_252_3)"/>
+  <text x="369" y="273" font-size="12.5" font-weight="700" fill="#111827">Buff.OverrideGroup</text>
+  <text x="369" y="289.0" font-size="11.2" fill="#4b5563">PriorityQueue&lt;Buff&gt; 优先级队列</text>
+  <text x="369" y="304.5" font-size="11.2" fill="#4b5563">OverrideType (0..4) 仲裁</text>
+  <text x="369" y="320.0" font-size="11.2" fill="#4b5563">激活 / 覆盖 / 叠层 / 延长</text>
+</g><g>
+  <defs><clipPath id="clip_646_252_4"><rect x="646" y="252" width="278" height="72" rx="8"/></clipPath></defs>
+  <rect x="646" y="252" width="278" height="72" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="646" y="252" width="4.5" height="72" fill="#22c55e" clip-path="url(#clip_646_252_4)"/>
+  <text x="659" y="273" font-size="12.5" font-weight="700" fill="#111827">Torappu.Battle.Buff</text>
+  <text x="659" y="289.0" font-size="11.2" fill="#4b5563">m_actions[112] + m_blackboard</text>
+  <text x="659" y="304.5" font-size="11.2" fill="#4b5563">PrecisePeriodicTimer</text>
+  <text x="659" y="320.0" font-size="11.2" fill="#4b5563">EventReentryGuard 重入保护</text>
+</g><g>
+  <defs><clipPath id="clip_36_402_5"><rect x="36" y="402" width="254" height="68" rx="8"/></clipPath></defs>
+  <rect x="36" y="402" width="254" height="68" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="36" y="402" width="4.5" height="68" fill="#64748b" clip-path="url(#clip_36_402_5)"/>
+  <text x="49" y="423" font-size="12.5" font-weight="700" fill="#111827">EventPool 事件总线</text>
+  <text x="49" y="441.0" font-size="11.2" fill="#4b5563">BattleEvent / Entity.Event</text>
+  <text x="49" y="458.0" font-size="11.2" fill="#4b5563">AddOrRemoveSafeCallbackSet</text>
+</g><g>
+  <defs><clipPath id="clip_314_402_6"><rect x="314" y="402" width="256" height="68" rx="8"/></clipPath></defs>
+  <rect x="314" y="402" width="256" height="68" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="314" y="402" width="4.5" height="68" fill="#f97316" clip-path="url(#clip_314_402_6)"/>
+  <text x="327" y="423" font-size="12.5" font-weight="700" fill="#111827">Action.Context 上下文</text>
+  <text x="327" y="441.0" font-size="11.2" fill="#4b5563">10 组 Stack + Snapshot</text>
+  <text x="327" y="458.0" font-size="11.2" fill="#4b5563">ChangeGuard 防止并发篡改</text>
+</g><g>
+  <defs><clipPath id="clip_594_402_7"><rect x="594" y="402" width="330" height="68" rx="8"/></clipPath></defs>
+  <rect x="594" y="402" width="330" height="68" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="594" y="402" width="4.5" height="68" fill="#f97316" clip-path="url(#clip_594_402_7)"/>
+  <text x="607" y="423" font-size="12.5" font-weight="700" fill="#111827">ActionUtil.RunActions → Nodes.*</text>
+  <text x="607" y="441.0" font-size="11.2" fill="#4b5563">ExecuteCondition (ALWAYS/SUCCEED/FAILED)</text>
+  <text x="607" y="458.0" font-size="11.2" fill="#4b5563">Evade / DamageScale / BlockDamage / CreateBuff</text>
+</g>
+  <polyline points="238,174 238,252" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="785,174 785,252" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="332,288 356,288" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="622,288 646,288" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="163,402 163,324" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-slate)"/><polyline points="730,324 730,348 442,348 442,402" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="785,324 785,402" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/><polyline points="924,436 948,436 948,232 184,232 184,252" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-orange)"/>
+  <g><rect x="795.5" y="204.0" width="105" height="20" rx="4" fill="#ffffff" stroke="#d8b4fe" stroke-width="1"/><text x="848.0" y="218.0" text-anchor="middle" font-size="11" font-weight="600" fill="#7e22ce">TryGetTemplate</text></g><g><rect x="66.5" y="342.0" width="83" height="20" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/><text x="108.0" y="356.0" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">并行发布订阅</text></g><g><rect x="538.5" y="338.0" width="95" height="20" rx="4" fill="#ffffff" stroke="#fdba74" stroke-width="1"/><text x="586.0" y="352.0" text-anchor="middle" font-size="11" font-weight="600" fill="#ea580c">Push/Pop 快照</text></g><g><rect x="792.5" y="342.0" width="99" height="20" rx="4" fill="#ffffff" stroke="#fdba74" stroke-width="1"/><text x="842.0" y="356.0" text-anchor="middle" font-size="11" font-weight="600" fill="#ea580c">m_actions[ev]</text></g><g><rect x="486.5" y="222.0" width="159" height="20" rx="4" fill="#ffffff" stroke="#fdba74" stroke-width="1"/><text x="566.0" y="236.0" text-anchor="middle" font-size="11" font-weight="600" fill="#ea580c">修改 Modifier / 新建 Buff</text></g>
+</svg>

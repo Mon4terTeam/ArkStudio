@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="390" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">属性系统初始化与面板四乘区计算管线</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">战前白值装配与初始 Clamp</text><line x1="207" y1="52" x2="225" y2="52" stroke="#a855f7" stroke-width="2.2"/><text x="231" y="56" font-size="12" fill="#6b7280">战中动态修饰器输入</text><line x1="353" y1="52" x2="371" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="377" y="56" font-size="12" fill="#6b7280">四乘区汇总与缓存取数</text>
+  <rect x="20" y="74" width="920" height="130" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">战前静态面板构建与初始槽位写入</text><rect x="20" y="228" width="920" height="142" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="254.5" font-size="13.5" font-weight="700" fill="#111827">战中四乘区重算、缓存与实体 Getter 变换</text>
+  <g>
+  <defs><clipPath id="clip_36_116_0"><rect x="36" y="116" width="270" height="72" rx="8"/></clipPath></defs>
+  <rect x="36" y="116" width="270" height="72" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="116" width="4.5" height="72" fill="#3b82f6" clip-path="url(#clip_36_116_0)"/>
+  <text x="49" y="137" font-size="12.5" font-weight="700" fill="#111827">CharacterData 养成源数据</text>
+  <text x="49" y="155.0" font-size="11.2" fill="#4b5563">等级 / 精英化 / 潜能 / 信赖</text>
+  <text x="49" y="172.0" font-size="11.2" fill="#4b5563">外部符文 Buff + 模组白值</text>
+</g><g>
+  <defs><clipPath id="clip_354_116_1"><rect x="354" y="116" width="250" height="72" rx="8"/></clipPath></defs>
+  <rect x="354" y="116" width="250" height="72" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="354" y="116" width="4.5" height="72" fill="#3b82f6" clip-path="url(#clip_354_116_1)"/>
+  <text x="367" y="137" font-size="12.5" font-weight="700" fill="#111827">AttributesData（静态面板）</text>
+  <text x="367" y="155.0" font-size="11.2" fill="#4b5563">AttributesCalculator (0x1ACA250)</text>
+  <text x="367" y="172.0" font-size="11.2" fill="#4b5563">产出战前 38 项原始面板值</text>
+</g><g>
+  <defs><clipPath id="clip_652_116_2"><rect x="652" y="116" width="272" height="72" rx="8"/></clipPath></defs>
+  <rect x="652" y="116" width="272" height="72" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="652" y="116" width="4.5" height="72" fill="#22c55e" clip-path="url(#clip_652_116_2)"/>
+  <text x="665" y="137" font-size="12.5" font-weight="700" fill="#111827">m_rawData (ObscuredFP[38])</text>
+  <text x="665" y="155.0" font-size="11.2" fill="#4b5563">Attributes.Reset (0x6849C0)</text>
+  <text x="665" y="172.0" font-size="11.2" fill="#4b5563">按 [Meta] 元数据区间初始 Clamp</text>
+</g><g>
+  <defs><clipPath id="clip_36_270_3"><rect x="36" y="270" width="260" height="84" rx="8"/></clipPath></defs>
+  <rect x="36" y="270" width="260" height="84" rx="8" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.2"/>
+  <rect x="36" y="270" width="4.5" height="84" fill="#a855f7" clip-path="url(#clip_36_270_3)"/>
+  <text x="49" y="291" font-size="12.5" font-weight="700" fill="#111827">IAttributesModifier（仅 3 类）</text>
+  <text x="49" y="307.0" font-size="11.2" fill="#4b5563">1. Buff（四乘区 + 快照重定向）</text>
+  <text x="49" y="322.5" font-size="11.2" fill="#4b5563">2. SimpleAttributeModifier</text>
+  <text x="49" y="338.0" font-size="11.2" fill="#4b5563">3. DeckBuffWrapper</text>
+</g><g>
+  <defs><clipPath id="clip_336_270_4"><rect x="336" y="270" width="280" height="84" rx="8"/></clipPath></defs>
+  <rect x="336" y="270" width="280" height="84" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="336" y="270" width="4.5" height="84" fill="#f97316" clip-path="url(#clip_336_270_4)"/>
+  <text x="349" y="291" font-size="12.5" font-weight="700" fill="#111827">_CalculateAttributeValue</text>
+  <text x="349" y="307.0" font-size="11.2" fill="#4b5563">RVA 0x685310 · MarkDirty 懒重算</text>
+  <text x="349" y="322.5" font-size="11.2" fill="#4b5563">(((raw + Dp) * Max(0, Dt)) + Fp) * Ft</text>
+  <text x="349" y="338.0" font-size="11.2" fill="#4b5563">→ 按槽位范围 Clamp(min, max)</text>
+</g><g>
+  <defs><clipPath id="clip_656_270_5"><rect x="656" y="270" width="268" height="84" rx="8"/></clipPath></defs>
+  <rect x="656" y="270" width="268" height="84" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="656" y="270" width="4.5" height="84" fill="#22c55e" clip-path="url(#clip_656_270_5)"/>
+  <text x="669" y="291" font-size="12.5" font-weight="700" fill="#111827">m_cachedData → Entity Getter</text>
+  <text x="669" y="307.0" font-size="11.2" fill="#4b5563">GetValue / GetValueRoundToInt</text>
+  <text x="669" y="322.5" font-size="11.0" fill="#4b5563">moveSpeed 乘 0.5 · attackTime 钳 [10,600]</text>
+  <text x="669" y="338.0" font-size="11.2" fill="#4b5563">atk / def / maxHp / mr 直出</text>
+</g>
+  <polyline points="306,152 354,152" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="604,152 652,152" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="788,188 788,214 476,214 476,270" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="296,312 336,312" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-purple)"/><polyline points="616,312 656,312" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/>
+  <g><rect x="593.5" y="204.0" width="73" height="20" rx="4" fill="#ffffff" stroke="#86efac" stroke-width="1"/><text x="630.0" y="218.0" text-anchor="middle" font-size="11" font-weight="600" fill="#16a34a">raw 基础值</text></g>
+</svg>

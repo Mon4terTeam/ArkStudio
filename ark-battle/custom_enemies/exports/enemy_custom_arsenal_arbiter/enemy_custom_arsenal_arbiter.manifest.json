@@ -1,0 +1,692 @@
+{
+  "schema": "ark-custom-manifest-v2",
+  "preload": {
+    "effects": [
+      "logos_attack_hit_01",
+      "logos_skill2_buff_01",
+      "logos_skill2_start_01",
+      "logos_skill3_buff_01",
+      "logos_skill3_hit_01",
+      "logos_skill3_range_01",
+      "logos_skill3_range_end_01",
+      "logos_skill3_start_01_l",
+      "logos_skill3_start_02",
+      "logos_talent_debuff_01",
+      "logos_talent_hit_01"
+    ],
+    "projectiles": [],
+    "enemies": [],
+    "skins": []
+  },
+  "external_assets": {},
+  "ranges": [],
+  "custom_elements": [],
+  "buffs": [
+    {
+      "buff_key": "arbiter_on_hit_vfx",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {
+        "21": [
+          {
+            "node_type": "FilterDamageModifer",
+            "fields": [
+              {
+                "name": "_filterDamageType",
+                "kind": "bool",
+                "b": false
+              },
+              {
+                "name": "_damageMask",
+                "kind": "int",
+                "i": 46
+              },
+              {
+                "name": "_filterAttackType",
+                "kind": "bool",
+                "b": true
+              },
+              {
+                "name": "_filterModifierCancelled",
+                "kind": "bool",
+                "b": true
+              },
+              {
+                "name": "_attackTypeFilter",
+                "kind": "int",
+                "i": 1
+              }
+            ]
+          },
+          {
+            "node_type": "CreateEffect",
+            "fields": [
+              {
+                "name": "_targetType",
+                "kind": "int",
+                "i": 4
+              },
+              {
+                "name": "_sourceType",
+                "kind": "int",
+                "i": 3
+              },
+              {
+                "name": "_effectKey",
+                "kind": "string",
+                "s": "logos_attack_hit_01"
+              },
+              {
+                "name": "_playbackSpeed",
+                "kind": "float",
+                "d": 1.0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_volley_timer",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": true,
+      "is_freezable": true,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": 10.0,
+      "wait_first_trigger_interval": true,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {
+        "2": [
+          {
+            "node_type": "LuaNode",
+            "fields": [
+              {
+                "name": "_luaActionName",
+                "kind": "string",
+                "s": "ark.js.arbiter.fire_volley"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_call_timer",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": 18.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {
+        "2": [
+          {
+            "node_type": "LuaNode",
+            "fields": [
+              {
+                "name": "_luaActionName",
+                "kind": "string",
+                "s": "ark.js.arbiter.call_card"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_punish_dot",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "logos_talent_debuff_01",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 1,
+      "max_stack_cnt": 99,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": 1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {
+        "2": [
+          {
+            "node_type": "LuaNode",
+            "fields": [
+              {
+                "name": "_luaActionName",
+                "kind": "string",
+                "s": "ark.js.arbiter.punish_dot_tick"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_cast_lock",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 3,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 1,
+      "take_snapshot_when_extend": false,
+      "duration_key": "duration",
+      "remaining_time_key": "",
+      "life_time": 1.6,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [
+        13,
+        11
+      ],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "arbiter_transition_invuln",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "logos_skill3_range_01",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 1,
+      "take_snapshot_when_extend": false,
+      "duration_key": "arbiter_transition_duration",
+      "remaining_time_key": "",
+      "life_time": 2.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [],
+      "abnormal_flags": [
+        5,
+        2,
+        11,
+        13,
+        3
+      ],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    },
+    {
+      "buff_key": "arbiter_phase2_attrs",
+      "load_from_db": false,
+      "is_durable_buff": false,
+      "is_damage_missable": false,
+      "is_silenceable": false,
+      "is_stunnable": false,
+      "is_freezable": false,
+      "is_levitatable": false,
+      "is_ground_boundable": false,
+      "status_resistable": 0,
+      "template_key": "",
+      "effect_key": "logos_skill3_buff_01",
+      "disable_override": false,
+      "override_key": "",
+      "override_type": 2,
+      "max_stack_cnt": 1,
+      "refresh_remaining_time_when_stack_max": false,
+      "clear_all_stack_cnt_when_time_up": false,
+      "max_valid_stack_cnt": -1,
+      "independent_character_source": false,
+      "override_effect_key": "",
+      "override_on_event_priority": false,
+      "on_event_priority": 0,
+      "audio_signal": "",
+      "life_time_type": 2,
+      "take_snapshot_when_extend": false,
+      "duration_key": "",
+      "remaining_time_key": "",
+      "life_time": 0.0,
+      "trigger_life_type": -1,
+      "trigger_cnt": 0,
+      "trigger_interval": -1.0,
+      "wait_first_trigger_interval": false,
+      "first_trigger_interval": -1.0,
+      "priority": -1,
+      "priority_bb_keys": [],
+      "strip_blackboard_params_with_buff_key": false,
+      "enable_init_direction_from_source": false,
+      "attr_modifiers": [
+        {
+          "attribute_type": 0,
+          "formula_item": 1,
+          "value": 0.25,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        },
+        {
+          "attribute_type": 1,
+          "formula_item": 1,
+          "value": 0.2,
+          "load_from_blackboard": false,
+          "fetch_base_value_from_source_entity": false
+        }
+      ],
+      "abnormal_flags": [],
+      "abnormal_immunes": [],
+      "abnormal_antis": [],
+      "abnormal_combos": [],
+      "abnormal_combo_immunes": [],
+      "blackboard": [],
+      "events": {}
+    }
+  ],
+  "operators": [],
+  "tokens": [],
+  "traps": [],
+  "enemies": [
+    {
+      "id": "enemy_custom_arsenal_arbiter",
+      "name": "女妖之主",
+      "appellation": "BANSHEE",
+      "description": "纯原生双形态弹道劫持与手牌敕令首领（零底盘逻各斯 Spine + 复用原版逻各斯特效池 + 原生 ProjectileAuraAbility 半径 0.7 格弹道捕获光环 + 原生 BuffData 计时器 + 官方 BuffDB \"stun\" + 零 tick 事件驱动 QuickJS-NG）：通过原生 CircleRange(0.7) 弹道光环捕获飞入自身 0.7 格内的我方弹道（最多 3 枚），沿切入方位无缝环绕自身并快照保留原发射干员当时的实时攻击力与物/法伤害类型；每 10 秒施放技能将 1 枚捕获弹道以原发射干员的攻击力反发射向原射手（或最近干员）；生命值首次归零时触发 2 秒无敌转阶段并回满生命值进入二阶段御空形态（+25% 最大生命、+20% 攻击力），随后每 18 秒点名待部署区手牌（优先特种 > 辅助 > 其他），将其费用改为 0 并置至最左；若部署被点名干员，立刻消除首领全部捕获弹道并施加官方 3 秒眩晕（\"stun\"，含官方眩晕星光特效与抗性结算）；若在响应点名前部署其他干员，每部署一张即为全场我方干员叠加一层持续至下次点名的每秒法术持续伤害。",
+      "base_enemy": "",
+      "enemy_tags": [
+        "boss",
+        "arsenal_arbiter",
+        "banshee_lord"
+      ],
+      "apply_way": 1,
+      "motion": 0,
+      "level_type": 2,
+      "range_radius": -1.0,
+      "view_radius": -1.0,
+      "life_point_reduce": 2,
+      "side_type_index": 1,
+      "specific_block_mask": 0,
+      "can_not_exit": false,
+      "not_count_in_total": false,
+      "mark_unharmful": false,
+      "dont_log_in_stats": false,
+      "stats": {
+        "max_hp": 30000,
+        "atk": 1000,
+        "def": 500,
+        "magic_resistance": 30.0,
+        "move_speed": 0.45,
+        "attack_speed": 100.0,
+        "base_attack_time": 2.2,
+        "block_cnt": 0,
+        "mass_level": 5,
+        "hp_recovery_per_sec": 0.0,
+        "ep_damage_resistance": 0.0,
+        "ep_resistance": 0.0,
+        "stun_immune": false,
+        "silence_immune": true,
+        "sleep_immune": true,
+        "frozen_immune": false,
+        "levitate_immune": true
+      },
+      "on_born_buff_keys": [
+        "arbiter_volley_timer",
+        "arbiter_on_hit_vfx"
+      ],
+      "external_spine": {
+        "skeleton_file": "assets/spine/logos_boss.json",
+        "atlas_file": "assets/spine/logos_boss.atlas.txt",
+        "textures": [
+          "assets/spine/logos_boss.png"
+        ],
+        "scale": 0.01,
+        "graphic_scale": 0.32,
+        "graphic_offset": [
+          0.0,
+          -0.16,
+          -0.1
+        ],
+        "default_face": 3,
+        "muzzle_pos": [
+          0.83,
+          1.76,
+          0.0
+        ],
+        "hit_pos": [
+          0.0,
+          1.8,
+          0.0
+        ],
+        "head_pos": [
+          0.0,
+          4.0,
+          0.0
+        ],
+        "straight_alpha": true,
+        "animations": [
+          {
+            "anim_key": "Default",
+            "anim_name": "Default",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Born",
+            "anim_name": "Start",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Idle",
+            "anim_name": "Idle",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Move",
+            "anim_name": "Move",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Move_2",
+            "anim_name": "Move_2",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Attack",
+            "anim_name": "Attack_1",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Skill_3_Idle",
+            "anim_name": "Skill_3_Idle",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Skill_3_Attack",
+            "anim_name": "Skill_3_Attack",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Volley",
+            "anim_name": "Volley",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Edict",
+            "anim_name": "Edict",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Phase_Shift",
+            "anim_name": "Phase_Shift",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Stun",
+            "anim_name": "Stun",
+            "loop": true,
+            "speed": 1.0,
+            "ignore_missing": false
+          },
+          {
+            "anim_key": "Die",
+            "anim_name": "Die",
+            "loop": false,
+            "speed": 1.0,
+            "ignore_missing": false
+          }
+        ]
+      },
+      "projectile_auras": [
+        {
+          "id": "banshee_capture_aura",
+          "active_when": "always",
+          "radius": 0.7,
+          "offset": [
+            0.0,
+            0.0,
+            -0.25
+          ],
+          "range_id": "",
+          "target_side": 2,
+          "verify_projectile_type": false,
+          "projectile_type": 0,
+          "graphic_exclude": false,
+          "projectile_keys": [],
+          "only_source_is_me": false,
+          "effects": [],
+          "attract_to_owner": false,
+          "eliminate_on_exit": false,
+          "keep_alive_if_trace_target": false,
+          "prob_eliminate": false,
+          "eliminate_on_enter": true,
+          "effect_on_eliminate_pos": "",
+          "audio_signal_when_eliminate": ""
+        }
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "id": "enemy_custom_arsenal_arbiter",
+      "source": "// @ts-check\n/// <reference path=\"../../native/ark-engine.d.ts\" />\n\n/**\n * enemy_custom_arsenal_arbiter — 「女妖之主」\n *\n * Pure-Native 2.8.01 Event-Driven Boss Best Practice:\n *   - STRICTLY ZERO `ark.on(\"tick\", ...)` per-frame polling!\n *   - Native-first:\n *       * 10s volley timer (`arbiter_volley_timer`), 18s Phase 2 hand-call timer (`arbiter_call_timer`),\n *         1s stacking magical DoT (`arbiter_punish_dot`), 2s rebirth invuln (`arbiter_transition_invuln`),\n *         and Phase 2 permanent stat buffs (`arbiter_phase2_attrs`: +25% MAX_HP, +20% ATK) ALL run natively!\n *       * Answered hand-card call inflicts OFFICIAL `BuffDB` `\"stun\"` (`{ stun: 3.0 }`, carrying official\n *         `OverrideEffectKey=\"buff_stun\"` dizzy-stars VFX and native `StatusResistable`)!\n *   - Event-driven QuickJS-NG (`beforeSetHp`, `stageTimer`, `projectileAuraEnter`, `characterBorn`, `actionNode`, `buffFinish`)\n *     implements strictly the custom mechanics:\n *       1. Passive spatial projectile hijacking via native `ProjectileAuraAbility` (`CircleRange(0.7)`):\n *          captures up to 3 friendly projectiles entering 0.7 tiles of Boss and seamlessly curves them into orbit\n *          from their exact entry angle, snapshotting shooter ATK & damage type.\n *       2. 10s rebound volley launching 1 captured projectile back at its shooter / nearest operator\n *       3. Phase 1->2 `beforeSetHp` rebirth interception (2s invuln, HP refill, Phase 2 attrs & call timer)\n *       4. Phase 2 periodic hand-card calling (`SPECIAL > SUPPORT > OTHER`, raw cost -> 0, moved to index 0);\n *          deploying the called card clears all captured projectiles and inflicts official 3s `\"stun\"`,\n *          while deploying any other operator card before answering stacks field-wide magical DoT until the next call.\n */\n\nconst BOSS_ID = \"enemy_custom_arsenal_arbiter\";\nconst BUFF_INVULN = \"arbiter_transition_invuln\";\nconst BUFF_CAST_LOCK = \"arbiter_cast_lock\";\nconst BUFF_PHASE2 = \"arbiter_phase2_attrs\";\nconst BUFF_CALL_TIMER = \"arbiter_call_timer\";\nconst BUFF_PUNISH_DOT = \"arbiter_punish_dot\";\n\nconst MAX_CAPTURED_PROJECTILES = 3;\nconst CAPTURE_AURA_ID = \"banshee_capture_aura\";\nconst CAPTURE_ORBIT_RADIUS = 0.7;\nconst VOLLEY_RANGE = 4.0;\nconst VOLLEY_SPEED = 3.6;\nconst VOLLEY_HIT_RADIUS = 0.5;\nconst VOLLEY_CAST_LOCK_SEC = 1.55;\nconst EDICT_CAST_LOCK_SEC = 1.8;\nconst PUNISH_DOT_ATK_SCALE_PER_STACK = 0.1;\nconst REBIRTH_FRAMES = 60; // 2.0s @ 30Hz\n\n/** @typedef {{ uid: number; shooterUid: number; shooterId: string; key: string; capturedAtk: number; damageType: number }} CapturedProj */\n\n/** @type {number} */\nlet bossUid = 0;\n/** @type {boolean} */\nlet inPhase2 = false;\n/** @type {boolean} */\nlet bossInvuln = false;\n/** @type {boolean} */\nlet transitioning = false;\n/** @type {boolean} */\nlet callTimerStarted = false;\n/** @type {string} */\nlet calledCardKey = \"\";\n/** @type {number} */\nlet punishStacks = 0;\n/** @type {CapturedProj[]} */\nlet captured = [];\n/** @type {Set<number>} */\nconst capturedSet = new Set();\n/** @type {Set<number>} */\nconst firedSet = new Set();\n\nfunction syncCapturedMetric() {\n  ark.setMetric(\"captured_count\", captured.length);\n}\n\n/**\n * Remove a projectile UID from the captured queue if present.\n * @param {number} puid\n */\nfunction removeCapturedUid(puid) {\n  if (!capturedSet.has(puid)) return;\n  capturedSet.delete(puid);\n  /** @type {CapturedProj[]} */\n  const next = [];\n  for (let i = 0; i < captured.length; i++) {\n    if (captured[i].uid !== puid) next.push(captured[i]);\n  }\n  captured = next;\n  syncCapturedMetric();\n}\n\n/**\n * Destroy all currently orbiting captured projectiles.\n * @returns {number}\n */\nfunction clearAllCapturedProjectiles() {\n  const toStop = captured.slice();\n  captured = [];\n  capturedSet.clear();\n  for (let i = 0; i < toStop.length; i++) {\n    ark.stopProjectile(toStop[i].uid);\n  }\n  syncCapturedMetric();\n  return toStop.length;\n}\n\n/**\n * Clear punishment DoT buff from all live operators.\n */\nfunction clearAllPunishDots() {\n  const ops = ark.listOperators();\n  for (let i = 0; i < ops.length; i++) {\n    ark.removeBuff(ops[i].uid, BUFF_PUNISH_DOT);\n  }\n  punishStacks = 0;\n  ark.setMetric(\"punish_stacks\", 0);\n}\n\n/**\n * Select the nearest live operator within `maxRange` tiles of `(x, y)`.\n * @param {number} x\n * @param {number} y\n * @param {number} maxRange\n * @returns {ArkEntitySnapshot | null}\n */\nfunction findNearestOperator(x, y, maxRange) {\n  const ops = ark.listOperators();\n  /** @type {ArkEntitySnapshot | null} */\n  let best = null;\n  let bestDist = maxRange + 1e-6;\n  for (let i = 0; i < ops.length; i++) {\n    const op = ops[i];\n    if (!op.alive || op.side !== ark.SideType.ALLY) continue;\n    const d = ark.dist(x, y, op.x, op.y);\n    if (d <= bestDist) {\n      bestDist = d;\n      best = op;\n    }\n  }\n  return best;\n}\n\n/**\n * Restore the Boss's phase-appropriate animation overrides and resume looping locomotion cleanly.\n */\nfunction restorePhaseAnimsAndMove() {\n  if (bossUid === 0 || bossInvuln || transitioning) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n  if (ark.hasBuff(bossUid, \"stun\")) return;\n  if (inPhase2) {\n    ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true);\n    ark.playAnim(bossUid, \"Move_2\");\n  } else {\n    ark.replaceAnim(bossUid, {}, true);\n    ark.playAnim(bossUid, \"Move\");\n  }\n}\n\n/**\n * Stop Boss in place via native `arbiter_cast_lock` and map `Idle -> castAnimKey` so Enemy's\n * native IDLE transition never cuts off the non-looping cast animation early.\n * @param {string} castAnimKey\n * @param {number} durationSec\n */\nfunction playStopCastAnim(castAnimKey, durationSec) {\n  if (bossUid === 0) return;\n  if (inPhase2) {\n    ark.replaceAnim(\n      bossUid,\n      { Move: \"Move_2\", Idle: castAnimKey, Attack: \"Skill_3_Attack\" },\n      true\n    );\n  } else {\n    ark.replaceAnim(bossUid, { Idle: castAnimKey }, true);\n  }\n  ark.addBuff(bossUid, BUFF_CAST_LOCK, bossUid, { duration: durationSec });\n  ark.playAnim(bossUid, castAnimKey);\n}\n\n/**\n * Compute Phase 2 card-call priority rank: SPECIAL (0) > SUPPORT (1) > OTHER (2).\n * @param {number} prof\n * @returns {number}\n */\nfunction cardPriorityRank(prof) {\n  if (prof === ark.ProfessionCategory.SPECIAL) return 0;\n  if (prof === ark.ProfessionCategory.SUPPORT) return 1;\n  return 2;\n}\n\n/**\n * Execute one Phase 2 hand-card call: clear previous round's DoT, pick highest-priority\n * ready operator card (`SPECIAL > SUPPORT > OTHER`), override raw cost to 0, and move to leftmost (`index 0`).\n */\nfunction performCardCall() {\n  if (bossUid === 0 || !inPhase2 || bossInvuln) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n\n  clearAllPunishDots();\n  calledCardKey = \"\";\n  ark.stageCancelScheduled(\"arbiter_cost_clear\");\n  ark.clearRawCostOverride();\n\n  const cards = ark.listDeckCards();\n  const nonOpMask = ark.ProfessionCategory.TOKEN | ark.ProfessionCategory.TRAP;\n  /** @type {ArkCardInfo | null} */\n  let picked = null;\n  let bestRank = 99;\n\n  for (let i = 0; i < cards.length; i++) {\n    const c = cards[i];\n    if (c.isTokenCard || c.isHidden) continue;\n    if (!c.readyToSpawn || c.remainingCnt <= 0 || c.state !== 1) continue;\n    if ((c.profession & nonOpMask) !== 0) continue;\n    const rank = cardPriorityRank(c.profession);\n    if (rank < bestRank) {\n      bestRank = rank;\n      picked = c;\n      if (rank === 0) break;\n    }\n  }\n\n  if (!picked) {\n    ark.pushEvent({ kind: \"card_call_skipped\", reason: \"no_ready_operator_card\" });\n    return;\n  }\n\n  calledCardKey = picked.key;\n  /** @type {Record<string, number>} */\n  const costMap = {};\n  costMap[picked.key] = 0;\n  ark.overrideRawCosts(\"arbiter_call_card\", costMap, -1);\n  ark.sortDeck();\n  ark.moveCardToIndex(picked.key, 0);\n  playStopCastAnim(\"Edict\", EDICT_CAST_LOCK_SEC);\n  ark.spawnEffect(\"logos_skill2_start_01\", bossUid, { source: bossUid });\n  ark.spawnEffect(\"logos_skill2_buff_01\", bossUid, { source: bossUid });\n\n  ark.incMetric(\"card_calls\", 1);\n  ark.pushEvent({\n    kind: \"card_called\",\n    cardKey: picked.key,\n    profession: picked.profession,\n    rank: bestRank,\n  });\n}\n\n/**\n * Fire 1 captured projectile at its original shooter (or nearest live operator).\n */\nfunction fireCapturedVolley() {\n  if (bossUid === 0 || bossInvuln) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n  if (ark.hasBuff(bossUid, \"stun\")) return;\n\n  /** @type {CapturedProj | null} */\n  let item = null;\n  /** @type {ArkProjectileSnapshot | null} */\n  let pSnap = null;\n  while (captured.length > 0) {\n    const cand = captured.shift();\n    if (!cand) break;\n    capturedSet.delete(cand.uid);\n    const snap = ark.getProjectile(cand.uid);\n    if (snap && !snap.isStopped) {\n      item = cand;\n      pSnap = snap;\n      break;\n    }\n  }\n  syncCapturedMetric();\n  if (!item || !pSnap) return;\n\n  /** @type {ArkEntitySnapshot | null} */\n  let target = ark.getEntity(item.shooterUid);\n  if (\n    !target ||\n    !target.alive ||\n    target.side !== ark.SideType.ALLY ||\n    ark.dist(boss.x, boss.y, target.x, target.y) > VOLLEY_RANGE\n  ) {\n    target = findNearestOperator(boss.x, boss.y, VOLLEY_RANGE);\n  }\n  if (!target) {\n    captured.unshift(item);\n    capturedSet.add(item.uid);\n    syncCapturedMetric();\n    return;\n  }\n\n  const dx = target.x - pSnap.x;\n  const dy = target.y - pSnap.y;\n  const dist = Math.sqrt(dx * dx + dy * dy);\n  const ux = dist > 0.01 ? dx / dist : -1.0;\n  const uy = dist > 0.01 ? dy / dist : 0.0;\n\n  // Preserve the original shooter's snapshotted ATK via `atkScale = capturedAtk / boss.atk`\n  // so BattleFormula computes full DEF/MR mitigation directly from the hijacked shot's real ATK!\n  const effectiveAtkScale =\n    item.capturedAtk > 0 && boss.atk > 0 ? item.capturedAtk / boss.atk : 1.0;\n\n  // Stop in place cleanly while flinging the captured projectile back at a clearly readable speed.\n  playStopCastAnim(\"Volley\", VOLLEY_CAST_LOCK_SEC);\n  ark.setProjectileLifeTime(item.uid, pSnap.currentTime + 6.0);\n  ark.setProjectileTrajectory(item.uid, {\n    kind: \"rebound\",\n    vx: ux * VOLLEY_SPEED,\n    vy: uy * VOLLEY_SPEED,\n    maxBounces: 0,\n    bounceOnHighland: false,\n    bounceOnBounds: true,\n    dealDamage: true,\n    targetSide: ark.SideType.ALLY,\n    hitRadius: VOLLEY_HIT_RADIUS,\n    hitCooldown: 0.5,\n    damageType: item.damageType,\n    atkScale: effectiveAtkScale,\n    sourceUid: bossUid,\n  });\n  firedSet.add(item.uid);\n  ark.spawnEffect(\"logos_skill3_start_02\", bossUid, { source: bossUid });\n\n  ark.incMetric(\"volley_fired\", 1);\n  ark.pushEvent({\n    kind: \"volley_fired\",\n    projUid: item.uid,\n    shooterId: item.shooterId,\n    capturedAtk: item.capturedAtk,\n    damageType: item.damageType,\n    targetId: target.id,\n    targetUid: target.uid,\n    remaining: captured.length,\n  });\n}\n\n// ============================================================================\n// Event Hooks (100% Discrete Event-Driven — ZERO `tick`!)\n// ============================================================================\n\nark.on(\"enemyBorn\", (e) => {\n  if (e.id !== BOSS_ID) return;\n  bossUid = e.uid;\n  inPhase2 = false;\n  bossInvuln = false;\n  transitioning = false;\n  callTimerStarted = false;\n  calledCardKey = \"\";\n  punishStacks = 0;\n  captured = [];\n  capturedSet.clear();\n  firedSet.clear();\n  ark.setMetric(\"phase\", 1);\n  ark.setMetric(\"rebirths\", 0);\n  ark.setMetric(\"captured_count\", 0);\n  ark.setMetric(\"punish_stacks\", 0);\n});\n\nark.on(\"beforeSetHp\", (ctx) => {\n  if (bossUid === 0 || ctx.uid !== bossUid) return;\n  if (ctx.value > 0) return;\n\n  if (bossInvuln) {\n    return 1;\n  }\n  if (!inPhase2 && !transitioning) {\n    transitioning = true;\n    bossInvuln = true;\n    ark.addBuff(bossUid, BUFF_INVULN, bossUid, null);\n    ark.replaceAnim(bossUid, { Move: \"Phase_Shift\", Idle: \"Phase_Shift\" }, true);\n    ark.playAnim(bossUid, \"Phase_Shift\");\n    ark.spawnEffect(\"logos_skill3_start_01_l\", bossUid, { source: bossUid });\n    ark.incMetric(\"rebirths\", 1);\n    ark.pushEvent({ kind: \"phase_transition_start\", fromPhase: 1, toPhase: 2 });\n    ark.stageCancelScheduled(\"arbiter_rebirth\");\n    ark.stageSchedule(1, \"arbiter_refill_hp\", { uid: bossUid }, { groupKey: \"arbiter_rebirth\" });\n    ark.stageSchedule(REBIRTH_FRAMES, \"arbiter_enter_p2\", { uid: bossUid }, { groupKey: \"arbiter_rebirth\" });\n    return 1;\n  }\n});\n\nark.on(\"stageTimer\", (ev) => {\n  const payload = /** @type {{ uid?: number }} */ (ev.payload || {});\n  if (ev.tag === \"arbiter_clear_cost_override\") {\n    if (calledCardKey === \"\") {\n      ark.clearRawCostOverride();\n    }\n    return;\n  }\n  if (bossUid === 0 || payload.uid !== bossUid) return;\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n\n  if (ev.tag === \"arbiter_refill_hp\") {\n    if (boss.maxHp > 0) {\n      ark.setHp(bossUid, boss.maxHp);\n    }\n    return;\n  }\n  if (ev.tag === \"arbiter_enter_p2\") {\n    transitioning = false;\n    bossInvuln = false;\n    inPhase2 = true;\n    ark.removeBuff(bossUid, BUFF_INVULN);\n    ark.addBuff(bossUid, BUFF_PHASE2, bossUid, null);\n    ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true);\n    ark.playAnim(bossUid, \"Move_2\");\n    const refreshed = ark.getEntity(bossUid);\n    if (refreshed && refreshed.alive && refreshed.maxHp > 0) {\n      ark.setHp(bossUid, refreshed.maxHp);\n    }\n    ark.setMetric(\"phase\", 2);\n    if (!callTimerStarted) {\n      callTimerStarted = true;\n      ark.addBuff(bossUid, BUFF_CALL_TIMER, bossUid, null);\n    }\n    ark.pushEvent({\n      kind: \"phase_entered\",\n      phase: 2,\n      maxHp: refreshed ? refreshed.maxHp : boss.maxHp,\n      atk: refreshed ? refreshed.atk : boss.atk,\n    });\n  }\n});\n\nark.on(\"projectileAuraEnter\", (proj, owner, auraId) => {\n  if (bossUid === 0 || bossInvuln) return;\n  if (!owner || owner.uid !== bossUid || auraId !== CAPTURE_AURA_ID) return;\n  if (captured.length >= MAX_CAPTURED_PROJECTILES) return;\n  if (capturedSet.has(proj.uid) || firedSet.has(proj.uid)) return;\n\n  const boss = ark.getEntity(bossUid);\n  if (!boss || !boss.alive) return;\n  if (ark.hasBuff(bossUid, \"stun\")) return;\n\n  const src = ark.getEntity(proj.sourceUid);\n  if (!src || src.side !== ark.SideType.ALLY) return;\n  if (src.profession === ark.ProfessionCategory.MEDIC) return;\n\n  // Seamlessly curve the incoming projectile into orbit from its exact entry angle on the 0.7-tile perimeter!\n  const dx = proj.x - boss.x;\n  const dy = proj.y - boss.y;\n  const captureDist = Math.hypot(dx, dy);\n  const startAngle =\n    captureDist > 1e-4\n      ? Math.atan2(dy, dx)\n      : captured.length * ((Math.PI * 2) / MAX_CAPTURED_PROJECTILES);\n  ark.setProjectileLifeTime(proj.uid, proj.currentTime + 60.0);\n  const ok = ark.setProjectileTrajectory(proj.uid, {\n    kind: \"orbit\",\n    centerUid: bossUid,\n    radius: CAPTURE_ORBIT_RADIUS,\n    angularSpeed: 3.2,\n    startAngle,\n    dealDamage: false,\n    hitRadius: 0.0,\n    sourceUid: bossUid,\n  });\n  if (!ok) return;\n\n  ark.spawnEffect(\"logos_talent_hit_01\", bossUid, { source: bossUid });\n  const capturedAtk = src.atk > 0 ? src.atk : boss.atk;\n  const isArtsShooter =\n    src.profession === ark.ProfessionCategory.CASTER ||\n    src.profession === ark.ProfessionCategory.SUPPORT;\n  const damageType = isArtsShooter ? ark.DamageType.MAGICAL : ark.DamageType.PHYSICAL;\n\n  captured.push({\n    uid: proj.uid,\n    shooterUid: proj.sourceUid,\n    shooterId: src.id,\n    key: proj.key,\n    capturedAtk,\n    damageType,\n  });\n  capturedSet.add(proj.uid);\n  ark.incMetric(\"captured_total\", 1);\n  syncCapturedMetric();\n  ark.pushEvent({\n    kind: \"projectile_captured\",\n    projUid: proj.uid,\n    key: proj.key,\n    shooterUid: proj.sourceUid,\n    shooterId: src.id,\n    capturedAtk,\n    damageType,\n    captureDist: Math.round(captureDist * 1000) / 1000,\n    count: captured.length,\n  });\n});\n\nark.on(\"projectileCustomHit\", (proj, target, damage) => {\n  if (!firedSet.has(proj.uid)) return;\n  firedSet.delete(proj.uid);\n  ark.stopProjectile(proj.uid);\n  ark.spawnEffect(\"logos_skill3_hit_01\", target.uid, { source: bossUid });\n  ark.incMetric(\"volley_hits\", 1);\n  ark.pushEvent({\n    kind: \"volley_hit\",\n    projUid: proj.uid,\n    targetId: target.id,\n    targetUid: target.uid,\n    damage,\n  });\n});\n\nark.on(\"projectileStop\", (proj) => {\n  removeCapturedUid(proj.uid);\n  firedSet.delete(proj.uid);\n});\n\nark.on(\"buffStart\", (buffKey, ownerUid) => {\n  if (ownerUid !== bossUid) return;\n  if (buffKey === \"stun\") {\n    ark.replaceAnim(bossUid, { Move: \"Stun\", Idle: \"Stun\" }, true);\n    ark.playAnim(bossUid, \"Stun\");\n  }\n});\n\nark.on(\"buffFinish\", (buffKey, ownerUid) => {\n  if (ownerUid !== bossUid) return;\n  if (buffKey === BUFF_CAST_LOCK) {\n    restorePhaseAnimsAndMove();\n    return;\n  }\n  if (buffKey === \"stun\") {\n    if (inPhase2) {\n      ark.replaceAnim(bossUid, { Move: \"Move_2\", Idle: \"Skill_3_Idle\", Attack: \"Skill_3_Attack\" }, true);\n      ark.playAnim(bossUid, \"Move_2\");\n    } else {\n      ark.replaceAnim(bossUid, {}, true);\n      ark.playAnim(bossUid, \"Move\");\n    }\n    // Clear the 0-cost override cleanly after the official stun window (safely after deploy DP deduction)\n    // as long as a new call hasn't started.\n    if (calledCardKey === \"\") {\n      ark.clearRawCostOverride();\n    }\n  }\n});\n\nark.on(\"actionNode\", (actionName, snapshot) => {\n  if (actionName === \"ark.js.arbiter.fire_volley\") {\n    fireCapturedVolley();\n    return true;\n  }\n  if (actionName === \"ark.js.arbiter.call_card\") {\n    performCardCall();\n    return true;\n  }\n  if (actionName === \"ark.js.arbiter.punish_dot_tick\") {\n    if (bossUid === 0 || punishStacks <= 0) return true;\n    const boss = ark.getEntity(bossUid);\n    if (!boss || !boss.alive) return true;\n    const tgtUid =\n      snapshot.targetUid !== 0 && snapshot.targetUid !== bossUid\n        ? snapshot.targetUid\n        : snapshot.sourceUid;\n    if (tgtUid === 0 || tgtUid === bossUid) return true;\n    const dmg = ark.dealDamage(\n      bossUid,\n      tgtUid,\n      ark.DamageType.MAGICAL,\n      PUNISH_DOT_ATK_SCALE_PER_STACK * punishStacks,\n      ark.ApplyWay.RANGED,\n      ark.AttackType.BUFF\n    );\n    ark.spawnEffect(\"logos_talent_hit_01\", tgtUid, { source: bossUid });\n    ark.incMetric(\"punish_dot_ticks\", 1);\n    ark.incMetric(\"punish_dot_damage\", dmg);\n    return true;\n  }\n  return true;\n});\n\nark.on(\"characterBorn\", (ent) => {\n  if (bossUid === 0 || !inPhase2 || bossInvuln) return;\n  if (ent.side !== ark.SideType.ALLY || ent.isToken || ent.isTrap || ent.isAllyMover) return;\n\n  if (calledCardKey !== \"\") {\n    if (ent.id === calledCardKey) {\n      // Answered the call: clear captured projectiles & inflict official 3s BuffDB `\"stun\"`!\n      // Note: Do NOT clearRawCostOverride() synchronously inside characterBorn,\n      // because BattleController deducts card.cost immediately after OnBorn;\n      // schedule a 1-frame clear so 0-cost override clears immediately after DP deduction\n      // even if `\"stun\"` is resisted or prevented (also guarded in `buffFinish(\"stun\")`).\n      const answeredKey = calledCardKey;\n      calledCardKey = \"\";\n      const cleared = clearAllCapturedProjectiles();\n      ark.spawnEffect(\"logos_skill3_range_end_01\", bossUid, { source: bossUid });\n      ark.addBuff(bossUid, \"stun\", ent.uid, { stun: 3.0 });\n      ark.stageCancelScheduled(\"arbiter_cost_clear\");\n      ark.stageSchedule(1, \"arbiter_clear_cost_override\", { uid: bossUid }, { groupKey: \"arbiter_cost_clear\" });\n      ark.incMetric(\"call_answered\", 1);\n      ark.pushEvent({\n        kind: \"call_answered\",\n        cardKey: answeredKey,\n        clearedProjectiles: cleared,\n      });\n      return;\n    }\n\n    // Wrong card played while a call is active: stack field-wide magical DoT until next call!\n    punishStacks += 1;\n    ark.setMetric(\"punish_stacks\", punishStacks);\n    ark.incMetric(\"wrong_card_deploys\", 1);\n    const ops = ark.listOperators();\n    for (let i = 0; i < ops.length; i++) {\n      const op = ops[i];\n      if (!op.alive) continue;\n      if (op.uid === ent.uid) {\n        for (let k = 0; k < punishStacks; k++) {\n          ark.addBuff(op.uid, BUFF_PUNISH_DOT, bossUid, null);\n        }\n      } else {\n        ark.addBuff(op.uid, BUFF_PUNISH_DOT, bossUid, null);\n      }\n    }\n    ark.pushEvent({\n      kind: \"wrong_card_punish\",\n      cardKey: ent.id,\n      expectedKey: calledCardKey,\n      punishStacks,\n    });\n    return;\n  }\n\n  if (punishStacks > 0) {\n    for (let k = 0; k < punishStacks; k++) {\n      ark.addBuff(ent.uid, BUFF_PUNISH_DOT, bossUid, null);\n    }\n  }\n});\n\nark.on(\"entityFinish\", (ent, _reason) => {\n  if (ent.uid !== bossUid) return;\n  ark.stageCancelScheduled(\"arbiter_rebirth\");\n  ark.stageCancelScheduled(\"arbiter_cost_clear\");\n  calledCardKey = \"\";\n  ark.clearRawCostOverride();\n  clearAllPunishDots();\n  clearAllCapturedProjectiles();\n  bossUid = 0;\n  inPhase2 = false;\n  bossInvuln = false;\n  transitioning = false;\n  callTimerStarted = false;\n});\n"
+    }
+  ]
+}

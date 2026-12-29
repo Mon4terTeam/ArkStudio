@@ -1,0 +1,1178 @@
+{
+  "nodes": [
+    {
+      "id": "root",
+      "kind": "unit",
+      "label": "克里斯滕 (char_krst)",
+      "subtitle": "CASTER/corecaster · 外观 ZeroChassis"
+    },
+    {
+      "id": "talent_t1_astral_aegis_overlay",
+      "kind": "talent",
+      "label": "星空护卫",
+      "subtitle": "可以使用2个星盾覆甲（最多同时部署1个），不消耗部署位。星盾覆甲仅可部署于已有友方干员的格子中，为同格干员分担50%所受"
+    },
+    {
+      "id": "talent_t2_astral_causal_cascade",
+      "kind": "talent",
+      "label": "星图",
+      "subtitle": "自身或机甲护卫对处于星蚀脆弱状态的敌人造成伤害时，额外对其造成攻击力10%的真实伤害与120点<$ba.dt.neura"
+    },
+    {
+      "id": "skill_1",
+      "kind": "skill",
+      "label": "S1 星轨构筑 (CastSkill)",
+      "subtitle": "SP 18/25 · MANUAL · 30s"
+    },
+    {
+      "id": "skill_2",
+      "kind": "skill",
+      "label": "S2 棱镜折射矩阵 (CastSkill)",
+      "subtitle": "SP 15/25 · MANUAL · 12s"
+    },
+    {
+      "id": "buff_astral_s1_atk_up",
+      "kind": "buff",
+      "label": "astral_s1_atk_up",
+      "subtitle": "ATK:MULTIPLIER=0.4"
+    },
+    {
+      "id": "buff_astral_orbit_slow_down",
+      "kind": "buff",
+      "label": "astral_orbit_slow_down",
+      "subtitle": ""
+    },
+    {
+      "id": "buff_astral_s2_atk_up",
+      "kind": "buff",
+      "label": "astral_s2_atk_up",
+      "subtitle": "ATK:MULTIPLIER=0.35"
+    },
+    {
+      "id": "buff_astral_fragile",
+      "kind": "buff",
+      "label": "astral_fragile",
+      "subtitle": "MAGIC_RESISTANCE:ADDITION=-15.0"
+    },
+    {
+      "id": "buff_astral_escort_stance",
+      "kind": "buff",
+      "label": "astral_escort_stance",
+      "subtitle": "BLOCK_CNT:ADDITION=2.0, MAX_HP:ADDITION=2500.0, ATK:ADDITION=300.0, DEF:ADDITION=300.0"
+    },
+    {
+      "id": "buff_astral_prism_mark",
+      "kind": "buff",
+      "label": "astral_prism_mark",
+      "subtitle": "MAGIC_RESISTANCE:ADDITION=-10.0"
+    },
+    {
+      "id": "buff_astral_aegis_vfx",
+      "kind": "buff",
+      "label": "astral_aegis_vfx",
+      "subtitle": ""
+    },
+    {
+      "id": "buff_astral_host_finish_tokens",
+      "kind": "buff",
+      "label": "astral_host_finish_tokens",
+      "subtitle": "ON_OWNER_FINISH(1)"
+    },
+    {
+      "id": "buff_astral_s1_beacon_card",
+      "kind": "buff",
+      "label": "astral_s1_beacon_card",
+      "subtitle": "ON_BUFF_START(1), ON_BUFF_FINISH(1)"
+    },
+    {
+      "id": "script_root",
+      "kind": "script",
+      "label": "QuickJS-NG 引擎脚本 (12 Hooks)",
+      "subtitle": "checkBuildable, characterBorn, entityFinish, beforeApplyModifier, skillStart, skillEnd, overrideBloc"
+    },
+    {
+      "id": "qjs_h1_checkBuildable_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"checkBuildable\")",
+      "subtitle": "checkBuildable L233"
+    },
+    {
+      "id": "qjs_h1_checkBuildable_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 ev.unitId !== \"token_custom_astral_aegis\" 则跳过",
+      "subtitle": "checkBuildable L234"
+    },
+    {
+      "id": "qjs_h2_characterBorn_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"characterBorn\")",
+      "subtitle": "characterBorn L256"
+    },
+    {
+      "id": "qjs_h2_characterBorn_cond_2",
+      "kind": "script_cond",
+      "label": "条件：ent.id === \"token_custom_astral_aegis\"",
+      "subtitle": "characterBorn L267"
+    },
+    {
+      "id": "qjs_h2_characterBorn_act_3",
+      "kind": "script_action",
+      "label": "ark.setMaxEsRatio(ent.uid, 1)",
+      "subtitle": "characterBorn L268"
+    },
+    {
+      "id": "qjs_h2_characterBorn_act_4",
+      "kind": "script_action",
+      "label": "ark.getTileUnits(ent.row, ent.col)",
+      "subtitle": "characterBorn L269"
+    },
+    {
+      "id": "qjs_h2_characterBorn_cond_5",
+      "kind": "script_cond",
+      "label": "条件：host",
+      "subtitle": "characterBorn L271"
+    },
+    {
+      "id": "qjs_h2_characterBorn_act_6",
+      "kind": "script_action",
+      "label": "ark.getTileSlotCount(ent.row, ent.col)",
+      "subtitle": "characterBorn L278"
+    },
+    {
+      "id": "qjs_h3_entityFinish_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"entityFinish\")",
+      "subtitle": "entityFinish L296"
+    },
+    {
+      "id": "qjs_h3_entityFinish_cond_2",
+      "kind": "script_cond",
+      "label": "条件：ent.uid === heroUid",
+      "subtitle": "entityFinish L297"
+    },
+    {
+      "id": "qjs_h3_entityFinish_cond_3",
+      "kind": "script_cond",
+      "label": "循环：i < toStop.length",
+      "subtitle": "entityFinish L153"
+    },
+    {
+      "id": "qjs_h3_entityFinish_act_4",
+      "kind": "script_action",
+      "label": "ark.stopProjectile(toStop[i])",
+      "subtitle": "entityFinish L154"
+    },
+    {
+      "id": "qjs_h3_entityFinish_cond_5",
+      "kind": "script_cond",
+      "label": "循环：i < escorts.length",
+      "subtitle": "entityFinish L162"
+    },
+    {
+      "id": "qjs_h3_entityFinish_cond_6",
+      "kind": "script_cond",
+      "label": "条件：esc && esc.alive",
+      "subtitle": "entityFinish L164"
+    },
+    {
+      "id": "qjs_h3_entityFinish_act_7",
+      "kind": "script_action",
+      "label": "ark.finishEntity(escorts[i])",
+      "subtitle": "entityFinish L165"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"beforeApplyModifier\")",
+      "subtitle": "beforeApplyModifier L322"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 ctx.depth !== 0 || !mod.isDamage || mod.isCancelled || mod.value <= 0 则跳过",
+      "subtitle": "beforeApplyModifier L324"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_cond_3",
+      "kind": "script_cond",
+      "label": "条件：heroUid && mod.sourceUid === heroUid && mod.damageType === ark.DamageType.MAG",
+      "subtitle": "beforeApplyModifier L326"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_mut_4",
+      "kind": "script_mutate",
+      "label": "mod.value = mod.value * 1.25",
+      "subtitle": "beforeApplyModifier L333"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_act_5",
+      "kind": "script_action",
+      "label": "ark.removeBuff(ctx.targetUid, \"astral_prism_mark\")",
+      "subtitle": "beforeApplyModifier L334"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_cond_6",
+      "kind": "script_cond",
+      "label": "前置守卫：若 aegisUid === undefined 则跳过",
+      "subtitle": "beforeApplyModifier L339"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_mut_7",
+      "kind": "script_mutate",
+      "label": "mod.value = mod.value - absorbed",
+      "subtitle": "beforeApplyModifier L347"
+    },
+    {
+      "id": "qjs_h4_beforeApplyModifier_act_8",
+      "kind": "script_action",
+      "label": "ark.dealRawDamage(mod.sourceUid || heroUid, aegisUid, ark.DamageType.PURE, absor",
+      "subtitle": "beforeApplyModifier L350"
+    },
+    {
+      "id": "qjs_h5_skillStart_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"skillStart\")",
+      "subtitle": "skillStart L368"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 owner.uid !== heroUid 则跳过",
+      "subtitle": "skillStart L369"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_3",
+      "kind": "script_cond",
+      "label": "条件：skillId === \"sk_astral_2\"",
+      "subtitle": "skillStart L371"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_4",
+      "kind": "script_cond",
+      "label": "循环：i < CARDINAL_DIRS.length",
+      "subtitle": "skillStart L372"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_5",
+      "kind": "script_action",
+      "label": "ark.spawnStaticProjectile(\"projectile_enemy_cstlrs_2\", heroUid, owner.row, owner",
+      "subtitle": "skillStart L374"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_6",
+      "kind": "script_cond",
+      "label": "条件：prism",
+      "subtitle": "skillStart L381"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_7",
+      "kind": "script_action",
+      "label": "ark.setProjectileTrajectory(prism.uid, { kind: \"rebound\", vx: dir[0] * PRISM_ORB",
+      "subtitle": "skillStart L383"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_8",
+      "kind": "script_cond",
+      "label": "循环：i < toStop.length",
+      "subtitle": "skillStart L153"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_9",
+      "kind": "script_action",
+      "label": "ark.stopProjectile(toStop[i])",
+      "subtitle": "skillStart L154"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_10",
+      "kind": "script_cond",
+      "label": "循环：i < escorts.length",
+      "subtitle": "skillStart L162"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_11",
+      "kind": "script_cond",
+      "label": "条件：esc && esc.alive",
+      "subtitle": "skillStart L164"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_12",
+      "kind": "script_action",
+      "label": "ark.finishEntity(escorts[i])",
+      "subtitle": "skillStart L165"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_13",
+      "kind": "script_cond",
+      "label": "循环：i < sortedBeacons.length",
+      "subtitle": "skillStart L412"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_14",
+      "kind": "script_action",
+      "label": "ark.spawnEffect(\"enemy_cstlrs_skill_01_start_01\", bUid, { source: heroUid })",
+      "subtitle": "skillStart L421"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_15",
+      "kind": "script_action",
+      "label": "ark.getMapSize()",
+      "subtitle": "skillStart L117"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_16",
+      "kind": "script_cond",
+      "label": "循环：i < offsets.length",
+      "subtitle": "skillStart L124"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_17",
+      "kind": "script_action",
+      "label": "ark.getTileInfo(nr, nc)",
+      "subtitle": "skillStart L128"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_18",
+      "kind": "script_action",
+      "label": "ark.spawnEnemy(\"enemy_custom_astral_mecha\", waypoints, { side: ark.SideType.ALLY",
+      "subtitle": "skillStart L423"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_19",
+      "kind": "script_action",
+      "label": "ark.finishEntity(bUid)",
+      "subtitle": "skillStart L433"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_20",
+      "kind": "script_cond",
+      "label": "条件：escort",
+      "subtitle": "skillStart L436"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_21",
+      "kind": "script_action",
+      "label": "ark.addBuff(escort.uid, \"astral_escort_stance\", heroUid, null)",
+      "subtitle": "skillStart L438"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_22",
+      "kind": "script_cond",
+      "label": "条件：buffed && buffed.alive",
+      "subtitle": "skillStart L440"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_23",
+      "kind": "script_action",
+      "label": "ark.setHp(escort.uid, buffed.maxHp)",
+      "subtitle": "skillStart L441"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_24",
+      "kind": "script_action",
+      "label": "ark.setUnitPursuit(escort.uid, { mode: \"nearest_enemy\", speedScale: 1.15, stopDi",
+      "subtitle": "skillStart L443"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_25",
+      "kind": "script_action",
+      "label": "ark.watchBlock(escort.uid)",
+      "subtitle": "skillStart L450"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_26",
+      "kind": "script_action",
+      "label": "ark.spawnStaticProjectile(\"projectile_enemy_cstlrs_2\", heroUid, owner.row, owner",
+      "subtitle": "skillStart L468"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_27",
+      "kind": "script_cond",
+      "label": "条件：planet",
+      "subtitle": "skillStart L475"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_28",
+      "kind": "script_action",
+      "label": "ark.setProjectileTrajectory(planet.uid, { kind: \"orbit\", centerUid: heroUid, sto",
+      "subtitle": "skillStart L478"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_29",
+      "kind": "script_action",
+      "label": "ark.spawnStaticProjectile(\"projectile_enemy_cstlrs\", heroUid, owner.row, owner.c",
+      "subtitle": "skillStart L495"
+    },
+    {
+      "id": "qjs_h5_skillStart_cond_30",
+      "kind": "script_cond",
+      "label": "条件：moon",
+      "subtitle": "skillStart L502"
+    },
+    {
+      "id": "qjs_h5_skillStart_act_31",
+      "kind": "script_action",
+      "label": "ark.setProjectileTrajectory(moon.uid, { kind: \"orbit\", centerProjUid: planet.uid",
+      "subtitle": "skillStart L505"
+    },
+    {
+      "id": "qjs_h6_skillEnd_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"skillEnd\")",
+      "subtitle": "skillEnd L526"
+    },
+    {
+      "id": "qjs_h6_skillEnd_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 owner.uid !== heroUid 则跳过",
+      "subtitle": "skillEnd L527"
+    },
+    {
+      "id": "qjs_h6_skillEnd_cond_3",
+      "kind": "script_cond",
+      "label": "条件：skillId === \"sk_astral_1\"",
+      "subtitle": "skillEnd L528"
+    },
+    {
+      "id": "qjs_h6_skillEnd_cond_4",
+      "kind": "script_cond",
+      "label": "循环：i < toStop.length",
+      "subtitle": "skillEnd L153"
+    },
+    {
+      "id": "qjs_h6_skillEnd_act_5",
+      "kind": "script_action",
+      "label": "ark.stopProjectile(toStop[i])",
+      "subtitle": "skillEnd L154"
+    },
+    {
+      "id": "qjs_h6_skillEnd_cond_6",
+      "kind": "script_cond",
+      "label": "循环：i < escorts.length",
+      "subtitle": "skillEnd L162"
+    },
+    {
+      "id": "qjs_h6_skillEnd_cond_7",
+      "kind": "script_cond",
+      "label": "条件：esc && esc.alive",
+      "subtitle": "skillEnd L164"
+    },
+    {
+      "id": "qjs_h6_skillEnd_act_8",
+      "kind": "script_action",
+      "label": "ark.finishEntity(escorts[i])",
+      "subtitle": "skillEnd L165"
+    },
+    {
+      "id": "qjs_h6_skillEnd_cond_9",
+      "kind": "script_cond",
+      "label": "条件：hero && hero.alive",
+      "subtitle": "skillEnd L531"
+    },
+    {
+      "id": "qjs_h6_skillEnd_act_10",
+      "kind": "script_action",
+      "label": "ark.getCardInfo(\"trap_custom_astral_beacon\")",
+      "subtitle": "skillEnd L186"
+    },
+    {
+      "id": "qjs_h6_skillEnd_cond_11",
+      "kind": "script_cond",
+      "label": "条件：addCnt > 0",
+      "subtitle": "skillEnd L190"
+    },
+    {
+      "id": "qjs_h6_skillEnd_act_12",
+      "kind": "script_action",
+      "label": "ark.forceRechargeCard(\"trap_custom_astral_beacon\", addCnt, false, 0, false)",
+      "subtitle": "skillEnd L191"
+    },
+    {
+      "id": "qjs_h6_skillEnd_act_13",
+      "kind": "script_action",
+      "label": "ark.getCardInfo(\"trap_custom_astral_beacon\")",
+      "subtitle": "skillEnd L193"
+    },
+    {
+      "id": "qjs_h7_overrideBlockRadius_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"overrideBlockRadius\")",
+      "subtitle": "overrideBlockRadius L538"
+    },
+    {
+      "id": "qjs_h7_overrideBlockRadius_cond_2",
+      "kind": "script_cond",
+      "label": "条件：escortUids.has(blockerUid)",
+      "subtitle": "overrideBlockRadius L539"
+    },
+    {
+      "id": "qjs_h7_overrideBlockRadius_ret_3",
+      "kind": "script_return",
+      "label": "return baseRadius * 1.5",
+      "subtitle": "overrideBlockRadius L541"
+    },
+    {
+      "id": "qjs_h8_overrideMotionBlock_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"overrideMotionBlock\")",
+      "subtitle": "overrideMotionBlock L546"
+    },
+    {
+      "id": "qjs_h8_overrideMotionBlock_cond_2",
+      "kind": "script_cond",
+      "label": "条件：escortUids.has(blockerUid)",
+      "subtitle": "overrideMotionBlock L547"
+    },
+    {
+      "id": "qjs_h8_overrideMotionBlock_ret_3",
+      "kind": "script_return",
+      "label": "return true",
+      "subtitle": "overrideMotionBlock L552"
+    },
+    {
+      "id": "qjs_h9_projectileBounce_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"projectileBounce\")",
+      "subtitle": "projectileBounce L558"
+    },
+    {
+      "id": "qjs_h9_projectileBounce_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !prismProjUids.has(proj.uid) 则跳过",
+      "subtitle": "projectileBounce L559"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"projectileCustomHit\")",
+      "subtitle": "projectileCustomHit L578"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_cond_2",
+      "kind": "script_cond",
+      "label": "条件：prismProjUids.has(proj.uid)",
+      "subtitle": "projectileCustomHit L580"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_cond_3",
+      "kind": "script_cond",
+      "label": "条件：heroUid && target.isEnemy && target.alive",
+      "subtitle": "projectileCustomHit L582"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_act_4",
+      "kind": "script_action",
+      "label": "ark.addBuff(target.uid, \"astral_prism_mark\", heroUid, null)",
+      "subtitle": "projectileCustomHit L583"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_act_5",
+      "kind": "script_action",
+      "label": "ark.knockBack(target.uid, pushX, pushY, PRISM_PUSH_FORCE_LEVEL)",
+      "subtitle": "projectileCustomHit L591"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_cond_6",
+      "kind": "script_cond",
+      "label": "条件：s1OrbitProjUids.has(proj.uid)",
+      "subtitle": "projectileCustomHit L611"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_cond_7",
+      "kind": "script_cond",
+      "label": "条件：heroUid && target.isEnemy && target.alive",
+      "subtitle": "projectileCustomHit L617"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_act_8",
+      "kind": "script_action",
+      "label": "ark.addBuff(target.uid, \"astral_orbit_slow_down\", heroUid, null)",
+      "subtitle": "projectileCustomHit L619"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_act_9",
+      "kind": "script_action",
+      "label": "ark.addBuff(target.uid, \"astral_fragile\", heroUid, null)",
+      "subtitle": "projectileCustomHit L624"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_cond_10",
+      "kind": "script_cond",
+      "label": "条件：!hadFragile",
+      "subtitle": "projectileCustomHit L626"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_cond_11",
+      "kind": "script_cond",
+      "label": "条件：tgtAfter && tgtAfter.alive",
+      "subtitle": "projectileCustomHit L227"
+    },
+    {
+      "id": "qjs_h10_projectileCustomHit_act_12",
+      "kind": "script_action",
+      "label": "ark.dealElementDamage(heroUid, target.uid, ark.ElementType.SANITY, 120)",
+      "subtitle": "projectileCustomHit L228"
+    },
+    {
+      "id": "qjs_h11_projectileStop_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"projectileStop\")",
+      "subtitle": "projectileStop L633"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_ev_1",
+      "kind": "script_event",
+      "label": "ark.on(\"afterApplyModifier\")",
+      "subtitle": "afterApplyModifier L641"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_2",
+      "kind": "script_cond",
+      "label": "前置守卫：若 !heroUid || !ctx.applied || ctx.mod.isCancelled 则跳过",
+      "subtitle": "afterApplyModifier L646"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_3",
+      "kind": "script_cond",
+      "label": "条件：ctx.depth === 0 && ctx.mod.isDamage",
+      "subtitle": "afterApplyModifier L649"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_4",
+      "kind": "script_cond",
+      "label": "条件：src === heroUid || escortUids.has(src)",
+      "subtitle": "afterApplyModifier L651"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_5",
+      "kind": "script_cond",
+      "label": "条件：tgt && tgt.alive && tgt.isEnemy && ark.hasBuff(ctx.targetUid, \"astral_fragile",
+      "subtitle": "afterApplyModifier L653"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_6",
+      "kind": "script_cond",
+      "label": "条件：tgtAfter && tgtAfter.alive",
+      "subtitle": "afterApplyModifier L227"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_act_7",
+      "kind": "script_action",
+      "label": "ark.dealElementDamage(heroUid, ctx.targetUid, ark.ElementType.SANITY, 120)",
+      "subtitle": "afterApplyModifier L228"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_8",
+      "kind": "script_cond",
+      "label": "条件：ctx.depth === 1 && inTier1Pure && ctx.mod.sourceUid === heroUid && ctx.mod.da",
+      "subtitle": "afterApplyModifier L661"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_9",
+      "kind": "script_cond",
+      "label": "条件：healTargetUid",
+      "subtitle": "afterApplyModifier L683"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_act_10",
+      "kind": "script_action",
+      "label": "ark.heal(heroUid, healTargetUid, 120)",
+      "subtitle": "afterApplyModifier L685"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_11",
+      "kind": "script_cond",
+      "label": "条件：aegis",
+      "subtitle": "afterApplyModifier L687"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_cond_12",
+      "kind": "script_cond",
+      "label": "条件：curAegis && curAegis.alive",
+      "subtitle": "afterApplyModifier L689"
+    },
+    {
+      "id": "qjs_h12_afterApplyModifier_act_13",
+      "kind": "script_action",
+      "label": "ark.setEs(curAegis.uid, nextEs)",
+      "subtitle": "afterApplyModifier L691"
+    }
+  ],
+  "edges": [
+    {
+      "from": "root",
+      "to": "talent_t1_astral_aegis_overlay"
+    },
+    {
+      "from": "talent_t1_astral_aegis_overlay",
+      "to": "buff_astral_host_finish_tokens"
+    },
+    {
+      "from": "root",
+      "to": "talent_t2_astral_causal_cascade"
+    },
+    {
+      "from": "root",
+      "to": "skill_1"
+    },
+    {
+      "from": "skill_1",
+      "to": "buff_astral_s1_atk_up"
+    },
+    {
+      "from": "skill_1",
+      "to": "buff_astral_s1_beacon_card"
+    },
+    {
+      "from": "root",
+      "to": "skill_2"
+    },
+    {
+      "from": "skill_2",
+      "to": "buff_astral_s2_atk_up"
+    },
+    {
+      "from": "root",
+      "to": "script_root"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h1_checkBuildable_ev_1"
+    },
+    {
+      "from": "qjs_h1_checkBuildable_ev_1",
+      "to": "qjs_h1_checkBuildable_cond_2"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h2_characterBorn_ev_1"
+    },
+    {
+      "from": "qjs_h2_characterBorn_ev_1",
+      "to": "qjs_h2_characterBorn_cond_2"
+    },
+    {
+      "from": "qjs_h2_characterBorn_cond_2",
+      "to": "qjs_h2_characterBorn_act_3"
+    },
+    {
+      "from": "qjs_h2_characterBorn_act_3",
+      "to": "qjs_h2_characterBorn_act_4"
+    },
+    {
+      "from": "qjs_h2_characterBorn_act_4",
+      "to": "qjs_h2_characterBorn_cond_5"
+    },
+    {
+      "from": "qjs_h2_characterBorn_cond_5",
+      "to": "qjs_h2_characterBorn_act_6"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h3_entityFinish_ev_1"
+    },
+    {
+      "from": "qjs_h3_entityFinish_ev_1",
+      "to": "qjs_h3_entityFinish_cond_2"
+    },
+    {
+      "from": "qjs_h3_entityFinish_cond_2",
+      "to": "qjs_h3_entityFinish_cond_3"
+    },
+    {
+      "from": "qjs_h3_entityFinish_cond_3",
+      "to": "qjs_h3_entityFinish_act_4"
+    },
+    {
+      "from": "qjs_h3_entityFinish_cond_3",
+      "to": "qjs_h3_entityFinish_cond_5"
+    },
+    {
+      "from": "qjs_h3_entityFinish_cond_5",
+      "to": "qjs_h3_entityFinish_cond_6"
+    },
+    {
+      "from": "qjs_h3_entityFinish_cond_6",
+      "to": "qjs_h3_entityFinish_act_7"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h4_beforeApplyModifier_ev_1"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_act_5",
+      "to": "buff_astral_prism_mark"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_ev_1",
+      "to": "qjs_h4_beforeApplyModifier_cond_2"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_cond_2",
+      "to": "qjs_h4_beforeApplyModifier_cond_3"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_cond_3",
+      "to": "qjs_h4_beforeApplyModifier_mut_4"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_mut_4",
+      "to": "qjs_h4_beforeApplyModifier_act_5"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_act_5",
+      "to": "qjs_h4_beforeApplyModifier_cond_6"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_cond_3",
+      "to": "qjs_h4_beforeApplyModifier_cond_6"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_cond_6",
+      "to": "qjs_h4_beforeApplyModifier_mut_7"
+    },
+    {
+      "from": "qjs_h4_beforeApplyModifier_mut_7",
+      "to": "qjs_h4_beforeApplyModifier_act_8"
+    },
+    {
+      "from": "skill_1",
+      "to": "qjs_h5_skillStart_ev_1"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_21",
+      "to": "buff_astral_escort_stance"
+    },
+    {
+      "from": "qjs_h5_skillStart_ev_1",
+      "to": "qjs_h5_skillStart_cond_2"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_2",
+      "to": "qjs_h5_skillStart_cond_3"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_3",
+      "to": "qjs_h5_skillStart_cond_4"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_4",
+      "to": "qjs_h5_skillStart_act_5"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_5",
+      "to": "qjs_h5_skillStart_cond_6"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_6",
+      "to": "qjs_h5_skillStart_act_7"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_3",
+      "to": "qjs_h5_skillStart_cond_8"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_8",
+      "to": "qjs_h5_skillStart_act_9"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_8",
+      "to": "qjs_h5_skillStart_cond_10"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_10",
+      "to": "qjs_h5_skillStart_cond_11"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_11",
+      "to": "qjs_h5_skillStart_act_12"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_10",
+      "to": "qjs_h5_skillStart_cond_13"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_13",
+      "to": "qjs_h5_skillStart_act_14"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_14",
+      "to": "qjs_h5_skillStart_act_15"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_15",
+      "to": "qjs_h5_skillStart_cond_16"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_16",
+      "to": "qjs_h5_skillStart_act_17"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_16",
+      "to": "qjs_h5_skillStart_act_18"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_18",
+      "to": "qjs_h5_skillStart_act_19"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_19",
+      "to": "qjs_h5_skillStart_cond_20"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_20",
+      "to": "qjs_h5_skillStart_act_21"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_21",
+      "to": "qjs_h5_skillStart_cond_22"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_22",
+      "to": "qjs_h5_skillStart_act_23"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_23",
+      "to": "qjs_h5_skillStart_act_24"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_22",
+      "to": "qjs_h5_skillStart_act_24"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_24",
+      "to": "qjs_h5_skillStart_act_25"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_13",
+      "to": "qjs_h5_skillStart_act_26"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_26",
+      "to": "qjs_h5_skillStart_cond_27"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_27",
+      "to": "qjs_h5_skillStart_act_28"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_28",
+      "to": "qjs_h5_skillStart_act_29"
+    },
+    {
+      "from": "qjs_h5_skillStart_act_29",
+      "to": "qjs_h5_skillStart_cond_30"
+    },
+    {
+      "from": "qjs_h5_skillStart_cond_30",
+      "to": "qjs_h5_skillStart_act_31"
+    },
+    {
+      "from": "skill_1",
+      "to": "qjs_h6_skillEnd_ev_1"
+    },
+    {
+      "from": "qjs_h6_skillEnd_ev_1",
+      "to": "qjs_h6_skillEnd_cond_2"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_2",
+      "to": "qjs_h6_skillEnd_cond_3"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_3",
+      "to": "qjs_h6_skillEnd_cond_4"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_4",
+      "to": "qjs_h6_skillEnd_act_5"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_4",
+      "to": "qjs_h6_skillEnd_cond_6"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_6",
+      "to": "qjs_h6_skillEnd_cond_7"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_7",
+      "to": "qjs_h6_skillEnd_act_8"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_6",
+      "to": "qjs_h6_skillEnd_cond_9"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_9",
+      "to": "qjs_h6_skillEnd_act_10"
+    },
+    {
+      "from": "qjs_h6_skillEnd_act_10",
+      "to": "qjs_h6_skillEnd_cond_11"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_11",
+      "to": "qjs_h6_skillEnd_act_12"
+    },
+    {
+      "from": "qjs_h6_skillEnd_act_12",
+      "to": "qjs_h6_skillEnd_act_13"
+    },
+    {
+      "from": "qjs_h6_skillEnd_cond_11",
+      "to": "qjs_h6_skillEnd_act_13"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h7_overrideBlockRadius_ev_1"
+    },
+    {
+      "from": "qjs_h7_overrideBlockRadius_ev_1",
+      "to": "qjs_h7_overrideBlockRadius_cond_2"
+    },
+    {
+      "from": "qjs_h7_overrideBlockRadius_cond_2",
+      "to": "qjs_h7_overrideBlockRadius_ret_3"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h8_overrideMotionBlock_ev_1"
+    },
+    {
+      "from": "qjs_h8_overrideMotionBlock_ev_1",
+      "to": "qjs_h8_overrideMotionBlock_cond_2"
+    },
+    {
+      "from": "qjs_h8_overrideMotionBlock_cond_2",
+      "to": "qjs_h8_overrideMotionBlock_ret_3"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h9_projectileBounce_ev_1"
+    },
+    {
+      "from": "qjs_h9_projectileBounce_ev_1",
+      "to": "qjs_h9_projectileBounce_cond_2"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h10_projectileCustomHit_ev_1"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_act_4",
+      "to": "buff_astral_prism_mark"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_act_8",
+      "to": "buff_astral_orbit_slow_down"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_act_9",
+      "to": "buff_astral_fragile"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_ev_1",
+      "to": "qjs_h10_projectileCustomHit_cond_2"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_cond_2",
+      "to": "qjs_h10_projectileCustomHit_cond_3"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_cond_3",
+      "to": "qjs_h10_projectileCustomHit_act_4"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_act_4",
+      "to": "qjs_h10_projectileCustomHit_act_5"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_cond_2",
+      "to": "qjs_h10_projectileCustomHit_cond_6"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_cond_6",
+      "to": "qjs_h10_projectileCustomHit_cond_7"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_cond_7",
+      "to": "qjs_h10_projectileCustomHit_act_8"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_act_8",
+      "to": "qjs_h10_projectileCustomHit_act_9"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_act_9",
+      "to": "qjs_h10_projectileCustomHit_cond_10"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_cond_10",
+      "to": "qjs_h10_projectileCustomHit_cond_11"
+    },
+    {
+      "from": "qjs_h10_projectileCustomHit_cond_11",
+      "to": "qjs_h10_projectileCustomHit_act_12"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h11_projectileStop_ev_1"
+    },
+    {
+      "from": "script_root",
+      "to": "qjs_h12_afterApplyModifier_ev_1"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_ev_1",
+      "to": "qjs_h12_afterApplyModifier_cond_2"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_2",
+      "to": "qjs_h12_afterApplyModifier_cond_3"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_3",
+      "to": "qjs_h12_afterApplyModifier_cond_4"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_4",
+      "to": "qjs_h12_afterApplyModifier_cond_5"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_5",
+      "to": "qjs_h12_afterApplyModifier_cond_6"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_6",
+      "to": "qjs_h12_afterApplyModifier_act_7"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_3",
+      "to": "qjs_h12_afterApplyModifier_cond_8"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_8",
+      "to": "qjs_h12_afterApplyModifier_cond_9"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_9",
+      "to": "qjs_h12_afterApplyModifier_act_10"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_act_10",
+      "to": "qjs_h12_afterApplyModifier_cond_11"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_9",
+      "to": "qjs_h12_afterApplyModifier_cond_11"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_11",
+      "to": "qjs_h12_afterApplyModifier_cond_12"
+    },
+    {
+      "from": "qjs_h12_afterApplyModifier_cond_12",
+      "to": "qjs_h12_afterApplyModifier_act_13"
+    }
+  ]
+}

@@ -1,0 +1,376 @@
+/* 主题色与排版样式参考 deepseek-wiki，适配中文百科与宽表阅读 */
+
+:root {
+  --vp-c-brand-1: #365bc9;
+  --vp-c-brand-2: #476ad1;
+  --vp-c-brand-3: #5273cd;
+  --vp-c-brand-soft: rgba(54, 91, 201, 0.14);
+  --wiki-text-strong: #000;
+
+  /* 加宽左侧目录与整体版心，避免中文长标题和宽表挤压 */
+  --vp-sidebar-width: 312px;
+  --vp-layout-max-width: 1640px;
+}
+
+.dark {
+  --vp-c-brand-1: #8fb8ff;
+  --vp-c-brand-2: #669eff;
+  --vp-c-brand-3: #286ce2;
+  --vp-c-brand-soft: rgba(143, 184, 255, 0.16);
+  --wiki-text-strong: #fff;
+  --vp-code-lang-color: var(--vp-c-text-3);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* 左侧边栏：适度收窄内边距，扩大文字可用宽度 */
+@media (min-width: 960px) {
+  .VPSidebar {
+    padding-left: 24px !important;
+    padding-right: 20px !important;
+  }
+
+  .VPNavBar.has-sidebar .title {
+    background-color: var(--vp-sidebar-bg-color);
+  }
+
+  .VPNav .VPNavBar .divider-line {
+    background-color: transparent !important;
+  }
+
+  .VPNav .VPNavBar .divider-line::before {
+    display: block;
+    width: 100%;
+    height: 28px;
+    background: linear-gradient(var(--vp-c-bg), transparent 70%);
+    content: '';
+  }
+
+  .VPDoc.has-aside .content-container {
+    max-width: 940px !important;
+  }
+}
+
+@media (min-width: 1440px) {
+  .VPSidebar {
+    padding-left: max(24px, calc((100% - (var(--vp-layout-max-width) - 48px)) / 2)) !important;
+    width: calc((100% - (var(--vp-layout-max-width) - 48px)) / 2 + var(--vp-sidebar-width) - 24px) !important;
+  }
+}
+
+.VPSidebarItem .text {
+  line-height: 22px;
+}
+
+.VPDocAsideOutline .outline-link {
+  line-height: 26px;
+  font-size: 13px;
+}
+
+/* 正文排版与极简表格风格 */
+.vp-doc h2 {
+  margin-top: 44px;
+  border-top: none;
+  padding-top: 0;
+}
+
+.vp-doc h2 .header-anchor {
+  top: 0;
+}
+
+.vp-doc h3 {
+  margin-top: 28px;
+}
+
+.vp-doc ol,
+.vp-doc ul {
+  line-height: 1.75;
+  padding-left: 1.5rem;
+}
+
+.vp-doc strong {
+  color: var(--wiki-text-strong);
+}
+
+.vp-doc a strong {
+  color: inherit;
+}
+
+.vp-doc a,
+a {
+  text-underline-offset: 4px;
+}
+
+.vp-doc a[target='_blank'] {
+  color: var(--vp-c-green-1, #007a5e);
+}
+
+.vp-doc a.dead-link {
+  color: var(--vp-c-danger-1, #e5484d) !important;
+  text-decoration: underline dashed;
+}
+
+.vp-doc :not(pre) > code {
+  padding: 2px 5px;
+}
+
+.vp-doc blockquote > p {
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.vp-doc table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+  border-collapse: collapse;
+}
+
+.vp-doc tr {
+  border-top: 1px solid var(--vp-c-divider);
+  background-color: var(--vp-c-bg);
+}
+
+.vp-doc th,
+.vp-doc tr:nth-child(2n) {
+  background-color: var(--vp-c-bg);
+}
+
+.vp-doc tr:hover {
+  background-color: var(--vp-c-bg-soft);
+}
+
+.vp-doc th,
+.vp-doc td {
+  border: none;
+  padding: 8px 12px;
+  vertical-align: top;
+}
+
+.vp-doc th {
+  white-space: nowrap;
+}
+
+.vp-doc td {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.vp-doc th:first-child,
+.vp-doc td:first-child {
+  padding-left: 12px;
+}
+
+.vp-doc th:last-child,
+.vp-doc td:last-child {
+  padding-right: 12px;
+}
+
+.vp-doc tr:last-child {
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc td code {
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.vp-doc .custom-block {
+  padding: 14px 18px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+.vp-doc .custom-block.info {
+  background-color: var(--vp-c-bg-soft);
+}
+
+.wiki-meta-note {
+  margin-top: -8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--vp-c-text-3);
+}
+
+.vp-doc img[src$='.svg'],
+.vp-doc img[src*='.svg?'] {
+  width: 100%;
+  height: auto;
+  margin: 18px auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background-color: #ffffff;
+}
+
+mjx-container {
+  font-size: 0.95em;
+  overflow-x: visible;
+}
+
+/* Reading mode: default (机制视图) hides inline RVA/offset/line locators & collapses tech appendix sections */
+.wiki-code-meta {
+  display: none;
+}
+
+html.wiki-source-mode .wiki-code-meta {
+  display: inline;
+}
+
+.wiki-tech-section {
+  margin: 12px 0 24px;
+}
+
+.wiki-tech-collapsed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px dashed var(--vp-c-divider);
+  border-radius: 8px;
+  background-color: var(--vp-c-bg-soft);
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+
+.wiki-tech-section.is-open .wiki-tech-collapsed-bar {
+  margin-bottom: 12px;
+  border-style: solid;
+}
+
+.wiki-tech-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wiki-tech-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.wiki-tech-btn:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.wiki-tech-btn-primary {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.wiki-tech-section:not(.is-open) .wiki-tech-content {
+  display: none;
+}
+
+html.wiki-source-mode .wiki-tech-collapsed-bar {
+  display: none;
+}
+
+html.wiki-source-mode .wiki-tech-section .wiki-tech-content {
+  display: block;
+}
+
+/* ============================================================
+   客户端源码缺陷（客户端 Bug）橙色徽标与提示块
+   ============================================================ */
+.client-bug-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 4px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 1px;
+  color: #c2410c;
+  background-color: #fff7ed;
+  border: 1px solid #fdba74;
+  white-space: nowrap;
+}
+
+.dark .client-bug-badge {
+  color: #fdba74;
+  background-color: rgba(234, 88, 12, 0.18);
+  border-color: rgba(251, 146, 60, 0.45);
+}
+
+.vp-doc blockquote:has(.client-bug-badge) {
+  border-left: 3px solid #ea580c;
+  background-color: #fff7ed;
+  padding: 10px 14px;
+  border-radius: 0 6px 6px 0;
+  color: var(--vp-c-text-1);
+}
+
+.dark .vp-doc blockquote:has(.client-bug-badge) {
+  border-left-color: #fb923c;
+  background-color: rgba(234, 88, 12, 0.12);
+}
+
+/* ============================================================
+   站内搜索（Command+K）弹窗与正文匹配高亮样式
+   ============================================================ */
+:root {
+  --vp-local-search-highlight-bg: #fef08a;
+  --vp-local-search-highlight-text: #713f12;
+}
+
+.dark {
+  --vp-local-search-highlight-bg: rgba(250, 204, 21, 0.32);
+  --vp-local-search-highlight-text: #fef9c3;
+}
+
+.VPLocalSearchBox .result .excerpt {
+  opacity: 0.85 !important;
+  max-height: 168px !important;
+}
+
+.VPLocalSearchBox .result.selected .excerpt {
+  opacity: 1 !important;
+}
+
+.VPLocalSearchBox .titles mark,
+.VPLocalSearchBox .excerpt mark {
+  font-weight: 600;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.vp-doc mark.wiki-body-hit {
+  background-color: #fef08a;
+  color: #713f12;
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+.dark .vp-doc mark.wiki-body-hit {
+  background-color: rgba(250, 204, 21, 0.3);
+  color: #fef9c3;
+}
+
+.vp-doc mark.wiki-body-hit.is-current {
+  background-color: #fb923c;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.35);
+}
+
+.dark .vp-doc mark.wiki-body-hit.is-current {
+  background-color: #ea580c;
+  color: #fff7ed;
+  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.45);
+}

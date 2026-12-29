@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "updated_at": 1798275058,
+  "decisions": {
+    "amb__tile_healing__act13side_05__8af57567": {
+      "action": "reject",
+      "updated_at": 1798274696,
+      "tile_key": "tile_healing"
+    },
+    "amb__tile_healing__pro_c_1__a9345b08": {
+      "action": "reject",
+      "updated_at": 1798274698,
+      "tile_key": "tile_healing"
+    },
+    "amb__tile_hole__sandbox1_22__24835e17": {
+      "action": "reject",
+      "updated_at": 1798274745,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__sandbox1_22__f9539efd": {
+      "action": "reject",
+      "updated_at": 1798274747,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__sandbox1_22__76947757": {
+      "action": "reject",
+      "updated_at": 1798274748,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__act27side_ex05__951757d6": {
+      "action": "reject",
+      "updated_at": 1798274750,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__a001_ex03__a545b18f": {
+      "action": "reject",
+      "updated_at": 1798274772,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__16ee3bd9": {
+      "action": "reject",
+      "updated_at": 1798274786,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__94703333": {
+      "action": "reject",
+      "updated_at": 1798274789,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__9afa5fdc": {
+      "action": "reject",
+      "updated_at": 1798274790,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__a36cad7d": {
+      "action": "reject",
+      "updated_at": 1798274792,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__a46e7a11": {
+      "action": "reject",
+      "updated_at": 1798274793,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__b35fc103": {
+      "action": "reject",
+      "updated_at": 1798274794,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__bf2f78fa": {
+      "action": "approve",
+      "updated_at": 1798274831,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue3_1-1__c02cde89": {
+      "action": "reject",
+      "updated_at": 1798274839,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__act56side_05__02902fcd": {
+      "action": "reject",
+      "updated_at": 1798274843,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__act56side_05__2d622082": {
+      "action": "reject",
+      "updated_at": 1798274844,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__act56side_05__997d923b": {
+      "action": "reject",
+      "updated_at": 1798274845,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__act56side_05__d3461528": {
+      "action": "reject",
+      "updated_at": 1798274846,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue6_7-2__479eb923": {
+      "action": "approve",
+      "updated_at": 1798274873,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue6_7-2__266bf027": {
+      "action": "reject",
+      "updated_at": 1798274875,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__rogue6_2-3__6ec0f4a8": {
+      "action": "reject",
+      "updated_at": 1798274894,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_hole__act1museum_m2_03__abd838dc": {
+      "action": "approve",
+      "updated_at": 1798274899,
+      "tile_key": "tile_hole"
+    },
+    "amb__tile_fence_bound__act39side_ex02__b8b460a0": {
+      "action": "reject",
+      "updated_at": 1798274931,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__act39side_ex02__cf2388cb": {
+      "action": "reject",
+      "updated_at": 1798274932,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__crisis_v2_05-01__02cc47da": {
+      "action": "reject",
+      "updated_at": 1798274935,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__act25side_ex08__351725fe": {
+      "action": "reject",
+      "updated_at": 1798274938,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__ro5_n_3_5__8a79a690": {
+      "action": "reject",
+      "updated_at": 1798274940,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__act56side_05__70db72e6": {
+      "action": "reject",
+      "updated_at": 1798274941,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__ro6_b_7__237dfa39": {
+      "action": "reject",
+      "updated_at": 1798274942,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__ro6_b_7__d22ff4a4": {
+      "action": "reject",
+      "updated_at": 1798274947,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__ro6_n_4_9__3123c10d": {
+      "action": "reject",
+      "updated_at": 1798274947,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__ro6_n_4_9__89ff639d": {
+      "action": "reject",
+      "updated_at": 1798274948,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_fence_bound__act40side_04__1672376e": {
+      "action": "reject",
+      "updated_at": 1798274949,
+      "tile_key": "tile_fence_bound"
+    },
+    "amb__tile_corrosion__ro5_sv_8_b_dlc1__582c68ed": {
+      "action": "reject",
+      "updated_at": 1798274958,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_corrosion__ro5_sv_8_b_dlc1__7a52e591": {
+      "action": "reject",
+      "updated_at": 1798274959,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_corrosion__ro5_sv_8_b_dlc1__99d97f32": {
+      "action": "reject",
+      "updated_at": 1798274959,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_corrosion__mem_grani_1__69e2f65e": {
+      "action": "reject",
+      "updated_at": 1798274960,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_corrosion__a001_ex06__16e9f38f": {
+      "action": "reject",
+      "updated_at": 1798274961,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_corrosion__a001_ex06__51010ca1": {
+      "action": "reject",
+      "updated_at": 1798274963,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_corrosion__a001_ex06__afd19efe": {
+      "action": "reject",
+      "updated_at": 1798274964,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_corrosion__a001_ex06__fe2833d3": {
+      "action": "reject",
+      "updated_at": 1798274965,
+      "tile_key": "tile_corrosion"
+    },
+    "amb__tile_creepf__act17side_06__ad45a997": {
+      "action": "reject",
+      "updated_at": 1798274969,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__act17side_06__b3e778d2": {
+      "action": "reject",
+      "updated_at": 1798274970,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__ro2_n_4_5__3c386499": {
+      "action": "reject",
+      "updated_at": 1798274971,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__ro2_n_4_5__d6bb06f2": {
+      "action": "reject",
+      "updated_at": 1798274972,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__ro2_n_5_7__4d8b4bf3": {
+      "action": "reject",
+      "updated_at": 1798274973,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__ro2_n_5_7__5b8824de": {
+      "action": "reject",
+      "updated_at": 1798274974,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__ro2_n_5_7__ae90870c": {
+      "action": "reject",
+      "updated_at": 1798274975,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__ro2_n_5_7__b62af164": {
+      "action": "reject",
+      "updated_at": 1798274976,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_creepf__act34side_09__1479a1e1": {
+      "action": "reject",
+      "updated_at": 1798274977,
+      "tile_key": "tile_creepf"
+    },
+    "amb__tile_volcano__ro1_n_1_5__4b49447c": {
+      "action": "reject",
+      "updated_at": 1798274986,
+      "tile_key": "tile_volcano"
+    },
+    "amb__tile_volcano__ro6_c_8__8dd4673a": {
+      "action": "reject",
+      "updated_at": 1798274992,
+      "tile_key": "tile_volcano"
+    },
+    "amb__tile_volcano__ro6_c_8__de929d28": {
+      "action": "reject",
+      "updated_at": 1798274993,
+      "tile_key": "tile_volcano"
+    },
+    "amb__tile_volcano__ro6_c_8__4ef06062": {
+      "action": "approve",
+      "updated_at": 1798275002,
+      "tile_key": "tile_volcano"
+    },
+    "amb__tile_volcano__act13d5_04__bf0e47e3": {
+      "action": "approve",
+      "updated_at": 1798275003,
+      "tile_key": "tile_volcano"
+    },
+    "amb__tile_grass__ro6_n_1_4__551368bc": {
+      "action": "reject",
+      "updated_at": 1798275007,
+      "tile_key": "tile_grass"
+    },
+    "amb__tile_grass__ro6_n_1_4__7119a4ce": {
+      "action": "reject",
+      "updated_at": 1798275008,
+      "tile_key": "tile_grass"
+    },
+    "amb__tile_grass__ro6_n_1_4__ba587793": {
+      "action": "reject",
+      "updated_at": 1798275009,
+      "tile_key": "tile_grass"
+    },
+    "amb__tile_grass__a003_ex03__412f0496": {
+      "action": "reject",
+      "updated_at": 1798275011,
+      "tile_key": "tile_grass"
+    },
+    "amb__tile_gazebo__camp_r_01__4afaa203": {
+      "action": "reject",
+      "updated_at": 1798275015,
+      "tile_key": "tile_gazebo"
+    },
+    "amb__tile_flowerf__lt_06_06__46ea50ab": {
+      "action": "reject",
+      "updated_at": 1798275021,
+      "tile_key": "tile_flowerf"
+    },
+    "amb__tile_defup__mem_bubble_1__686718cc": {
+      "action": "reject",
+      "updated_at": 1798275023,
+      "tile_key": "tile_defup"
+    },
+    "amb__tile_yinyang_switch__rune_09-01__342ab759": {
+      "action": "approve",
+      "updated_at": 1798275028,
+      "tile_key": "tile_yinyang_switch"
+    },
+    "amb__tile_sleep_wall__act42side_09__c1efe1dc": {
+      "action": "reject",
+      "updated_at": 1798275056,
+      "tile_key": "tile_sleep_wall"
+    },
+    "amb__tile_sleep_road__camp_r_33__26bbd5bb": {
+      "action": "reject",
+      "updated_at": 1798275058,
+      "tile_key": "tile_sleep_road"
+    }
+  }
+}

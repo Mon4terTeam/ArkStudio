@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="100%" style="max-width:960px;height:auto;display:block;margin:16px auto;font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-blue" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-green" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-orange" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-pink" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-purple" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#a855f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1.5 L8,5 L1,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-start-slate" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M9,1.5 L2,5 L9,8.5" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="340" rx="12" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#111827">Entity.OnTick 帧内 7 步执行顺序（在场实体更新阶段）</text>
+  <line x1="24" y1="52" x2="42" y2="52" stroke="#3b82f6" stroke-width="2.2"/><text x="48" y="56" font-size="12" fill="#6b7280">存活主链路（步骤 1 → 7）</text><line x1="206" y1="52" x2="224" y2="52" stroke="#f97316" stroke-width="2.2"/><text x="230" y="56" font-size="12" fill="#6b7280">存活门控与冷却跳过</text><line x1="352" y1="52" x2="370" y2="52" stroke="#ec4899" stroke-width="2.2" stroke-dasharray="4 3"/><text x="376" y="56" font-size="12" fill="#6b7280">非存活提前返回旁路</text>
+  <rect x="20" y="74" width="920" height="246" rx="12" fill="#fafafa" stroke="#e5e7eb" stroke-width="1.2"/><text x="36" y="100.5" font-size="13.5" font-weight="700" fill="#111827">单实体帧更新流水线（按固定顺序串行执行）</text>
+  <g>
+  <defs><clipPath id="clip_36_116_0"><rect x="36" y="116" width="200" height="68" rx="8"/></clipPath></defs>
+  <rect x="36" y="116" width="200" height="68" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="36" y="116" width="4.5" height="68" fill="#3b82f6" clip-path="url(#clip_36_116_0)"/>
+  <text x="49" y="137" font-size="12.5" font-weight="700" fill="#111827">1. StateMachine.Tick</text>
+  <text x="49" y="155.0" font-size="11.2" fill="#4b5563">状态机切换与当前状态更新</text>
+  <text x="49" y="172.0" font-size="11.2" fill="#4b5563">先于所有能力与 Buff 结算</text>
+</g><g>
+  <defs><clipPath id="clip_260_116_1"><rect x="260" y="116" width="200" height="68" rx="8"/></clipPath></defs>
+  <rect x="260" y="116" width="200" height="68" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="260" y="116" width="4.5" height="68" fill="#3b82f6" clip-path="url(#clip_260_116_1)"/>
+  <text x="273" y="137" font-size="12.5" font-weight="700" fill="#111827">2. BuffContainer.Tick</text>
+  <text x="273" y="155.0" font-size="11.2" fill="#4b5563">Buff 剩余时间推进与抵抗加速</text>
+  <text x="273" y="172.0" font-size="11.2" fill="#4b5563">周期触发与到期清理</text>
+</g><g>
+  <defs><clipPath id="clip_484_116_2"><rect x="484" y="116" width="180" height="68" rx="8"/></clipPath></defs>
+  <rect x="484" y="116" width="180" height="68" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="484" y="116" width="4.5" height="68" fill="#f97316" clip-path="url(#clip_484_116_2)"/>
+  <text x="497" y="137" font-size="12.5" font-weight="700" fill="#111827">3. isAlive 门控</text>
+  <text x="497" y="155.0" font-size="11.2" fill="#4b5563">检查当前实体是否存活</text>
+  <text x="497" y="172.0" font-size="11.2" fill="#4b5563">决定继续执行或提前退出</text>
+</g><g>
+  <defs><clipPath id="clip_704_116_3"><rect x="704" y="116" width="220" height="68" rx="8"/></clipPath></defs>
+  <rect x="704" y="116" width="220" height="68" rx="8" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.2"/>
+  <rect x="704" y="116" width="4.5" height="68" fill="#ec4899" clip-path="url(#clip_704_116_3)"/>
+  <text x="717" y="137" font-size="12.5" font-weight="700" fill="#111827">提前返回（非存活）</text>
+  <text x="717" y="155.0" font-size="11.2" fill="#4b5563">跳过后续回复、SP 与能力</text>
+  <text x="717" y="172.0" font-size="11.2" fill="#4b5563">敌方转 OnTickAfterDead</text>
+</g><g>
+  <defs><clipPath id="clip_36_226_4"><rect x="36" y="226" width="200" height="76" rx="8"/></clipPath></defs>
+  <rect x="36" y="226" width="200" height="76" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="36" y="226" width="4.5" height="76" fill="#22c55e" clip-path="url(#clip_36_226_4)"/>
+  <text x="49" y="247" font-size="12.5" font-weight="700" fill="#111827">4. 缓回与元素自回</text>
+  <text x="49" y="265.0" font-size="10.8" fill="#4b5563">_UpdateHpRecovery（绕过治疗）</text>
+  <text x="49" y="282.0" font-size="10.8" fill="#4b5563">_UpdateEpRecovery（五元素+1）</text>
+</g><g>
+  <defs><clipPath id="clip_260_226_5"><rect x="260" y="226" width="200" height="76" rx="8"/></clipPath></defs>
+  <rect x="260" y="226" width="200" height="76" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <rect x="260" y="226" width="4.5" height="76" fill="#22c55e" clip-path="url(#clip_260_226_5)"/>
+  <text x="273" y="247" font-size="12.5" font-weight="700" fill="#111827">5. SP 与 EP 控制器</text>
+  <text x="273" y="265.0" font-size="11.2" fill="#4b5563">SpController 自动回技力</text>
+  <text x="273" y="282.0" font-size="11.2" fill="#4b5563">EPController 爆发冷却恢复</text>
+</g><g>
+  <defs><clipPath id="clip_484_226_6"><rect x="484" y="226" width="206" height="76" rx="8"/></clipPath></defs>
+  <rect x="484" y="226" width="206" height="76" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+  <rect x="484" y="226" width="4.5" height="76" fill="#f97316" clip-path="url(#clip_484_226_6)"/>
+  <text x="497" y="247" font-size="12.5" font-weight="700" fill="#111827">6. Abilities 冷却推进</text>
+  <text x="497" y="265.0" font-size="11.2" fill="#4b5563">逐能力推进 PeriodicTimer</text>
+  <text x="497" y="282.0" font-size="11.2" fill="#4b5563">跳过 IsOnFirstCastFrame 能力</text>
+</g><g>
+  <defs><clipPath id="clip_714_226_7"><rect x="714" y="226" width="210" height="76" rx="8"/></clipPath></defs>
+  <rect x="714" y="226" width="210" height="76" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="714" y="226" width="4.5" height="76" fill="#3b82f6" clip-path="url(#clip_714_226_7)"/>
+  <text x="727" y="247" font-size="12.5" font-weight="700" fill="#111827">7. 子类专属更新</text>
+  <text x="727" y="265.0" font-size="10.9" fill="#4b5563">干员：BlockManager → BasicSkill</text>
+  <text x="727" y="282.0" font-size="11.2" fill="#4b5563">敌人：阻挡 → 移动 → EnemySkill</text>
+</g>
+  <polyline points="236,150 260,150" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="460,150 484,150" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="664,150 704,150" fill="none" stroke="#ec4899" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arr-pink)"/><polyline points="574,184 574,205 136,205 136,226" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-blue)"/><polyline points="236,264 260,264" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="460,264 484,264" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-green)"/><polyline points="690,264 714,264" fill="none" stroke="#f97316" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-orange)"/>
+  <g><rect x="662.0" y="124.0" width="44" height="20" rx="4" fill="#ffffff" stroke="#f9a8d4" stroke-width="1"/><text x="684.0" y="138.0" text-anchor="middle" font-size="11" font-weight="600" fill="#db2777">否</text></g><g><rect x="333.0" y="195.0" width="44" height="20" rx="4" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/><text x="355.0" y="209.0" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">存活</text></g>
+</svg>

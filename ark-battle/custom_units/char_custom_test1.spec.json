@@ -1,0 +1,706 @@
+{
+  "schema": "ark-custom-operator-v1",
+  "id": "char_custom_test1",
+  "name": "测试干员1",
+  "description": "擅长在受击闪避中蓄势反击的本源近卫。可在承受物理与法术攻击时逐步积攒闪避并强化攻势，凭借冻结反击、持续输出与狂躁损伤爆发时的元素伤害兼顾前线生存与攻坚。",
+  "trait_description": "能够阻挡两个敌人，可以造成<@ba.kw>元素伤害</>",
+  "rarity": 6,
+  "chassis": {
+    "external_spine": {
+      "skeleton_file": "assets/char_custom_test1/spine/sharp.skel",
+      "atlas_file": "assets/char_custom_test1/spine/sharp.atlas.txt",
+      "textures": [
+        "assets/char_custom_test1/spine/sharp.png"
+      ],
+      "scale": 0.01,
+      "graphic_scale": 0.27,
+      "graphic_offset": [
+        0.0,
+        -0.16,
+        -0.1
+      ],
+      "default_face": "LEFT",
+      "muzzle_pos": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "hit_pos": [
+        0.0,
+        1.8,
+        0.0
+      ],
+      "head_pos": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "straight_alpha": false,
+      "animations": [
+        {
+          "anim_key": "Start",
+          "anim_name": "Start",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Born",
+          "anim_name": "Start",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Default",
+          "anim_name": "Default",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Idle",
+          "anim_name": "Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Attack",
+          "anim_name": "Attack",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        },
+        {
+          "anim_key": "Die",
+          "anim_name": "Die",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": true
+        }
+      ]
+    },
+    "profession": "WARRIOR",
+    "sub_profession_id": "primguard",
+    "position": "MELEE",
+    "avatar_file": "assets/char_custom_test1/ui/avatar.png",
+    "portrait_file": "assets/char_custom_test1/ui/portrait.png"
+  },
+  "stats": {
+    "max_hp": 2000,
+    "atk": 500,
+    "def": 500,
+    "magic_resistance": 20.0,
+    "cost": 12,
+    "block_cnt": 2,
+    "base_attack_time": 1.2,
+    "attack_speed": 100.0,
+    "respawn_time": 70
+  },
+  "base_range": {
+    "mode": "preset",
+    "range_id": "1-1"
+  },
+  "base_attack": {
+    "ability_class": "MeleeAttack",
+    "damage_type": "PHYSICAL"
+  },
+  "custom_buffs": [
+    {
+      "buff_key": "test1_t1_phys_dodge",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "blackboard": {
+        "prob": 0.0,
+        "prob_step": 0.2,
+        "prob_max": 1.0
+      },
+      "events": {
+        "ON_TAKE_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": "PHYSICAL",
+              "_filterAttackType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "Evade",
+            "fields": {
+              "_damageMask": "PHYSICAL",
+              "_applyWayFilter": "ALL"
+            }
+          },
+          {
+            "kind": "if_not"
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "BlackboardAdd",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_additionKey": "prob_step",
+              "_isFloat": true,
+              "_outputKey": "prob",
+              "_maxKey": "prob_max"
+            }
+          }
+        ],
+        "ON_EVADE_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": "PHYSICAL",
+              "_filterAttackType": false,
+              "_filterModifierCancelled": false
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "AssignValueToBB",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_blackboardSource": "CURRENT",
+              "_keySource": "CONSTANT",
+              "_keyTargetType": "TARGET",
+              "_value": 0.0,
+              "_assignString": false
+            }
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "test1_t1_atk_stack",
+            "target": "BUFF_OWNER"
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_t1_mag_dodge",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "blackboard": {
+        "prob": 0.0,
+        "prob_step": 0.2,
+        "prob_max": 1.0
+      },
+      "events": {
+        "ON_TAKE_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": "MAGICAL",
+              "_filterAttackType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "Evade",
+            "fields": {
+              "_damageMask": "MAGICAL",
+              "_applyWayFilter": "ALL"
+            }
+          },
+          {
+            "kind": "if_not"
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "BlackboardAdd",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_additionKey": "prob_step",
+              "_isFloat": true,
+              "_outputKey": "prob",
+              "_maxKey": "prob_max"
+            }
+          }
+        ],
+        "ON_EVADE_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": true,
+              "_damageMask": "MAGICAL",
+              "_filterAttackType": false,
+              "_filterModifierCancelled": false
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "AssignValueToBB",
+            "fields": {
+              "_blackboardKey": "prob",
+              "_blackboardSource": "CURRENT",
+              "_keySource": "CONSTANT",
+              "_keyTargetType": "TARGET",
+              "_value": 0.0,
+              "_assignString": false
+            }
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "test1_t1_atk_stack",
+            "target": "BUFF_OWNER"
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_t1_atk_stack",
+      "life_time_type": "INFINITY",
+      "override_type": "STACK",
+      "max_stack_cnt": 4,
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 0.05
+        }
+      ]
+    },
+    {
+      "buff_key": "test1_t2_dodge_empower_trigger",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "events": {
+        "ON_EVADE_DAMAGE": [
+          {
+            "kind": "apply_buff",
+            "buff_key": "test1_t2_empower_buff",
+            "target": "BUFF_OWNER"
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_t2_empower_buff",
+      "life_time_type": "LIMITED",
+      "life_time": 3.0,
+      "duration_key": "t2_empower_duration",
+      "override_type": "EXTEND",
+      "status_resistable": "NO",
+      "blackboard": {
+        "damage_scale": 1.2,
+        "ep_damage_ratio": 0.2
+      },
+      "events": {
+        "ON_OUTPUT_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "DamageScale",
+            "fields": {
+              "_filterDamageType": false,
+              "_damageMask": "ANY_ATTACK",
+              "_isOneMinus": false,
+              "_isStackable": false,
+              "_customKey": "damage_scale"
+            }
+          }
+        ],
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "ApplyElementDamageBasedOnDamageValue",
+            "fields": {
+              "_elementType": "ANGER",
+              "_sourceType": "BUFF_OWNER",
+              "_targetType": "MODIFIER_TARGET",
+              "_filterDamageType": false,
+              "_damageMask": "ANY_ATTACK"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_s1_active",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "kind": "apply_buff",
+            "buff_key": "test1_s1_stance",
+            "target": "BUFF_OWNER"
+          }
+        ],
+        "ON_BUFF_FINISH": [
+          {
+            "kind": "remove_buff",
+            "buff_key": "test1_s1_stance",
+            "target": "BUFF_OWNER"
+          },
+          {
+            "kind": "always_next"
+          },
+          {
+            "kind": "remove_buff",
+            "buff_key": "test1_s1_counter_cnt",
+            "target": "BUFF_OWNER"
+          },
+          {
+            "kind": "always_next"
+          },
+          {
+            "kind": "remove_buff",
+            "buff_key": "test1_s1_phase2",
+            "target": "BUFF_OWNER"
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_s1_stance",
+      "life_time_type": "LIMITED",
+      "life_time": 10.0,
+      "duration_key": "stance_duration",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "override_on_event_priority": true,
+      "on_event_priority": "HIGH_PRIORITY",
+      "abnormal_flags": [
+        "DISARMED"
+      ],
+      "blackboard": {
+        "c2e_freeze": 2.0,
+        "atk_scale": 3.5
+      },
+      "events": {
+        "ON_TAKE_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterDamageType": false,
+              "_filterAttackType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "IfTargetSide",
+            "fields": {
+              "_sideMask": "ENEMY",
+              "_targetType": "MODIFIER_SOURCE"
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "AdvancedApplyDamage",
+            "fields": {
+              "_sourceType": "BUFF_OWNER",
+              "_targetType": "MODIFIER_SOURCE",
+              "_damageType": "PHYSICAL",
+              "_atkScaleVar": "atk_scale",
+              "_defaultAtkScale": 3.5,
+              "_applyWay": "MELEE",
+              "_attackType": "ADDITION",
+              "_skipModifierEvent": false,
+              "_ignoreForSp": true
+            }
+          },
+          {
+            "kind": "always_next"
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "c2e_freeze[double_cold][freeze_key]",
+            "target": "MODIFIER_SOURCE"
+          },
+          {
+            "kind": "always_next"
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "test1_s1_counter_cnt",
+            "target": "BUFF_OWNER"
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "FilterByBuffStackCount",
+            "fields": {
+              "_targetType": "BUFF_OWNER",
+              "_buffKey": "test1_s1_counter_cnt",
+              "_stackCount": 3,
+              "_condType": "GE"
+            }
+          },
+          {
+            "kind": "remove_buff",
+            "buff_key": "test1_s1_stance",
+            "target": "BUFF_OWNER"
+          }
+        ],
+        "ON_BUFF_FINISH": [
+          {
+            "kind": "raw_node",
+            "node_type": "CheckContainsBuff",
+            "fields": {
+              "_targetType": "BUFF_OWNER",
+              "_buffKeys": [
+                "test1_s1_active"
+              ],
+              "isAND": true
+            }
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "test1_s1_phase2",
+            "target": "BUFF_OWNER"
+          },
+          {
+            "kind": "always_next"
+          },
+          {
+            "kind": "remove_buff",
+            "buff_key": "test1_s1_counter_cnt",
+            "target": "BUFF_OWNER"
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "test1_s1_counter_cnt",
+      "life_time_type": "INFINITY",
+      "override_type": "STACK",
+      "max_stack_cnt": 3,
+      "status_resistable": "NO"
+    },
+    {
+      "buff_key": "test1_s1_phase2",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "attr_modifiers": [
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 1.2
+        }
+      ],
+      "blackboard": {
+        "cold": 3.0,
+        "atk_scale": 2.0,
+        "ep_damage_scale": 0.2,
+        "heal_scale": 0.2,
+        "max_es_ratio": 3.0
+      },
+      "events": {
+        "ON_BUFF_START": [
+          {
+            "kind": "raw_node",
+            "node_type": "SetCharacterMaxEs",
+            "fields": {
+              "_targetType": "BUFF_OWNER",
+              "_blackboardKey": "max_es_ratio",
+              "_maxEsRatio": 3.0
+            }
+          }
+        ],
+        "ON_CALCULATE_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "AtkScaleUp",
+            "fields": {
+              "_defaultValue": 2.0,
+              "_atkScaleKey": "atk_scale",
+              "_overwriteAtkScale": false
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "IsTargetInEPBreakRecovery",
+            "fields": {
+              "_target": "TARGET",
+              "_checkRecoveryType": true,
+              "_elementType": "ANGER"
+            }
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "ModifyDamageType",
+            "fields": {
+              "_damageType": "ELEMENT"
+            }
+          }
+        ],
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "kind": "raw_node",
+            "node_type": "FilterDamageModifer",
+            "fields": {
+              "_filterAttackType": true,
+              "_attackTypeFilter": "NORMAL",
+              "_filterDamageType": false,
+              "_filterModifierCancelled": true
+            }
+          },
+          {
+            "kind": "apply_buff",
+            "buff_key": "c2e_cold",
+            "target": "MODIFIER_TARGET"
+          },
+          {
+            "kind": "always_next"
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "ApplyElementDamage",
+            "fields": {
+              "_elementDamageType": "ANGER",
+              "_sourceType": "BUFF_OWNER",
+              "_targetType": "MODIFIER_TARGET",
+              "_isFixedEpDamage": false,
+              "_epDamageScale": "ep_damage_scale"
+            }
+          },
+          {
+            "kind": "always_next"
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "HealViaDamage",
+            "fields": {
+              "_filterModifierCancelled": true,
+              "_healType": "DAMAGE_SCALE"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "talents": [
+    {
+      "id": "t1_stacking_dodge",
+      "name": "敏锐本能",
+      "description": "每次受到物理或法术伤害时，分别使自身获得可叠加的20%物理闪避或法术闪避（最高100%）；成功触发对应闪避后重置该项闪避加成，并使攻击力+5%（最多叠加4层）",
+      "buff_keys": [
+        "test1_t1_phys_dodge",
+        "test1_t1_mag_dodge"
+      ]
+    },
+    {
+      "id": "t2_dodge_empower",
+      "name": "狂躁反噬",
+      "description": "成功闪避后的3秒内，造成的伤害提升至120%，且造成伤害时附带相当于伤害值20%的<$ba.dt.rampage2>狂躁损伤</>",
+      "buff_keys": [
+        "test1_t2_dodge_empower_trigger"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "slot": 1,
+      "id": "sk_custom_test1_1",
+      "name": "预备！",
+      "description": "开启后<@ba.vdown>停止攻击</><@ba.vup>10</>秒，期间受到敌人攻击时反击攻击来源，造成相当于攻击力<@ba.vup>350%</>的物理伤害并使其<$ba.frozen>冻结</><@ba.vup>2</>秒；触发<@ba.vup>3</>次反击或时间结束后进入攻击形态：攻击力<@ba.vup>+120%</>，每次攻击造成相当于攻击力<@ba.vup>200%</>的物理伤害，对目标施加<@ba.vup>3</>秒<$ba.cold>寒冷</>与相当于攻击力<@ba.vup>20%</>的<$ba.dt.rampage2>狂躁损伤</>（若目标处于<$ba.dt.rampage2>狂躁损伤</>爆发期间，则改为造成元素伤害），并回复自身相当于造成伤害<@ba.vup>20%</>的生命，超出生命上限部分的<@ba.vup>33%</>转化为在<@ba.vup>10</>秒内持续衰减的<$ba.barrier>屏障</>（最高不超过最大生命的<@ba.vup>300%</>）\n<@ba.rem>攻击装有10发弹药，打完后结束（期间可随时停止技能）</>",
+      "icon_id": "skchr_graceb_2",
+      "skill_class": "CastSkillWithLimitTimes",
+      "skill_type": "MANUAL",
+      "sp": {
+        "type": "INCREASE_WITH_TIME",
+        "init": 20,
+        "cost": 40,
+        "max_charge": 1
+      },
+      "duration_type": "AMMO",
+      "duration": -1.0,
+      "ammo_count": 10,
+      "can_discard_remaining": true,
+      "buff_keys": [
+        "test1_s1_active"
+      ],
+      "begin_effects": [],
+      "icon_file": "assets/char_custom_test1/ui/skill_1_sk_custom_test1_1.png"
+    },
+    {
+      "slot": 2,
+      "id": "sk_custom_test1_2",
+      "name": "破锋连击",
+      "description": "下次攻击<@ba.vup>连续攻击两次</>，每次造成相当于攻击力<@ba.vup>180%</>的物理伤害",
+      "icon_id": "skchr_graceb_1",
+      "skill_class": "ReplacementSkill",
+      "skill_type": "AUTO",
+      "sp": {
+        "type": "INCREASE_WHEN_ATTACK",
+        "init": 0,
+        "cost": 3,
+        "max_charge": 1
+      },
+      "duration_type": "NONE",
+      "duration": 0.0,
+      "replacement_attack": {
+        "ability_class": "MultiMeleeAttack",
+        "damage_type": "PHYSICAL",
+        "atk_scale": 1.8,
+        "additional_times": 1,
+        "trigger_delta": 0.133,
+        "anim_key": "Attack"
+      },
+      "begin_effects": [],
+      "icon_file": "assets/char_custom_test1/ui/skill_2_sk_custom_test1_2.png"
+    }
+  ],
+  "script_file": "scripts/char_custom_test1.js",
+  "acceptance_criteria": [
+    {
+      "description": "Zero runtime errors",
+      "metric": "runtime_errors_count",
+      "op": "==",
+      "expected": 0
+    },
+    {
+      "description": "Base max_hp == 2000",
+      "metric": "stats_idle.max_hp",
+      "op": "==",
+      "expected": 2000
+    },
+    {
+      "description": "Base atk == 500",
+      "metric": "stats_idle.atk",
+      "op": "==",
+      "expected": 500
+    },
+    {
+      "description": "Base def == 500",
+      "metric": "stats_idle.def",
+      "op": "==",
+      "expected": 500
+    },
+    {
+      "description": "Base magic_resistance == 20",
+      "metric": "stats_idle.magic_resistance",
+      "op": "==",
+      "expected": 20
+    },
+    {
+      "description": "Base cost == 12",
+      "metric": "stats_idle.cost",
+      "op": "==",
+      "expected": 12
+    },
+    {
+      "description": "Base block_cnt == 2",
+      "metric": "stats_idle.block_cnt",
+      "op": "==",
+      "expected": 2
+    }
+  ]
+}

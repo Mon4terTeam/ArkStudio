@@ -1,0 +1,352 @@
+{
+  "schema": "ark-custom-enemy-v1",
+  "id": "enemy_custom_arsenal_arbiter",
+  "name": "女妖之主",
+  "appellation": "BANSHEE",
+  "description": "纯原生双形态弹道劫持与手牌敕令首领（零底盘逻各斯 Spine + 复用原版逻各斯特效池 + 原生 ProjectileAuraAbility 半径 0.7 格弹道捕获光环 + 原生 BuffData 计时器 + 官方 BuffDB \"stun\" + 零 tick 事件驱动 QuickJS-NG）：通过原生 CircleRange(0.7) 弹道光环捕获飞入自身 0.7 格内的我方弹道（最多 3 枚），沿切入方位无缝环绕自身并快照保留原发射干员当时的实时攻击力与物/法伤害类型；每 10 秒施放技能将 1 枚捕获弹道以原发射干员的攻击力反发射向原射手（或最近干员）；生命值首次归零时触发 2 秒无敌转阶段并回满生命值进入二阶段御空形态（+25% 最大生命、+20% 攻击力），随后每 18 秒点名待部署区手牌（优先特种 > 辅助 > 其他），将其费用改为 0 并置至最左；若部署被点名干员，立刻消除首领全部捕获弹道并施加官方 3 秒眩晕（\"stun\"，含官方眩晕星光特效与抗性结算）；若在响应点名前部署其他干员，每部署一张即为全场我方干员叠加一层持续至下次点名的每秒法术持续伤害。",
+  "chassis": {
+    "external_spine": {
+      "skeleton_file": "assets/enemy_custom_arsenal_arbiter/spine/logos_boss.json",
+      "atlas_file": "assets/enemy_custom_arsenal_arbiter/spine/logos_boss.atlas.txt",
+      "textures": [
+        "assets/enemy_custom_arsenal_arbiter/spine/logos_boss.png"
+      ],
+      "scale": 0.01,
+      "graphic_scale": 0.32,
+      "graphic_offset": [
+        0.0,
+        -0.16,
+        -0.1
+      ],
+      "default_face": "LEFT",
+      "muzzle_pos": [
+        0.83,
+        1.76,
+        0.0
+      ],
+      "hit_pos": [
+        0.0,
+        1.8,
+        0.0
+      ],
+      "head_pos": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "straight_alpha": true,
+      "animations": [
+        {
+          "anim_key": "Default",
+          "anim_name": "Default",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Born",
+          "anim_name": "Start",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Idle",
+          "anim_name": "Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Move",
+          "anim_name": "Move",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Move_2",
+          "anim_name": "Move_2",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Attack",
+          "anim_name": "Attack_1",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Skill_3_Idle",
+          "anim_name": "Skill_3_Idle",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Skill_3_Attack",
+          "anim_name": "Skill_3_Attack",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Volley",
+          "anim_name": "Volley",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Edict",
+          "anim_name": "Edict",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Phase_Shift",
+          "anim_name": "Phase_Shift",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Stun",
+          "anim_name": "Stun",
+          "loop": true,
+          "speed": 1.0,
+          "ignore_missing": false
+        },
+        {
+          "anim_key": "Die",
+          "anim_name": "Die",
+          "loop": false,
+          "speed": 1.0,
+          "ignore_missing": false
+        }
+      ]
+    },
+    "apply_way": "MELEE",
+    "motion": "WALK",
+    "level_type": "BOSS",
+    "range_radius": -1.0,
+    "view_radius": -1.0,
+    "life_point_reduce": 2,
+    "enemy_tags": [
+      "boss",
+      "arsenal_arbiter",
+      "banshee_lord"
+    ]
+  },
+  "stats": {
+    "max_hp": 30000,
+    "atk": 1000,
+    "def": 500,
+    "magic_resistance": 30.0,
+    "move_speed": 0.45,
+    "attack_speed": 100.0,
+    "base_attack_time": 2.2,
+    "mass_level": 5,
+    "hp_recovery_per_sec": 0.0,
+    "ep_damage_resistance": 0.0,
+    "ep_resistance": 0.0,
+    "stun_immune": false,
+    "silence_immune": true,
+    "sleep_immune": true,
+    "frozen_immune": false,
+    "levitate_immune": true,
+    "immunes": []
+  },
+  "on_born_buff_keys": [
+    "arbiter_volley_timer",
+    "arbiter_on_hit_vfx"
+  ],
+  "projectile_auras": [
+    {
+      "id": "banshee_capture_aura",
+      "radius": 0.7,
+      "offset": [
+        0.0,
+        0.0,
+        -0.25
+      ],
+      "target_side": "ENEMY"
+    }
+  ],
+  "custom_buffs": [
+    {
+      "buff_key": "arbiter_on_hit_vfx",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "events": {
+        "ON_AFTER_OUTPUT_DAMAGE": [
+          {
+            "kind": "filter_damage_type",
+            "damage_mask": "ALL",
+            "attack_type": "NORMAL",
+            "filter_cancelled": true
+          },
+          {
+            "kind": "raw_node",
+            "node_type": "CreateEffect",
+            "fields": {
+              "_targetType": "MODIFIER_TARGET",
+              "_sourceType": "BUFF_OWNER",
+              "_effectKey": "logos_attack_hit_01",
+              "_playbackSpeed": 1.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_volley_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "is_stunnable": true,
+      "is_freezable": true,
+      "trigger_interval": 10.0,
+      "wait_first_trigger_interval": true,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.arbiter.fire_volley"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_call_timer",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "trigger_interval": 18.0,
+      "wait_first_trigger_interval": false,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.arbiter.call_card"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_punish_dot",
+      "life_time_type": "INFINITY",
+      "override_type": "STACK",
+      "max_stack_cnt": 99,
+      "status_resistable": "NO",
+      "effect_key": "logos_talent_debuff_01",
+      "trigger_interval": 1.0,
+      "wait_first_trigger_interval": false,
+      "events": {
+        "ON_BUFF_TRIGGER": [
+          {
+            "kind": "raw_node",
+            "node_type": "LuaNode",
+            "fields": {
+              "_luaActionName": "ark.js.arbiter.punish_dot_tick"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "buff_key": "arbiter_cast_lock",
+      "life_time_type": "LIMITED",
+      "life_time": 1.6,
+      "duration_key": "duration",
+      "override_type": "EXTEND",
+      "status_resistable": "NO",
+      "abnormal_flags": [
+        "UNMOVABLE",
+        "DISARMED"
+      ]
+    },
+    {
+      "buff_key": "arbiter_transition_invuln",
+      "life_time_type": "LIMITED",
+      "life_time": 2.0,
+      "duration_key": "arbiter_transition_duration",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "effect_key": "logos_skill3_range_01",
+      "abnormal_flags": [
+        "INVINCIBLE",
+        "TARGET_FREE",
+        "DISARMED",
+        "UNMOVABLE",
+        "BLOCK_FREE"
+      ]
+    },
+    {
+      "buff_key": "arbiter_phase2_attrs",
+      "life_time_type": "INFINITY",
+      "override_type": "UNIQUE",
+      "status_resistable": "NO",
+      "effect_key": "logos_skill3_buff_01",
+      "attr_modifiers": [
+        {
+          "attribute_type": "MAX_HP",
+          "formula_item": "MULTIPLIER",
+          "value": 0.25
+        },
+        {
+          "attribute_type": "ATK",
+          "formula_item": "MULTIPLIER",
+          "value": 0.2
+        }
+      ]
+    }
+  ],
+  "extra_effects": [
+    "logos_attack_hit_01",
+    "logos_skill2_buff_01",
+    "logos_skill2_start_01",
+    "logos_skill3_buff_01",
+    "logos_skill3_hit_01",
+    "logos_skill3_range_01",
+    "logos_skill3_range_end_01",
+    "logos_skill3_start_01_l",
+    "logos_skill3_start_02",
+    "logos_talent_debuff_01",
+    "logos_talent_hit_01"
+  ],
+  "script_file": "scripts/enemy_custom_arsenal_arbiter.js",
+  "acceptance_criteria": [
+    {
+      "description": "Zero runtime errors",
+      "metric": "runtime_errors_count",
+      "op": "==",
+      "expected": 0
+    },
+    {
+      "description": "被动最多捕获 3 枚友方弹道环绕自身，第 4 枚弹道不被捕获并正常命中首领"
+    },
+    {
+      "description": "每 10 秒发射 1 枚捕获弹道反击我方干员，保留原干员攻击力与伤害类型，剩余捕获数同步 -1"
+    },
+    {
+      "description": "二阶段点名手牌严格按 特种 > 辅助 > 其他 优先级选中，费用覆写为 0 且移至手牌最左（index 0）"
+    },
+    {
+      "description": "未出点名牌时每部署一张其他干员，全场友方干员叠加一层每秒法术 DoT 直至下次点名清零"
+    },
+    {
+      "description": "部署被点名干员时，首领所有捕获弹道立刻消失并获得官方 3 秒眩晕（BuffDB \"stun\"）"
+    }
+  ]
+}

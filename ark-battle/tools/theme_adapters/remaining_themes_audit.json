@@ -1,0 +1,497 @@
+{
+  "map_arkdex": {
+    "best": {
+      "theme": "map_arkdex",
+      "scene_rel": "scenes/arkvent/act1arkhub_wild_3/act1arkhub_wild_3.ab",
+      "lid": "arkvent/act1arkhub_wild_3",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "arkvent",
+      "is_predef": null,
+      "mr_match": "724/727"
+    },
+    "count": 3,
+    "with_stage_id": 0
+  },
+  "map_arkhub": {
+    "best": {
+      "theme": "map_arkhub",
+      "scene_rel": "scenes/arkvent/act1arkhub_main/act1arkhub_main.ab",
+      "lid": "arkvent/act1arkhub_main",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "arkvent",
+      "is_predef": null,
+      "mr_match": "1270/1575"
+    },
+    "count": 1,
+    "with_stage_id": 0
+  },
+  "map_arkodc": {
+    "best": {
+      "theme": "map_arkodc",
+      "scene_rel": "scenes/arkvent/ark_odc_act53side_main/ark_odc_act53side_main.ab",
+      "lid": "arkvent/ark_odc_act53side_main",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "arkvent",
+      "is_predef": null,
+      "mr_match": "2543/2624"
+    },
+    "count": 1,
+    "with_stage_id": 0
+  },
+  "map_blackforest": {
+    "best": {
+      "theme": "map_blackforest",
+      "scene_rel": "scenes/obt/roguelike/ro3/level_rogue3_2-3/level_rogue3_2-3.ab",
+      "lid": "obt/roguelike/ro3/level_rogue3_2-3",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "182/183"
+    },
+    "count": 14,
+    "with_stage_id": 0
+  },
+  "map_deepsea": {
+    "best": {
+      "theme": "map_deepsea",
+      "scene_rel": "scenes/obt/roguelike/ro2/level_rogue2_b-7/level_rogue2_b-7.ab",
+      "lid": "obt/roguelike/ro2/level_rogue2_b-7",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "265/273"
+    },
+    "count": 17,
+    "with_stage_id": 0
+  },
+  "map_flowersea": {
+    "best": {
+      "theme": "map_flowersea",
+      "scene_rel": "scenes/obt/roguelike/ro6/level_rogue6_b-5-b/level_rogue6_b-5-b.ab",
+      "lid": "obt/roguelike/ro6/level_rogue6_b-5-b",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "235/236"
+    },
+    "count": 20,
+    "with_stage_id": 0
+  },
+  "map_goldnforest": {
+    "best": {
+      "theme": "map_goldnforest",
+      "scene_rel": "scenes/obt/roguelike/ro6/level_rogue6_3-6/level_rogue6_3-6.ab",
+      "lid": "obt/roguelike/ro6/level_rogue6_3-6",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "227/228"
+    },
+    "count": 21,
+    "with_stage_id": 0
+  },
+  "map_gostforest": {
+    "best": {
+      "theme": "map_gostforest",
+      "scene_rel": "scenes/obt/roguelike/ro6/level_rogue6_4-5/level_rogue6_4-5.ab",
+      "lid": "obt/roguelike/ro6/level_rogue6_4-5",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "263/265"
+    },
+    "count": 15,
+    "with_stage_id": 0
+  },
+  "map_heaven": {
+    "best": {
+      "theme": "map_heaven",
+      "scene_rel": "scenes/obt/roguelike/ro5/level_rogue5_b-10/level_rogue5_b-10.ab",
+      "lid": "obt/roguelike/ro5/level_rogue5_b-10",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "264/265"
+    },
+    "count": 45,
+    "with_stage_id": 0
+  },
+  "map_icewild2": {
+    "best": {
+      "theme": "map_icewild2",
+      "scene_rel": "scenes/obt/roguelike/ro3/level_rogue3_4-7/level_rogue3_4-7.ab",
+      "lid": "obt/roguelike/ro3/level_rogue3_4-7",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "169/170"
+    },
+    "count": 26,
+    "with_stage_id": 0
+  },
+  "map_katzdaleholy": {
+    "best": {
+      "theme": "map_katzdaleholy",
+      "scene_rel": "scenes/obt/roguelike/ro4/level_rogue4_b-6/level_rogue4_b-6.ab",
+      "lid": "obt/roguelike/ro4/level_rogue4_b-6",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "216/217"
+    },
+    "count": 7,
+    "with_stage_id": 0
+  },
+  "map_kzde_abst": {
+    "best": {
+      "theme": "map_kzde_abst",
+      "scene_rel": "scenes/obt/roguelike/ro4/level_rogue4_b-4-b/level_rogue4_b-4-b.ab",
+      "lid": "obt/roguelike/ro4/level_rogue4_b-4-b",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "235/236"
+    },
+    "count": 11,
+    "with_stage_id": 0
+  },
+  "map_kzde_death": {
+    "best": {
+      "theme": "map_kzde_death",
+      "scene_rel": "scenes/obt/roguelike/ro4/level_rogue4_b-8/level_rogue4_b-8.ab",
+      "lid": "obt/roguelike/ro4/level_rogue4_b-8",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "622/624"
+    },
+    "count": 2,
+    "with_stage_id": 0
+  },
+  "map_kzde_past": {
+    "best": {
+      "theme": "map_kzde_past",
+      "scene_rel": "scenes/obt/roguelike/ro4/level_rogue4_b-3-c/level_rogue4_b-3-c.ab",
+      "lid": "obt/roguelike/ro4/level_rogue4_b-3-c",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "205/206"
+    },
+    "count": 35,
+    "with_stage_id": 0
+  },
+  "map_mh": {
+    "best": {
+      "theme": "map_mh",
+      "scene_rel": "scenes/obt/memory/level_memory_chimes_1/level_memory_chimes_1.ab",
+      "lid": "obt/memory/level_memory_chimes_1",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "255/256"
+    },
+    "count": 1,
+    "with_stage_id": 0
+  },
+  "map_mountaintop": {
+    "best": {
+      "theme": "map_mountaintop",
+      "scene_rel": "scenes/obt/roguelike/ro6/level_rogue6_b-7/level_rogue6_b-7.ab",
+      "lid": "obt/roguelike/ro6/level_rogue6_b-7",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "249/250"
+    },
+    "count": 4,
+    "with_stage_id": 0
+  },
+  "map_nasiti": {
+    "best": {
+      "theme": "map_nasiti",
+      "scene_rel": "scenes/obt/memory/level_memory_jcinta_1/level_memory_jcinta_1.ab",
+      "lid": "obt/memory/level_memory_jcinta_1",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "217/218"
+    },
+    "count": 1,
+    "with_stage_id": 0
+  },
+  "map_rlcemetery": {
+    "best": {
+      "theme": "map_rlcemetery",
+      "scene_rel": "scenes/obt/roguelike/ro1/level_rogue1_ev-5/level_rogue1_ev-5.ab",
+      "lid": "obt/roguelike/ro1/level_rogue1_ev-5",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "232/233"
+    },
+    "count": 9,
+    "with_stage_id": 0
+  },
+  "map_rlgarden": {
+    "best": {
+      "theme": "map_rlgarden",
+      "scene_rel": "scenes/obt/roguelike/ro1/level_rogue1_1-5/level_rogue1_1-5.ab",
+      "lid": "obt/roguelike/ro1/level_rogue1_1-5",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "161/162"
+    },
+    "count": 10,
+    "with_stage_id": 0
+  },
+  "map_rlhall": {
+    "best": {
+      "theme": "map_rlhall",
+      "scene_rel": "scenes/obt/roguelike/ro1/level_rogue1_b-8/level_rogue1_b-8.ab",
+      "lid": "obt/roguelike/ro1/level_rogue1_b-8",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "356/357"
+    },
+    "count": 36,
+    "with_stage_id": 0
+  },
+  "map_rlmirrorlake": {
+    "best": {
+      "theme": "map_rlmirrorlake",
+      "scene_rel": "scenes/obt/roguelike/ro5/level_rogue5_4-3/level_rogue5_4-3.ab",
+      "lid": "obt/roguelike/ro5/level_rogue5_4-3",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "448/449"
+    },
+    "count": 39,
+    "with_stage_id": 0
+  },
+  "map_rsicegarden": {
+    "best": {
+      "theme": "map_rsicegarden",
+      "scene_rel": "scenes/obt/roguelike/ro3/level_rogue3_b-4-b/level_rogue3_b-4-b.ab",
+      "lid": "obt/roguelike/ro3/level_rogue3_b-4-b",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "200/201"
+    },
+    "count": 22,
+    "with_stage_id": 0
+  },
+  "map_salviento": {
+    "best": {
+      "theme": "map_salviento",
+      "scene_rel": "scenes/activities/act18d3/level_act18d3_ex04/level_act18d3_ex04.ab",
+      "lid": "activities/act18d3/level_act18d3_ex04",
+      "stage_id": "act18d3_ex04",
+      "code": "SV-EX-4",
+      "name": "崩溃边缘",
+      "stage_type": "ACTIVITY",
+      "is_predef": false,
+      "mr_match": "185/186"
+    },
+    "count": 32,
+    "with_stage_id": 12
+  },
+  "map_skymirror": {
+    "best": {
+      "theme": "map_skymirror",
+      "scene_rel": "scenes/obt/crisis/v2/level_crisis_v2_05-01/level_crisis_v2_05-01.ab",
+      "lid": "obt/crisis/v2/level_crisis_v2_05-01",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "338/339"
+    },
+    "count": 1,
+    "with_stage_id": 0
+  },
+  "map_smelter": {
+    "best": {
+      "theme": "map_smelter",
+      "scene_rel": "scenes/obt/roguelike/ro4/level_rogue4_t-1/level_rogue4_t-1.ab",
+      "lid": "obt/roguelike/ro4/level_rogue4_t-1",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "261/262"
+    },
+    "count": 15,
+    "with_stage_id": 0
+  },
+  "map_suijin": {
+    "best": {
+      "theme": "map_suijin",
+      "scene_rel": "scenes/obt/roguelike/ro5/level_rogue5_t-4/level_rogue5_t-4.ab",
+      "lid": "obt/roguelike/ro5/level_rogue5_t-4",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "410/412"
+    },
+    "count": 19,
+    "with_stage_id": 0
+  },
+  "map_survivaloasis2": {
+    "best": {
+      "theme": "map_survivaloasis2",
+      "scene_rel": "scenes/obt/sandbox/sandbox_2/level_sandbox2_04/level_sandbox2_04.ab",
+      "lid": "obt/sandbox/sandbox_2/level_sandbox2_04",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "596/597"
+    },
+    "count": 5,
+    "with_stage_id": 0
+  },
+  "map_survivaloasis_city": {
+    "best": {
+      "theme": "map_survivaloasis_city",
+      "scene_rel": "scenes/obt/sandbox/sandbox_1/level_sandbox1_86/level_sandbox1_86.ab",
+      "lid": "obt/sandbox/sandbox_1/level_sandbox1_86",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "1604/1605"
+    },
+    "count": 107,
+    "with_stage_id": 0
+  },
+  "map_temple": {
+    "best": {
+      "theme": "map_temple",
+      "scene_rel": "scenes/obt/roguelike/ro4/level_rogue4_b-7/level_rogue4_b-7.ab",
+      "lid": "obt/roguelike/ro4/level_rogue4_b-7",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "443/444"
+    },
+    "count": 4,
+    "with_stage_id": 0
+  },
+  "map_templerevition": {
+    "best": {
+      "theme": "map_templerevition",
+      "scene_rel": "scenes/obt/roguelike/ro5/level_rogue5_2-2/level_rogue5_2-2.ab",
+      "lid": "obt/roguelike/ro5/level_rogue5_2-2",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "244/245"
+    },
+    "count": 13,
+    "with_stage_id": 0
+  },
+  "map_training": {
+    "best": {
+      "theme": "map_training",
+      "scene_rel": "scenes/obt/training/level_training_16/level_training_16.ab",
+      "lid": "obt/training/level_training_16",
+      "stage_id": "tr_16",
+      "code": "TR-16",
+      "name": "恶劣环境",
+      "stage_type": "MAIN",
+      "is_predef": true,
+      "mr_match": "127/128"
+    },
+    "count": 8,
+    "with_stage_id": 1
+  },
+  "map_treesea": {
+    "best": {
+      "theme": "map_treesea",
+      "scene_rel": "scenes/obt/roguelike/ro6/level_rogue6_c-2/level_rogue6_c-2.ab",
+      "lid": "obt/roguelike/ro6/level_rogue6_c-2",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "293/294"
+    },
+    "count": 18,
+    "with_stage_id": 0
+  },
+  "map_universesea": {
+    "best": {
+      "theme": "map_universesea",
+      "scene_rel": "scenes/obt/roguelike/ro6/level_rogue6_b-6/level_rogue6_b-6.ab",
+      "lid": "obt/roguelike/ro6/level_rogue6_b-6",
+      "stage_id": null,
+      "code": null,
+      "name": null,
+      "stage_type": "obt",
+      "is_predef": null,
+      "mr_match": "181/243"
+    },
+    "count": 3,
+    "with_stage_id": 0
+  }
+}

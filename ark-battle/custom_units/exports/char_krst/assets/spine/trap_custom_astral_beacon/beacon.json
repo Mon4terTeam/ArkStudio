@@ -1,0 +1,541 @@
+{
+  "skeleton": {
+    "hash": "ark_astral_beacon_v1",
+    "spine": "3.8.99",
+    "x": -110.0,
+    "y": -45.0,
+    "width": 220.0,
+    "height": 250.0
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "ground_base",
+      "parent": "root",
+      "x": 0.0,
+      "y": 14.0,
+      "scaleX": 1.05,
+      "scaleY": 0.44
+    },
+    {
+      "name": "base_spin",
+      "parent": "ground_base"
+    },
+    {
+      "name": "beacon_hover",
+      "parent": "root",
+      "x": 0.0,
+      "y": 108.0
+    },
+    {
+      "name": "reticle_bone",
+      "parent": "beacon_hover",
+      "scaleX": 0.86,
+      "scaleY": 0.86
+    },
+    {
+      "name": "inner_ring_bone",
+      "parent": "beacon_hover",
+      "scaleX": 0.88,
+      "scaleY": 0.88
+    },
+    {
+      "name": "core_bone",
+      "parent": "beacon_hover",
+      "scaleX": 0.92,
+      "scaleY": 0.92
+    },
+    {
+      "name": "halo_bone",
+      "parent": "beacon_hover",
+      "scaleX": 2.1,
+      "scaleY": 2.1
+    }
+  ],
+  "slots": [
+    {
+      "name": "base_grid",
+      "bone": "base_spin",
+      "attachment": "base_grid",
+      "color": "ffffffd8"
+    },
+    {
+      "name": "halo_glow",
+      "bone": "halo_bone",
+      "attachment": "halo_glow",
+      "blend": "additive",
+      "color": "ffffffc4"
+    },
+    {
+      "name": "outer_reticle",
+      "bone": "reticle_bone",
+      "attachment": "outer_reticle",
+      "color": "ffffffff"
+    },
+    {
+      "name": "inner_ring",
+      "bone": "inner_ring_bone",
+      "attachment": "inner_ring",
+      "blend": "additive",
+      "color": "ffffffea"
+    },
+    {
+      "name": "star_core",
+      "bone": "core_bone",
+      "attachment": "star_core",
+      "color": "ffffffff"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "base_grid": {
+          "base_grid": {
+            "type": "region",
+            "x": 0,
+            "y": 0,
+            "width": 200,
+            "height": 200
+          }
+        },
+        "halo_glow": {
+          "halo_glow": {
+            "type": "region",
+            "x": 0,
+            "y": 0,
+            "width": 96,
+            "height": 96
+          }
+        },
+        "outer_reticle": {
+          "outer_reticle": {
+            "type": "region",
+            "x": 0,
+            "y": 0,
+            "width": 220,
+            "height": 220
+          }
+        },
+        "inner_ring": {
+          "inner_ring": {
+            "type": "region",
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 180
+          }
+        },
+        "star_core": {
+          "star_core": {
+            "type": "region",
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 160
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "Start": {
+      "bones": {
+        "beacon_hover": {
+          "translate": [
+            {
+              "time": 0.0,
+              "x": 0.0,
+              "y": 95.0,
+              "curve": 0.15,
+              "c2": 0.85,
+              "c3": 0.35,
+              "c4": 1.0
+            },
+            {
+              "time": 0.3,
+              "x": 0.0,
+              "y": -8.0
+            },
+            {
+              "time": 0.45,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "scale": [
+            {
+              "time": 0.0,
+              "x": 0.25,
+              "y": 0.25
+            },
+            {
+              "time": 0.3,
+              "x": 1.12,
+              "y": 1.12
+            },
+            {
+              "time": 0.45,
+              "x": 1.0,
+              "y": 1.0
+            }
+          ]
+        },
+        "reticle_bone": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 90.0
+            },
+            {
+              "time": 0.45,
+              "angle": 0.0
+            }
+          ]
+        },
+        "ground_base": {
+          "scale": [
+            {
+              "time": 0.0,
+              "x": 0.2,
+              "y": 0.2
+            },
+            {
+              "time": 0.35,
+              "x": 1.0,
+              "y": 1.0
+            }
+          ]
+        }
+      },
+      "slots": {
+        "base_grid": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.3,
+              "color": "ffffffd8"
+            }
+          ]
+        },
+        "star_core": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            }
+          ]
+        }
+      }
+    },
+    "Idle": {
+      "bones": {
+        "beacon_hover": {
+          "translate": [
+            {
+              "time": 0.0,
+              "x": 0.0,
+              "y": 0.0,
+              "curve": 0.35,
+              "c2": 0.0,
+              "c3": 0.65,
+              "c4": 1.0
+            },
+            {
+              "time": 1.2,
+              "x": 0.0,
+              "y": 16.0,
+              "curve": 0.35,
+              "c2": 0.0,
+              "c3": 0.65,
+              "c4": 1.0
+            },
+            {
+              "time": 2.4,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ]
+        },
+        "reticle_bone": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 0.0
+            },
+            {
+              "time": 0.6,
+              "angle": -90.0
+            },
+            {
+              "time": 1.2,
+              "angle": -180.0
+            },
+            {
+              "time": 1.8,
+              "angle": 90.0
+            },
+            {
+              "time": 2.4,
+              "angle": 0.0
+            }
+          ]
+        },
+        "inner_ring_bone": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 0.0
+            },
+            {
+              "time": 0.6,
+              "angle": 90.0
+            },
+            {
+              "time": 1.2,
+              "angle": 180.0
+            },
+            {
+              "time": 1.8,
+              "angle": -90.0
+            },
+            {
+              "time": 2.4,
+              "angle": 0.0
+            }
+          ]
+        },
+        "base_spin": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 0.0
+            },
+            {
+              "time": 0.6,
+              "angle": 90.0
+            },
+            {
+              "time": 1.2,
+              "angle": 180.0
+            },
+            {
+              "time": 1.8,
+              "angle": -90.0
+            },
+            {
+              "time": 2.4,
+              "angle": 0.0
+            }
+          ]
+        },
+        "core_bone": {
+          "scale": [
+            {
+              "time": 0.0,
+              "x": 0.94,
+              "y": 0.94
+            },
+            {
+              "time": 0.6,
+              "x": 1.07,
+              "y": 1.07
+            },
+            {
+              "time": 1.2,
+              "x": 0.94,
+              "y": 0.94
+            },
+            {
+              "time": 1.8,
+              "x": 1.07,
+              "y": 1.07
+            },
+            {
+              "time": 2.4,
+              "x": 0.94,
+              "y": 0.94
+            }
+          ]
+        },
+        "halo_bone": {
+          "scale": [
+            {
+              "time": 0.0,
+              "x": 0.9,
+              "y": 0.9
+            },
+            {
+              "time": 1.2,
+              "x": 1.18,
+              "y": 1.18
+            },
+            {
+              "time": 2.4,
+              "x": 0.9,
+              "y": 0.9
+            }
+          ]
+        }
+      },
+      "slots": {
+        "halo_glow": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffff99"
+            },
+            {
+              "time": 1.2,
+              "color": "ffffffee"
+            },
+            {
+              "time": 2.4,
+              "color": "ffffff99"
+            }
+          ]
+        }
+      }
+    },
+    "Die": {
+      "bones": {
+        "beacon_hover": {
+          "scale": [
+            {
+              "time": 0.0,
+              "x": 1.0,
+              "y": 1.0
+            },
+            {
+              "time": 0.14,
+              "x": 1.28,
+              "y": 1.28
+            },
+            {
+              "time": 0.45,
+              "x": 0.15,
+              "y": 0.15
+            }
+          ]
+        },
+        "reticle_bone": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 0.0
+            },
+            {
+              "time": 0.45,
+              "angle": 120.0
+            }
+          ]
+        },
+        "ground_base": {
+          "scale": [
+            {
+              "time": 0.0,
+              "x": 1.0,
+              "y": 1.0
+            },
+            {
+              "time": 0.45,
+              "x": 1.35,
+              "y": 1.35
+            }
+          ]
+        }
+      },
+      "slots": {
+        "base_grid": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.12,
+              "color": "e6faffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "halo_glow": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.12,
+              "color": "e6faffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "outer_reticle": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.12,
+              "color": "e6faffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "inner_ring": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.12,
+              "color": "e6faffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "star_core": {
+          "color": [
+            {
+              "time": 0.0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.12,
+              "color": "e6faffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

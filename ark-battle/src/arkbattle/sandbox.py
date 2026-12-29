@@ -1,0 +1,877 @@
+"""Universal Arknights Battle Sandbox: any main/activity/challenge/campaign stage or custom LevelData."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from contextlib import ExitStack
+import os
+from pathlib import Path
+import shutil
+import time
+from typing import Any
+
+from arkbattle.wine_runner import lock_file, unlock_file
+
+from arkbattle._runtime_bridge import (
+    CODEC_SOURCE,
+    COMMON_EFFECTS,
+    DEPENDENCIES,
+    PYTHON_TOOLS,
+    SERVICE_TABLE_STEMS,
+    STATE,
+    TABLE_STEMS,
+    AssetManager,
+    FileVerifier,
+    atomic_json,
+    deploy_resources,
+    install_player_program,
+    install_runtime_materials,
+    inventory_record,
+    load_context,
+    material_directory,
+    open_reference_index,
+    planning_environment,
+    prepare_selection,
+    resolve_runtime_paths,
+    resolve_unity_runtime,
+    scene_for_level,
+    shared_reference_identity,
+)
+from arkbattle.client_tables import (
+    DIFFICULTY_FROM_NAME,
+    DIFFICULTY_NAMES,
+    STAGE_TYPE_FROM_NAME,
+    STAGE_TYPE_NAMES,
+    load_stage_index,
+)
+from arkbattle.rune_packages import (
+    normalize_blackboard_list,
+    normalize_rune_packages,
+    parse_difficulty_mask,
+)
+
+# Official Tales Within the Sand draggable/zoomable large-map camera plugin prefab
+# (lives in `ui/sandboxv2/[uc]common.8597db.ab`).
+LARGE_MAP_CAMERA_PLUGIN_ASSET = "ui/sandboxv2/[uc]common/battle/sandbox_battle_camera_plugin"
+
+# Official scripted multi-arena camera-move plugin prefabs (staged ONLY when
+# `components.camera.type == "scripted_move"`).
+SCRIPTED_CAMERA_MOVE_ASSETS = (
+    "ui/levelrelatedcameraplugin/common_camera_move_plugin",
+    "ui/levelrelatedcameraplugin/act55side_camera_move_plugin",
+)
+
+
+def extract_custom_map_deps(custom_map_data: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Extract explicit camera type, vision mode, director tile_keys, and director audio keys from a map_config."""
+    if not isinstance(custom_map_data, Mapping):
+        return {
+            "has_camera_component": False,
+            "camera_type": "none",
+            "vision_mode": "none",
+            "director_tiles": [],
+            "director_bgms": [],
+            "director_ses": [],
+        }
+    comps = custom_map_data.get("components")
+    has_cam = False
+    cam_type = "none"
+    vis_mode = "none"
+    if isinstance(comps, Mapping):
+        cam = comps.get("camera")
+        if isinstance(cam, Mapping) and "type" in cam:
+            has_cam = True
+            cam_type = str(cam.get("type") or "none").strip().lower()
+        vis = comps.get("vision")
+        if isinstance(vis, Mapping) and "mode" in vis:
+            vis_mode = str(vis.get("mode") or "none").strip().lower()
+
+    tiles: list[str] = []
+    seen_tiles: set[str] = set()
+    bgms: list[str] = []
+    seen_bgms: set[str] = set()
+    ses: list[str] = []
+    seen_ses: set[str] = set()
+    for rule in custom_map_data.get("director") or []:
+        if not isinstance(rule, Mapping):
+            continue
+        for act in rule.get("do") or []:
+            if not isinstance(act, Mapping):
+                continue
+            aname = str(act.get("action") or "").strip()
+            if aname == "tile.set_tile_type":
+                tk = str(act.get("tile_key") or "").strip()
+                if tk and tk not in seen_tiles:
+                    seen_tiles.add(tk)
+                    tiles.append(tk)
+            elif aname == "audio.play_bgm":
+                bgm = str(act.get("bgm") or "").strip()
+                if bgm and bgm not in seen_bgms:
+                    seen_bgms.add(bgm)
+                    bgms.append(bgm)
+            elif aname == "audio.play_se":
+                se = str(act.get("signal") or "").strip()
+                if se and se not in seen_ses:
+                    seen_ses.add(se)
+                    ses.append(se)
+    return {
+        "has_camera_component": has_cam,
+        "camera_type": cam_type,
+        "vision_mode": vis_mode,
+        "director_tiles": tiles,
+        "director_bgms": bgms,
+        "director_ses": ses,
+    }
+
+
+def level_enables_large_map_camera(level_json: Mapping[str, Any] | None) -> bool:
+    """Return True when a level enables the draggable large-map camera via ``options.configBlackBoard``."""
+    if not isinstance(level_json, Mapping):
+        return False
+    if str(level_json.get("cameraPlugin") or "").strip().lower() == "sandbox_battle_camera_plugin":
+        return True
+    opts = level_json.get("options")
+    if not isinstance(opts, Mapping):
+        return False
+    cbb = opts.get("configBlackBoard")
+    if not isinstance(cbb, list):
+        return False
+    for item in cbb:
+        if not isinstance(item, Mapping):
+            continue
+        if str(item.get("key") or "").strip().lower() != "enable_camera":
+            continue
+        val = item.get("value")
+        if val is not None:
+            try:
+                if float(val) > 0.0:
+                    return True
+            except (TypeError, ValueError):
+                pass
+        vstr = str(item.get("valueStr") or "").strip().lower()
+        if vstr in ("1", "true", "yes"):
+            return True
+    return False
+
+
+def resolve_explicit_camera_type(
+    custom_map_data: Mapping[str, Any] | None,
+    level_json: Mapping[str, Any] | None,
+) -> str:
+    """Resolve the explicitly mounted camera plugin type (``"none" | "draggable" | "scripted_move"``)."""
+    cm = extract_custom_map_deps(custom_map_data)
+    if cm["has_camera_component"]:
+        return cm["camera_type"]
+    if level_enables_large_map_camera(level_json):
+        return "draggable"
+    if isinstance(level_json, Mapping):
+        cp = str(level_json.get("cameraPlugin") or "").strip().lower()
+        if cp in ("common_camera_move_plugin", "act55side_camera_move_plugin"):
+            return "scripted_move"
+    return "none"
+
+
+def resolve_stage_spec(
+    stages: dict[str, dict],
+    query: str,
+    *,
+    challenge: bool = False,
+    six_star: bool = False,
+) -> dict:
+    """Resolve a stage by stageId, levelId, code (e.g. '1-7', '7-18'), or Chinese name."""
+    q = query.strip()
+    found = None
+    if q in stages:
+        found = stages[q]
+    else:
+        q_low = q.lower()
+        for row in stages.values():
+            if row["levelId"].lower() == q_low:
+                found = row
+                break
+        if found is None:
+            code_matches = [r for r in stages.values() if r["code"].lower() == q_low]
+            if code_matches:
+                code_matches.sort(key=lambda r: (r["difficulty"] != 1, r["stageType"], r["stageId"]))
+                found = code_matches[0]
+        if found is None:
+            name_matches = [r for r in stages.values() if r["name"] == q]
+            if name_matches:
+                name_matches.sort(key=lambda r: (r["difficulty"] != 1, r["stageType"], r["stageId"]))
+                found = name_matches[0]
+        if found is None and "/" in q:
+            return {
+                "stageId": q.rsplit("/", 1)[-1],
+                "levelId": q,
+                "code": q.rsplit("/", 1)[-1],
+                "name": q.rsplit("/", 1)[-1],
+                "stageType": 0,
+                "stageTypeName": "MAIN",
+                "difficulty": 2 if challenge else (8 if six_star else 1),
+                "difficultyName": "FOUR_STAR" if challenge else ("SIX_STAR" if six_star else "NORMAL"),
+                "isPredefined": False,
+                "isHardPredefined": False,
+            }
+    if found is None:
+        raise ValueError(f"找不到关卡：{query}（可尝试 stageId / 关卡代号如 1-7 / 中文名 / levelId）")
+
+    if challenge and found.get("hardStagedId") and found["hardStagedId"] in stages:
+        found = stages[found["hardStagedId"]]
+    elif six_star and found.get("sixStarStageId") and found["sixStarStageId"] in stages:
+        found = stages[found["sixStarStageId"]]
+    elif challenge:
+        found = {**found, "difficulty": 2, "difficultyName": "FOUR_STAR"}
+    elif six_star:
+        found = {**found, "difficulty": 8, "difficultyName": "SIX_STAR"}
+    return dict(found)
+
+
+def resolve_operator_spec(item: str | dict, common_operators: dict) -> dict:
+    """Resolve an operator by Chinese name, char_* ID, or rich dict into a complete OperatorInput."""
+    spec = {"id": item} if isinstance(item, str) else dict(item)
+    raw_id = str(spec["id"]).strip()
+    entry = common_operators.get(raw_id)
+    if entry is None:
+        matches = [
+            row
+            for row in common_operators.values()
+            if row.get("name") == raw_id and row.get("phases")
+        ]
+        if not matches:
+            matches = [
+                row
+                for row in common_operators.values()
+                if row.get("appellation", "").lower() == raw_id.lower() and row.get("phases")
+            ]
+        if not matches:
+            raise ValueError(f"找不到干员：{raw_id}")
+        matches.sort(key=lambda r: (bool(r.get("isNotObtainable")), r["id"]))
+        entry = matches[0]
+
+    char_id = entry["id"]
+    base_id = entry.get("base_id") or char_id
+    template_id = spec.get("template_id")
+    if template_id == char_id or not template_id:
+        template_id = None
+    phases = entry.get("phases") or []
+    max_phase = len(phases) - 1 if phases else 0
+    phase = int(spec["phase"]) if "phase" in spec and spec["phase"] is not None else max_phase
+    phase = max(0, min(phase, max_phase))
+    max_levels = entry.get("max_levels") or {}
+    default_lvl = int(max_levels.get(str(phase), phases[phase].get("maxLevel", 1) if phases else 1))
+    level = int(spec["level"]) if "level" in spec and spec["level"] is not None else default_lvl
+
+    skills = entry.get("skills") or []
+    if "skill_index" in spec and spec["skill_index"] is not None:
+        skill_index = int(spec["skill_index"])
+    else:
+        skill_index = len(skills) - 1 if skills else -1
+    skill_id = spec.get("skill_id")
+    if skill_id is None and 0 <= skill_index < len(skills):
+        skill_id = skills[skill_index].get("skillId") or ""
+    skill_level = int(spec.get("skill_level", 10 if (skill_index >= 0 and phase == 2) else 7))
+    if skill_index < 0:
+        skill_level = 1
+
+    skin_id = spec.get("skin_id")
+    skin_data = entry.get("skin_data") or {}
+    if not skin_id:
+        default_skins = entry.get("default_skins") or {}
+        eligible_phases = [int(p) for p in default_skins if int(p) <= phase]
+        if eligible_phases:
+            skin_id = default_skins[str(max(eligible_phases))]
+        else:
+            skin_id = entry.get("default_skin_id") or next(iter(skin_data.keys()), "")
+    skin_obj = skin_data.get(skin_id) or {}
+    avatar_id = (
+        spec.get("avatar_id")
+        or skin_obj.get("m_avatarId")
+        or entry.get("default_avatar")
+        or char_id
+    )
+    sub_profession_id = spec.get("sub_profession_id") or entry.get("subProfessionId") or ""
+
+    module = spec.get("module")
+    if isinstance(module, str):
+        module = {"id": module, "level": 3}
+
+    return {
+        "id": char_id,
+        "base_id": base_id,
+        "template_id": template_id or None,
+        "skin_id": skin_id,
+        "avatar_id": avatar_id,
+        "sub_profession_id": sub_profession_id,
+        "skill_id": skill_id or None,
+        "phase": phase,
+        "level": level,
+        "potential_rank": int(spec.get("potential_rank", 0)),
+        "favor_battle_phase": int(spec.get("favor_battle_phase", 0)),
+        "skill_index": skill_index,
+        "skill_level": skill_level,
+        "module": module,
+        "battle_masters": spec.get("battle_masters", []),
+    }
+
+
+def _build_planner_level_view(level_json: Mapping[str, Any]) -> dict[str, Any]:
+    """Supply a non-mutating merged view of custom ``LevelData`` matching ``Planner.runes()`` expectations."""
+    view: dict[str, Any] = dict(level_json)
+    if "enemy_db_references" not in view:
+        view["enemy_db_references"] = [
+            dict(ref)
+            for ref in (level_json.get("enemyDbRefs") or [])
+            if isinstance(ref, Mapping) and ref.get("id")
+        ]
+    if "legacy_enemies" not in view and isinstance(level_json.get("enemies"), list):
+        view["legacy_enemies"] = list(level_json["enemies"])
+    if "config_blackboard" not in view:
+        opts = level_json.get("options")
+        if isinstance(opts, Mapping) and "configBlackBoard" in opts:
+            view["config_blackboard"] = opts.get("configBlackBoard")
+    raw_runes = level_json.get("runes")
+    if isinstance(raw_runes, list):
+        norm_runes: list[dict[str, Any]] = []
+        for rune in raw_runes:
+            if isinstance(rune, Mapping):
+                rcopy = dict(rune)
+                rcopy["difficultyMask"] = parse_difficulty_mask(rune.get("difficultyMask", 0))
+                norm_runes.append(rcopy)
+        view["runes"] = norm_runes
+    return view
+
+
+def _route_global_buff_secondary_assets(
+    planner: Any,
+    prefab_key: str,
+    override_camera_effect: Any,
+    blackboard: Any,
+    reason: str,
+) -> None:
+    """Route secondary effect/buff assets referenced by a ``LevelData.globalBuffs`` or override entry."""
+    if isinstance(override_camera_effect, str) and override_camera_effect.strip():
+        planner.route("effect", override_camera_effect.strip(), f"{reason}.overrideCameraEffect")
+    if not blackboard:
+        return
+    try:
+        rows = normalize_blackboard_list(blackboard)
+    except ValueError:
+        rows = []
+    bb_str = {
+        row["key"].casefold(): row["valueStr"]
+        for row in rows
+        if isinstance(row.get("valueStr"), str) and row["valueStr"]
+    }
+    if effect_key := bb_str.get("effect"):
+        planner.route("effect", effect_key, f"{reason}.blackboard.effect")
+    if prefab_key == "create_buff_by_id":
+        if buff_key := bb_str.get("buff_key"):
+            planner.buff(buff_key, f"{reason}.blackboard.buff_key")
+
+
+def _collect_custom_level_resources(
+    planner,
+    level_json: dict,
+    scene_override: str | None,
+    has_external_scene_bundle: bool = False,
+    has_custom_map: bool = False,
+    use_native_scene: bool = False,
+) -> None:
+    """Trace every asset referenced by a full custom LevelData JSON."""
+    planner.level_data = _build_planner_level_view(level_json)
+    planner.collect_audio_identities(level_json)
+    if not has_external_scene_bundle:
+        scene_key = str(scene_override or "").strip()
+        if not scene_key:
+            if has_custom_map and not use_native_scene:
+                scene_key = "empty_scene"
+            else:
+                pairs = planner.level_scene_pairs()
+                lid = (level_json.get("levelId") or level_json.get("mapId") or "").lower()
+                if lid and not lid.startswith("custom/"):
+                    try:
+                        scene_key = scene_for_level(pairs, lid)
+                    except (KeyError, ValueError):
+                        scene_key = lid
+        if not scene_key and has_custom_map:
+            scene_key = "empty_scene"
+        if not scene_key:
+            raise ValueError("自定义 LevelData JSON 必须指定 stage.scene_name、external_scene_bundle 或可映射的 levelId")
+        if scene_key.lower() == "empty_scene":
+            # Zero-Shell empty_scene is built into Unity BuildSettings (no scene AB needed).
+            planner.scene_name = "empty_scene"
+        else:
+            planner.scene_name = f"scenes/{scene_key}/{scene_key.rsplit('/', 1)[-1]}"
+            planner.add(planner.scene_name, "sandbox custom LevelData scene")
+
+    for ref in level_json.get("enemyDbRefs") or []:
+        if not isinstance(ref, dict) or not ref.get("id"):
+            continue
+        planner.enemy(
+            ref["id"],
+            f"custom.enemyDbRefs[{ref['id']}]",
+            int(ref.get("level") or 0),
+            ref.get("overwrittenData"),
+            use_db=bool(ref.get("useDb", True)),
+        )
+    for idx, row in enumerate(level_json.get("enemies") or []):
+        if not isinstance(row, dict) or not row.get("key"):
+            continue
+        planner.enemy(
+            row.get("alias") or row["key"],
+            f"custom.enemies[{idx}]",
+            resource_override={
+                "prefabKey": row["key"],
+                "levelType": row.get("levelType", 0),
+                "skills": row.get("skills"),
+                "talentBlackboard": row.get("talentBlackboard"),
+            },
+            use_db=False,
+        )
+    map_data = level_json.get("mapData") or {}
+    for tile in map_data.get("tiles") or []:
+        if isinstance(tile, dict) and tile.get("tileKey"):
+            planner.route("tile", tile["tileKey"], "custom.mapData.tiles")
+            for eff in tile.get("effects") or []:
+                if isinstance(eff, dict) and eff.get("key"):
+                    planner.route("effect", str(eff["key"]), "custom.mapData.tiles.effects")
+    for eff in map_data.get("effects") or []:
+        if isinstance(eff, dict) and eff.get("key"):
+            planner.route("effect", str(eff["key"]), "custom.mapData.effects")
+    for field in ("predefines", "hardPredefines"):
+        section = level_json.get(field) or {}
+        for kind in ("tokenInsts", "tokenCards"):
+            for row in section.get(kind) or []:
+                planner.predefined_token(row, f"custom.{field}.{kind}", card=(kind == "tokenCards"))
+        for kind in ("characterInsts", "characterCards"):
+            for row in section.get(kind) or []:
+                planner.predefined_character(row, f"custom.{field}.{kind}")
+    for idx, gb in enumerate(level_json.get("globalBuffs") or []):
+        if isinstance(gb, dict) and gb.get("prefabKey"):
+            reason = f"custom.globalBuffs[{idx}]"
+            planner.route("globalbuff", gb["prefabKey"], reason)
+            _route_global_buff_secondary_assets(
+                planner,
+                str(gb["prefabKey"]),
+                gb.get("overrideCameraEffect"),
+                gb.get("blackboard"),
+                reason,
+            )
+    if level_json.get("operaConfig"):
+        planner.opera(level_json["operaConfig"], "custom.operaConfig")
+
+
+def _sync_runtime_slot(src_runtime: Path, dst_runtime: Path) -> None:
+    """Mirror master runtime dir to an isolated per-worker slot via fast hardlinks."""
+    src_runtime = src_runtime.resolve()
+    dst_runtime = dst_runtime.resolve()
+    if src_runtime == dst_runtime:
+        return
+    dst_runtime.mkdir(parents=True, exist_ok=True)
+    for root, _dirs, files in os.walk(src_runtime):
+        rel_root = Path(root).relative_to(src_runtime)
+        dst_dir = dst_runtime / rel_root
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        for fname in files:
+            if rel_root == Path(".") and fname in ("arkstudio-startup.log",):
+                continue
+            src_file = Path(root) / fname
+            dst_file = dst_dir / fname
+            if rel_root == Path(".") and fname == "prepared-resources.json":
+                tmp_dst = dst_dir / f".{fname}.{os.getpid()}.tmp"
+                shutil.copy2(src_file, tmp_dst)
+                os.replace(tmp_dst, dst_file)
+                continue
+            try:
+                if dst_file.exists():
+                    s_st = src_file.stat()
+                    d_st = dst_file.stat()
+                    if s_st.st_ino == d_st.st_ino and s_st.st_dev == d_st.st_dev:
+                        continue
+                    dst_file.unlink()
+                os.link(src_file, dst_file)
+            except OSError:
+                shutil.copy2(src_file, dst_file)
+
+
+def prepare_sandbox_battle(
+    sandbox_config: dict,
+    *,
+    state: Path = STATE,
+    extra_enemies: list[str] | None = None,
+    extra_skills: list[str] | None = None,
+    extra_buffs: list[str] | None = None,
+    extra_tokens: list[str] | None = None,
+    extra_projectiles: list[str] | None = None,
+    extra_effects: list[str] | None = None,
+    extra_skins: list[str] | None = None,
+    extra_skill_icons: list[str] | None = None,
+    extra_visual_operators: list[str | dict] | None = None,
+    extra_tiles: list[str] | None = None,
+    extra_bgm: list[str] | None = None,
+    runtime_dir: Path | None = None,
+    incremental: bool = False,
+    deployed_files: dict[str, str] | None = None,
+    progress=lambda *a, **k: None,
+) -> tuple[Path, dict]:
+    """Plan minimal AB bundle closure, transcode via native Rust lz4ak, deploy runtime, and write battle config JSON."""
+    state = Path(state).resolve()
+    state.mkdir(parents=True, exist_ok=True)
+    lock_path = state / "prepare.lock"
+    with lock_path.open("a+") as lock_fh:
+        lock_file(lock_fh)
+        try:
+            return _prepare_sandbox_battle_locked(
+                sandbox_config,
+                state=state,
+                extra_enemies=extra_enemies,
+                extra_skills=extra_skills,
+                extra_buffs=extra_buffs,
+                extra_tokens=extra_tokens,
+                extra_projectiles=extra_projectiles,
+                extra_effects=extra_effects,
+                extra_skins=extra_skins,
+                extra_skill_icons=extra_skill_icons,
+                extra_visual_operators=extra_visual_operators,
+                extra_tiles=extra_tiles,
+                extra_bgm=extra_bgm,
+                runtime_dir=runtime_dir,
+                incremental=incremental,
+                deployed_files=deployed_files,
+                progress=progress,
+            )
+        finally:
+            unlock_file(lock_fh)
+
+
+def _prepare_sandbox_battle_locked(
+    sandbox_config: dict,
+    *,
+    state: Path = STATE,
+    extra_enemies: list[str] | None = None,
+    extra_skills: list[str] | None = None,
+    extra_buffs: list[str] | None = None,
+    extra_tokens: list[str] | None = None,
+    extra_projectiles: list[str] | None = None,
+    extra_effects: list[str] | None = None,
+    extra_skins: list[str] | None = None,
+    extra_skill_icons: list[str] | None = None,
+    extra_visual_operators: list[str | dict] | None = None,
+    extra_tiles: list[str] | None = None,
+    extra_bgm: list[str] | None = None,
+    runtime_dir: Path | None = None,
+    incremental: bool = False,
+    deployed_files: dict[str, str] | None = None,
+    progress=lambda *a, **k: None,
+) -> tuple[Path, dict]:
+    from arkbattle.prepare import materialize_battle_config
+
+    version = load_context(state, material_directory(state=state))
+    unity = resolve_unity_runtime(
+        state, explicit_source=DEPENDENCIES / "unity-runtime", allow_download=False
+    )
+    paths = resolve_runtime_paths(state=state, dependencies=DEPENDENCIES, unity_runtime=unity)
+    mgr = AssetManager(state=state, runtime_paths=paths)
+    try:
+        common = mgr.catalog_common(version)
+        args = mgr._request(None, version=version, topic_id="rogue_6", progress=progress)
+
+        resolved_ops = [
+            resolve_operator_spec(op, common.data["operators"])
+            for op in sandbox_config.get("operators", [])
+        ]
+        normalized_sandbox_config = dict(sandbox_config)
+        if normalized_sandbox_config.get("rune_packages") is not None:
+            normalized_sandbox_config["rune_packages"] = normalize_rune_packages(
+                normalized_sandbox_config["rune_packages"]
+            )
+        stage = normalized_sandbox_config["stage"]
+        config_path, config_hash, cfg, custom_level_data, custom_map_data = materialize_battle_config(
+            normalized_sandbox_config,
+            material_version=version.material_version,
+            resolved_operators=resolved_ops,
+            sandbox_dir=state / "sandbox-inputs",
+            stage_id=str(stage.get("id") or "sandbox"),
+        )
+        has_ext_scene = bool(cfg.get("external_scene_bundle"))
+
+        mode = cfg.get("mode", "DEFAULT")
+        game_tag = cfg.get("game_tag", "")
+        stage_type = stage.get("stage_type")
+        if isinstance(stage_type, str):
+            stage_type = STAGE_TYPE_FROM_NAME[stage_type]
+
+        progress(
+            f"Planning minimal AB closure for {stage.get('code') or stage.get('id')} "
+            f"(mode={mode}, diff={stage.get('difficulty')}, ops={len(resolved_ops)})..."
+        )
+        t0 = time.monotonic()
+        with FileVerifier(state) as verifier, ExitStack() as stack:
+            references = stack.enter_context(
+                open_reference_index(
+                    mgr.layout.references,
+                    shared_reference_identity(
+                        (args.materials / "manifest.json").read_bytes(),
+                        materials_dir=args.materials,
+                    ),
+                )
+            )
+            make_planner = stack.enter_context(
+                planning_environment(
+                    args.resources,
+                    args.materials,
+                    args.metadata,
+                    PYTHON_TOOLS,
+                    CODEC_SOURCE,
+                    args.client,
+                    {},
+                    references,
+                    verifier,
+                )
+            )
+            planner_stage = dict(stage)
+            if isinstance(planner_stage.get("difficulty"), str):
+                planner_stage["difficulty"] = DIFFICULTY_FROM_NAME.get(planner_stage["difficulty"].upper(), 1)
+            planner_snapshot = {
+                "schema": "ark-sandbox-battle-v1",
+                "material_version": version.material_version,
+                "source_manifest_sha256": version.manifest_sha256,
+                "catalog_sha256": common.sha256,
+                "stage": planner_stage,
+                "operators": resolved_ops,
+                "rune_packages": cfg.get("rune_packages") or [],
+                "roguelike": cfg.get("roguelike") or {},
+            }
+            planner = make_planner(planner_snapshot, common.data)
+            planner.game_tag = game_tag
+            planner.require_tables()
+            if stage_type == 6:  # CAMPAIGN
+                planner.service_table(TABLE_STEMS["CampaignDB"], "Sandbox CAMPAIGN stage requires CampaignDB")
+            planner.add_common_roots("sandbox common battle/service resource")
+            for key in COMMON_EFFECTS:
+                planner.route("effect", key, "sandbox common effect preload")
+            for stem in SERVICE_TABLE_STEMS:
+                try:
+                    planner.add(planner.index.table_name(stem), "sandbox required service/table")
+                except ValueError as err:
+                    planner.issue(stem, err)
+
+            if custom_level_data is not None:
+                _collect_custom_level_resources(
+                    planner,
+                    custom_level_data,
+                    stage.get("scene_name"),
+                    has_external_scene_bundle=has_ext_scene,
+                    has_custom_map=bool(custom_map_data),
+                    use_native_scene=bool((custom_map_data or {}).get("use_native_scene")),
+                )
+            else:
+                planner.collect_level_resources(
+                    stage["level_id"],
+                    mode_id=(cfg.get("roguelike") or {}).get("topic_id"),
+                )
+                if stage.get("scene_name") and not has_ext_scene:
+                    sc = str(stage["scene_name"]).strip()
+                    if sc and sc.lower() != "empty_scene":
+                        planner.add(f"scenes/{sc}/{sc.rsplit('/', 1)[-1]}", "sandbox scene_name override")
+
+            cm_deps = extract_custom_map_deps(custom_map_data)
+            eff_cam = resolve_explicit_camera_type(custom_map_data, planner.level_data)
+            if eff_cam == "draggable":
+                planner.add(LARGE_MAP_CAMERA_PLUGIN_ASSET, "explicit components.camera.type=draggable plugin")
+            elif eff_cam == "scripted_move":
+                for cam_asset in SCRIPTED_CAMERA_MOVE_ASSETS:
+                    planner.add(cam_asset, "explicit components.camera.type=scripted_move plugin")
+
+            for tk in (*cm_deps["director_tiles"], *(extra_tiles or ())):
+                tk_s = str(tk or "").strip()
+                if tk_s:
+                    planner.route("tile", tk_s, f"custom_map.director.tile[{tk_s}]")
+            for bgm in (*cm_deps["director_bgms"], *(extra_bgm or ())):
+                bgm_s = str(bgm or "").strip()
+                if bgm_s:
+                    planner.audio_identities.add(bgm_s)
+                    planner.audio_identities.add(f"battle.ON_GAME_READY.{bgm_s}")
+                    planner.audio_identities.add(f"battle.ON_CUSTOM_TRIGGER.{bgm_s}")
+            for se in cm_deps["director_ses"]:
+                se_s = str(se or "").strip()
+                if se_s:
+                    planner.audio_identities.add(se_s)
+                    planner.audio_identities.add(f"battle.ON_CUSTOM_TRIGGER.{se_s}")
+
+            overrides = cfg.get("level_overrides") or {}
+            for t in overrides.get("tiles") or []:
+                if t.get("tile_key"):
+                    planner.route("tile", t["tile_key"], "sandbox tile override")
+            for idx, gb in enumerate(overrides.get("global_buffs") or []):
+                if isinstance(gb, Mapping) and gb.get("prefab_key"):
+                    reason = f"sandbox.level_overrides.global_buffs[{idx}]"
+                    planner.route("globalbuff", gb["prefab_key"], reason)
+                    _route_global_buff_secondary_assets(
+                        planner,
+                        str(gb["prefab_key"]),
+                        gb.get("override_camera_effect", gb.get("overrideCameraEffect")),
+                        gb.get("blackboard"),
+                        reason,
+                    )
+            for eid in extra_enemies or []:
+                planner.enemy(eid, f"sandbox extra_enemy[{eid}]", 0, use_db=True)
+            for sk_key in extra_skills or []:
+                planner.route("skill", sk_key, f"custom_op extra_skill[{sk_key}]")
+            for bf_key in extra_buffs or []:
+                planner.buff(bf_key, f"custom_op extra_buff[{bf_key}]")
+            for tok_key in extra_tokens or []:
+                tdata = (
+                    planner.service_table_row("gamedata/excel/character_table", "Torappu.CharacterData", tok_key)
+                    or planner.service_table_row("gamedata/excel/token_table", "Torappu.CharacterData", tok_key)
+                )
+                phases = (tdata or {}).get("phases") or []
+                t_phase = min(2, max(0, len(phases) - 1))
+                t_skills = (tdata or {}).get("skills") or []
+                t_sk_idx = 0 if t_skills else -1
+                planner.token(
+                    tok_key,
+                    f"custom_op extra_token[{tok_key}]",
+                    t_phase,
+                    skill_index=t_sk_idx,
+                    skill_level=7,
+                )
+                planner.token_art(tok_key, t_phase, f"custom_op extra_token[{tok_key}]")
+            for proj_key in extra_projectiles or []:
+                planner.route("projectile", proj_key, f"custom_op extra_projectile[{proj_key}]")
+            for ef_key in extra_effects or []:
+                planner.route("effect", ef_key, f"custom_op extra_effect[{ef_key}]")
+            for icon_id in extra_skill_icons or []:
+                planner.hub("arts/skills/hub_skillicon", f"skill_icon_{icon_id}", f"custom_op extra_skill_icon[{icon_id}]")
+
+            planned_visual_ops: set[tuple[str, str]] = {
+                (op["id"], str(op.get("skin_id") or "")) for op in resolved_ops
+            }
+            for vop_raw in extra_visual_operators or []:
+                try:
+                    vop = resolve_operator_spec(vop_raw, common.data["operators"])
+                    vkey = (vop["id"], str(vop.get("skin_id") or ""))
+                    if vkey not in planned_visual_ops:
+                        planned_visual_ops.add(vkey)
+                        planner.operator(vop, len(resolved_ops) + len(planned_visual_ops))
+                except (KeyError, ValueError) as err:
+                    planner.issue(str(vop_raw), err)
+            for sk_id in extra_skins or []:
+                sk_s = str(sk_id or "").strip()
+                if not sk_s or sk_s.startswith(("token_", "trap_")):
+                    continue
+                base_cid = sk_s.split("#", 1)[0].split("@", 1)[0]
+                if base_cid in common.data["operators"]:
+                    try:
+                        vspec: str | dict = {"id": base_cid, "skin_id": sk_s} if ("#" in sk_s or "@" in sk_s) else base_cid
+                        vop = resolve_operator_spec(vspec, common.data["operators"])
+                        vkey = (vop["id"], str(vop.get("skin_id") or ""))
+                        if vkey not in planned_visual_ops:
+                            planned_visual_ops.add(vkey)
+                            planner.operator(vop, len(resolved_ops) + len(planned_visual_ops))
+                    except (KeyError, ValueError) as err:
+                        planner.issue(sk_s, err)
+
+            for idx, op in enumerate(resolved_ops):
+                planner.operator(op, idx)
+            if cfg.get("rune_packages") or (planner.level_data or {}).get("runes"):
+                planner.runes()
+
+            planner.scan()
+            planner.audio()
+            planner.scan()
+            plan = planner.result(defer_official=True)
+            planner.flush_facts()
+
+        bad_pkgs = [p for p in plan["packages"] if p["status"] not in ("verified_fixed_source", "available_not_fixed")]
+        if bad_pkgs:
+            raise RuntimeError(f"Sandbox plan has missing/corrupt packages: {[p['name'] for p in bad_pkgs[:5]]}")
+        non_source_issues = [i for i in plan["issues"] if i.get("code") != "content.source_not_fixed"]
+        if non_source_issues:
+            progress(f"[warn] Planner reported {len(non_source_issues)} minor issues (continuing): {non_source_issues[:3]}")
+            plan["issues"] = [i for i in plan["issues"] if i.get("code") == "content.source_not_fixed"]
+
+        with FileVerifier(state) as verifier:
+            args.verifier = verifier
+            args.checkpoint = lambda: None
+            _, selected_paths, _, converted_root = prepare_selection(
+                plan,
+                args,
+                snapshot_sha256=config_hash,
+                staging=mgr.layout.staging,
+            )
+            inv = inventory_record(converted_root, selected_paths, plan, [config_hash])
+            prep_dir = state / "cache/sandbox-prepared" / config_hash[:16]
+            prep_dir.mkdir(parents=True, exist_ok=True)
+            inv_path = prep_dir / "prepared-resources.json"
+            rec_path = prep_dir / "prepared.json"
+            atomic_json(inv_path, inv)
+            atomic_json(
+                rec_path,
+                {
+                    "schema": "arkstudio-prepared-battle-v1",
+                    "material_version": version.material_version,
+                    "snapshot": str(config_path),
+                    "snapshot_sha256": config_hash,
+                    "store_id": inv["store_id"],
+                    "prepared_resources": str(inv_path),
+                    "selected_paths": sorted(selected_paths),
+                    "ready": True,
+                    "status": "ready",
+                },
+            )
+            prev_deployed = dict(deployed_files or {}) if incremental else {}
+            deploy_res = deploy_resources(
+                rec_path,
+                state=state,
+                deployed_files=prev_deployed,
+                incremental=incremental,
+                install_runtime=lambda rt: (
+                    install_player_program(rt, paths, verifier=verifier),
+                    install_runtime_materials(rt, state=state, verifier=verifier, version=version),
+                ),
+                verifier=verifier,
+                version=version,
+            )
+            if not incremental and runtime_dir is not None:
+                _sync_runtime_slot(mgr.layout.runtime, Path(runtime_dir))
+            merged_deployed = dict(deploy_res.get("files") or {})
+            for r in inv.get("files") or []:
+                merged_deployed[r["path"]] = r["sha256"]
+            delta_path = deploy_res.get("delta")
+
+        elapsed = time.monotonic() - t0
+        progress(
+            f"Sandbox battle ready in {elapsed:.1f}s! "
+            f"packages={len(plan['packages'])}, selected_paths={len(selected_paths)}, "
+            f"incremental={incremental}, new_files={deploy_res['metrics']['new_files']}, config={config_path}"
+        )
+        return config_path, {
+            "config_path": str(config_path),
+            "packages": len(plan["packages"]),
+            "selected_paths": len(selected_paths),
+            "elapsed": elapsed,
+            "incremental": incremental,
+            "delta_path": str(delta_path) if delta_path else None,
+            "new_files": int(deploy_res["metrics"]["new_files"]),
+            "deployed_files": merged_deployed,
+        }
+    finally:
+        mgr.close()
+
+
+__all__ = [
+    "DIFFICULTY_FROM_NAME",
+    "DIFFICULTY_NAMES",
+    "LARGE_MAP_CAMERA_PLUGIN_ASSET",
+    "SCRIPTED_CAMERA_MOVE_ASSETS",
+    "STAGE_TYPE_FROM_NAME",
+    "STAGE_TYPE_NAMES",
+    "extract_custom_map_deps",
+    "level_enables_large_map_camera",
+    "load_stage_index",
+    "prepare_sandbox_battle",
+    "resolve_explicit_camera_type",
+    "resolve_operator_spec",
+    "resolve_stage_spec",
+]

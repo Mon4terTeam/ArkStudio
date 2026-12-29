@@ -1,0 +1,1141 @@
+[
+  {
+    "theme": "map_arkhub",
+    "stage_id": "act1museum_m4_01",
+    "code": "PM-10",
+    "official_name": "甜蜜冲锋",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act1museum/level_act1museum_m4_01/level_act1museum_m4_01.ab",
+    "tier": "Tier C",
+    "flags": [
+      "MULTI_WATER(2)",
+      "WAVING",
+      "RQ:2999,3100"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Unlit/Texture",
+      "Torappu/Scene/StylizedWater",
+      "Torappu/Scene/TropicalWater",
+      "Torappu/Scene/StandardRealtimeShadowAndWaving"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 30
+  },
+  {
+    "theme": "map_chernobog_ice",
+    "stage_id": "act18d0_08",
+    "code": "WD-8",
+    "official_name": "大雪将至",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act18d0/level_act18d0_08/level_act18d0_08.ab",
+    "tier": "Tier B",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "Torappu/Scene/Standard",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 19
+  },
+  {
+    "theme": "map_courtyard",
+    "stage_id": "act40side_09",
+    "code": "OR-9",
+    "official_name": "长寿面",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act40side/level_act40side_09/level_act40side_09.ab",
+    "tier": "Tier B",
+    "flags": [
+      "WATER",
+      "WAVING"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/Special/ReflectHighlightWater",
+      "Builtin/UnlitBG",
+      "Torappu/Scene/StandardBloomAndWaving"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 24
+  },
+  {
+    "theme": "map_desert_city",
+    "stage_id": "act18d0_07",
+    "code": "WD-7",
+    "official_name": "家园",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act18d0/level_act18d0_07/level_act18d0_07.ab",
+    "tier": "Tier B",
+    "flags": [
+      "BLEND_2L",
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard-Blend",
+      "Torappu/Scene/StandardHighlight",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 20
+  },
+  {
+    "theme": "map_gostforest",
+    "stage_id": "main_14-12",
+    "code": "14-14",
+    "official_name": "高空拒阻行动",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_14-12/level_main_14-12.ab",
+    "tier": "Tier B",
+    "flags": [
+      "WATER",
+      "ANIM(0c/1a)",
+      "RQ:2999"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Unlit/UnlitFlow"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 28
+  },
+  {
+    "theme": "map_hamada",
+    "stage_id": "act39side_06",
+    "code": "EP-6",
+    "official_name": "若退路在燃烧",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act39side/level_act39side_06/level_act39side_06.ab",
+    "tier": "Tier B",
+    "flags": [
+      "WAVING",
+      "FLOWSAND",
+      "NULL_MAINTEX",
+      "ANIM(7c/0a)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/Trap/Shadow-Standard",
+      "Torappu/Scene/StandardFlowSand",
+      "Torappu/Scene/StandardRealtimeShadowAndWaving"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 18
+  },
+  {
+    "theme": "map_icewild",
+    "stage_id": "main_08-11",
+    "code": "R8-10",
+    "official_name": "沉默的屠夫",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_08-11/level_main_08-11.ab",
+    "tier": "Tier B",
+    "flags": [
+      "ICE"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard-Ice",
+      "Builtin/SolidColor"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 21
+  },
+  {
+    "theme": "map_kjerag2",
+    "stage_id": "act46side_10",
+    "code": "OS-10",
+    "official_name": "耶拉冈德在上",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act46side/level_act46side_10/level_act46side_10.ab",
+    "tier": "Tier B",
+    "flags": [
+      "ICE",
+      "ANIM(0c/1a)",
+      "RQ:2999"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/StylizedIce",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 20
+  },
+  {
+    "theme": "map_minosgarden",
+    "stage_id": "camp_r_34",
+    "code": "米诺斯",
+    "official_name": "灰石剧场",
+    "stage_type": "CAMPAIGN",
+    "scene_rel": "scenes/obt/campaign/level_camp_r_34/level_camp_r_34.ab",
+    "tier": "Tier B",
+    "flags": [
+      "MULTI_WATER(2)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/Trap/Shadow-Standard",
+      "Torappu/Scene/Trap/Shadow-AlphaTest",
+      "Torappu/Scene/StylizedWater",
+      "Torappu/Scene/TropicalWater"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 1
+  },
+  {
+    "theme": "map_morpheus",
+    "stage_id": "act56side_08",
+    "code": "DS-8",
+    "official_name": "奇妙夜",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act56side/level_act56side_08/level_act56side_08.ab",
+    "tier": "Tier C",
+    "flags": [
+      "MIRROR",
+      "WAVING",
+      "NULL_MAINTEX",
+      "VARIANTS:day/night"
+    ],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/Special/Unlit Mirror",
+      "Torappu/Scene/StandardGrass",
+      "Torappu/Scene/StandardShellGrass",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 9
+  },
+  {
+    "theme": "map_museum",
+    "stage_id": "lt_19_06",
+    "code": "LT-6",
+    "official_name": "特别顾客",
+    "stage_type": "CLIMB_TOWER",
+    "scene_rel": "scenes/obt/legion/lt19/level_lt19_06/level_lt19_06.ab",
+    "tier": "Tier B",
+    "flags": [
+      "ICE"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard-Ice",
+      "Torappu/Scene/Standard",
+      "Builtin/UnlitBG"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 4
+  },
+  {
+    "theme": "map_relicsettlement",
+    "stage_id": "act41side_08",
+    "code": "EA-8",
+    "official_name": "夜尽之时",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act41side/level_act41side_08/level_act41side_08.ab",
+    "tier": "Tier B",
+    "flags": [
+      "WATER",
+      "VCOLOR_BLEND",
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Builtin/Standard(Legacy)",
+      "Torappu/Unlit/Texture",
+      "Builtin/RefractiveLightCard",
+      "Torappu/Scene/TropicalWater"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 17
+  },
+  {
+    "theme": "map_seashore",
+    "stage_id": "a003_07",
+    "code": "OF-7",
+    "official_name": "一锤定音",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act3d0/level_act3d0_07/level_act3d0_07.ab",
+    "tier": "Tier B",
+    "flags": [
+      "ANIM(5c/0a)"
+    ],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "EXT:-8442296659114147798",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 14
+  },
+  {
+    "theme": "map_spine",
+    "stage_id": "main_13-08",
+    "code": "13-10",
+    "official_name": "幻境迁流",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_13-08/level_main_13-08.ab",
+    "tier": "Tier B",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "Torappu/Unlit/Texture",
+      "Torappu/Scene/StandardBloom",
+      "Torappu/Scene/Unlit Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 29
+  },
+  {
+    "theme": "map_vta",
+    "stage_id": "main_10-09",
+    "code": "10-10",
+    "official_name": "旧日之影",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_10-09/level_main_10-09.ab",
+    "tier": "Tier B",
+    "flags": [
+      "BLEND_2L"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard-Blend"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 24
+  },
+  {
+    "theme": "map_year",
+    "stage_id": "act16d5_10",
+    "code": "WR-10",
+    "official_name": " 夕",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act16d5/level_act16d5_10/level_act16d5_10.ab",
+    "tier": "Tier C",
+    "flags": [
+      "TOON",
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardToon",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 30
+  },
+  {
+    "theme": "map_babyroom",
+    "stage_id": "act42side_09",
+    "code": "MT-9",
+    "official_name": "解经",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act42side/level_act42side_09/level_act42side_09.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/Unlit Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 22
+  },
+  {
+    "theme": "map_battleground",
+    "stage_id": "main_14-09",
+    "code": "14-10",
+    "official_name": "自光辉中奔涌",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_14-09/level_main_14-09.ab",
+    "tier": "Tier A",
+    "flags": [
+      "WAVING"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/StandardRealtimeShadowAndWaving",
+      "Torappu/Scene/Standard"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 13
+  },
+  {
+    "theme": "map_caven",
+    "stage_id": "act18d3_09",
+    "code": "SV-9",
+    "official_name": "笃信者",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act18d3/level_act18d3_09/level_act18d3_09.ab",
+    "tier": "Tier A",
+    "flags": [
+      "WATER",
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard",
+      "Torappu/Scene/StandardWater",
+      "Builtin/RefractiveLightCard"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 23
+  },
+  {
+    "theme": "map_chernobog_a",
+    "stage_id": "main_00-10",
+    "code": "0-10",
+    "official_name": "困境",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_00-10/level_main_00-10.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 56
+  },
+  {
+    "theme": "map_chernobog_b",
+    "stage_id": "act17side_10",
+    "code": "SN-10",
+    "official_name": "礼仪广场",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act17side/level_act17side_10/level_act17side_10.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 65
+  },
+  {
+    "theme": "map_daodunjue",
+    "stage_id": "act44side_07",
+    "code": "AT-7",
+    "official_name": "冷月",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act44side/level_act44side_07/level_act44side_07.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 21
+  },
+  {
+    "theme": "map_fatory",
+    "stage_id": "act19side_08",
+    "code": "DV-8",
+    "official_name": "连接内心",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act19side/level_act19side_08/level_act19side_08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardBloom"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 20
+  },
+  {
+    "theme": "map_film",
+    "stage_id": "act43side_06",
+    "code": "AD-6",
+    "official_name": "倒带独白",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act43side/level_act43side_06/level_act43side_06.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "EXT:8628681890072029720",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 17
+  },
+  {
+    "theme": "map_grave",
+    "stage_id": "main_11-11",
+    "code": "11-13",
+    "official_name": "无法停止",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_11-11/level_main_11-11.ab",
+    "tier": "Tier A",
+    "flags": [
+      "WATER",
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardBloom",
+      "EXT:8628681890072029720",
+      "Torappu/Unlit/Texture",
+      "Torappu/Scene/StandardWater"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 7
+  },
+  {
+    "theme": "map_hillock",
+    "stage_id": "main_09-08",
+    "code": "9-10",
+    "official_name": "雷声轰鸣",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_09-08/level_main_09-08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Unlit/Texture",
+      "Torappu/Scene/Unlit Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 29
+  },
+  {
+    "theme": "map_insideoriginium",
+    "stage_id": "hard_14-04",
+    "code": "H14-4",
+    "official_name": "灯塔行动-4",
+    "stage_type": "SUB",
+    "scene_rel": "scenes/obt/hard/level_hard_14-04/level_hard_14-04.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 6
+  },
+  {
+    "theme": "map_jungle",
+    "stage_id": "act12d0_09",
+    "code": "RI-9",
+    "official_name": "走出密林",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act12d0/level_act12d0_09/level_act12d0_09.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/Standard",
+      "EXT:757084602282282584",
+      "Builtin/UnlitBG"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 27
+  },
+  {
+    "theme": "map_ldnmstreet",
+    "stage_id": "main_11-08",
+    "code": "11-9",
+    "official_name": "以命换命",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_11-08/level_main_11-08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardBloom",
+      "Torappu/Scene/Unlit Texture",
+      "Builtin/RefractiveLightCard"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 28
+  },
+  {
+    "theme": "map_ldnmstreetdusk",
+    "stage_id": "act37side_07",
+    "code": "GO-7",
+    "official_name": "锈王冠",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act37side/level_act37side_07/level_act37side_07.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/Unlit Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 12
+  },
+  {
+    "theme": "map_lm_center",
+    "stage_id": "act5d0_10",
+    "code": "CB-10",
+    "official_name": "1:11A.M.",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act5d0/level_act5d0_10/level_act5d0_10.ab",
+    "tier": "Tier A",
+    "flags": [
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard",
+      "Builtin/Standard(Legacy)",
+      "EXT:757084602282282584",
+      "EXT:8628681890072029720",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 57
+  },
+  {
+    "theme": "map_lungmen",
+    "stage_id": "sub_02-07",
+    "code": "S2-7",
+    "official_name": "术师-3",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_sub_02-07/level_sub_02-07.ab",
+    "tier": "Tier A",
+    "flags": [
+      "ANIM(0c/2a)"
+    ],
+    "shaders": [
+      "EXT:757084602282282584",
+      "Builtin/Standard(Legacy)",
+      "Builtin/LightCard",
+      "EXT:8628681890072029720"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 16
+  },
+  {
+    "theme": "map_mgcity",
+    "stage_id": "act11d0_02",
+    "code": "TW-2",
+    "official_name": "叛乱前哨",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act11d0/level_act11d0_02/level_act11d0_02.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/Standard",
+      "Builtin/Standard(Legacy)",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 28
+  },
+  {
+    "theme": "map_prison",
+    "stage_id": "act15d0_08",
+    "code": "MB-8",
+    "official_name": "激战之末",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act15d0/level_act15d0_08/level_act15d0_08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/Standard",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 18
+  },
+  {
+    "theme": "map_protocolnetwork",
+    "stage_id": "main_17-17",
+    "code": "17-18",
+    "official_name": "灵魂悄然",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_17-17/level_main_17-17.ab",
+    "tier": "Tier A",
+    "flags": [
+      "WATER",
+      "ANIM(1c/0a)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/StylizedWater",
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/Trap/Shadow"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 2
+  },
+  {
+    "theme": "map_qcity_core",
+    "stage_id": "main_07-08",
+    "code": "7-10",
+    "official_name": "暗淡者之火",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_07-08/level_main_07-08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "Builtin/UnlitBG"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 19
+  },
+  {
+    "theme": "map_rlhall",
+    "stage_id": "act26side_07",
+    "code": "HE-7",
+    "official_name": "以爱相连",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act26side/level_act26side_07/level_act26side_07.ab",
+    "tier": "Tier A",
+    "flags": [
+      "VARIANTS:night/red"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardBloom",
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/Unlit Texture",
+      "Builtin/RefractiveLightCard"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 17
+  },
+  {
+    "theme": "map_roof",
+    "stage_id": "main_02-10",
+    "code": "2-10",
+    "official_name": "病入膏肓",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_02-10/level_main_02-10.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 17
+  },
+  {
+    "theme": "map_salviento",
+    "stage_id": "act18side_08",
+    "code": "LE-8",
+    "official_name": "命运",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act18side/level_act18side_08/level_act18side_08.ab",
+    "tier": "Tier A",
+    "flags": [
+      "WATER",
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard",
+      "Torappu/Scene/StandardWater"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 44
+  },
+  {
+    "theme": "map_satellite",
+    "stage_id": "main_17-05",
+    "code": "17-6",
+    "official_name": "风波暗涌",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_17-05/level_main_17-05.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 6
+  },
+  {
+    "theme": "map_secretroom",
+    "stage_id": "main_15-15",
+    "code": "15-17",
+    "official_name": "“她”",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_15-15/level_main_15-15.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Unlit/Texture",
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/StandardDirectional"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 6
+  },
+  {
+    "theme": "map_showa",
+    "stage_id": "act44side_08",
+    "code": "AT-8",
+    "official_name": "逝川",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act44side/level_act44side_08/level_act44side_08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 4
+  },
+  {
+    "theme": "map_smelter",
+    "stage_id": "act37side_09",
+    "code": "GO-9",
+    "official_name": "英雄的落幕",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act37side/level_act37side_09/level_act37side_09.ab",
+    "tier": "Tier A",
+    "flags": [
+      "NULL_MAINTEX",
+      "ANIM(0c/2a)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Builtin/Standard(Legacy)",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 5
+  },
+  {
+    "theme": "map_training",
+    "stage_id": "tr_16",
+    "code": "TR-16",
+    "official_name": "恶劣环境",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/training/level_training_16/level_training_16.ab",
+    "tier": "Tier A",
+    "flags": [
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Builtin/Standard(Legacy)"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 1
+  },
+  {
+    "theme": "map_tundra",
+    "stage_id": "act55side_08",
+    "code": "TL-8",
+    "official_name": "潮湿的火焰",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act55side/level_act55side_08/level_act55side_08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 19
+  },
+  {
+    "theme": "map_ursusmine",
+    "stage_id": "main_16-08",
+    "code": "16-9",
+    "official_name": "疯人的辩护",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_16-08/level_main_16-08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Scene/StandardRealtimeShadow"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 13
+  },
+  {
+    "theme": "map_warzone",
+    "stage_id": "main_12-09",
+    "code": "12-10",
+    "official_name": "广播热线正繁忙",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_12-09/level_main_12-09.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/Unlit Texture",
+      "Torappu/Scene/Trap/Shadow"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 28
+  },
+  {
+    "theme": "map_wild",
+    "stage_id": "act9d0_08",
+    "code": "DM-8",
+    "official_name": "离散",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act9d0/level_act9d0_08/level_act9d0_08.ab",
+    "tier": "Tier A",
+    "flags": [
+      "NULL_MAINTEX",
+      "ANIM(4c/0a)"
+    ],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "Torappu/Scene/Standard",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 1,
+    "total_candidates": 49
+  },
+  {
+    "theme": "map_deepsea",
+    "stage_id": "act34side_06",
+    "code": "BP-6",
+    "official_name": "阿戈尔失格",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act34side/level_act34side_06/level_act34side_06.ab",
+    "tier": "Tier B",
+    "flags": [
+      "WATER"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardBloom",
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/Standard",
+      "Torappu/Scene/StylizedWaterDepth"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 12
+  },
+  {
+    "theme": "map_idlesandbox",
+    "stage_id": "act55side_09",
+    "code": "TL-9",
+    "official_name": "自由的黄昏",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act55side/level_act55side_09/level_act55side_09.ab",
+    "tier": "Tier C",
+    "flags": [
+      "WATER",
+      "VOL_CLOUD_3D",
+      "CUBEMAP(1)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Volume/VolumetricFog_Screen",
+      "Torappu/Scene/DynamicWaterTile"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 27
+  },
+  {
+    "theme": "map_lungmen_ice",
+    "stage_id": "main_06-09",
+    "code": "6-10",
+    "official_name": "解开铃铛",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_06-09/level_main_06-09.ab",
+    "tier": "Tier B",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 14
+  },
+  {
+    "theme": "map_seanest",
+    "stage_id": "act34side_05",
+    "code": "BP-5",
+    "official_name": "不治的命运",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act34side/level_act34side_05/level_act34side_05.ab",
+    "tier": "Tier B",
+    "flags": [
+      "NO_RES_AB"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardRealtimeShadow",
+      "Torappu/Scene/Standard",
+      "Builtin/RefractiveLightCard"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 12
+  },
+  {
+    "theme": "map_shangshu",
+    "stage_id": "act15side_04",
+    "code": "IW-4",
+    "official_name": "秉烛",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act15side/level_act15side_04/level_act15side_04.ab",
+    "tier": "Tier B",
+    "flags": [
+      "MULTI_WATER(2)",
+      "NULL_MAINTEX",
+      "ANIM(0c/3a)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardBloom",
+      "Torappu/Unlit/Texture",
+      "Torappu/Scene/StylizedWater",
+      "EXT:757084602282282584",
+      "Torappu/Scene/StandardWater"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 10
+  },
+  {
+    "theme": "map_unrealshapes",
+    "stage_id": "act42side_10",
+    "code": "MT-10",
+    "official_name": "降生",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act42side/level_act42side_10/level_act42side_10.ab",
+    "tier": "Tier B",
+    "flags": [
+      "MULTI_WATER(2)",
+      "DISSOLVE",
+      "NULL_MAINTEX"
+    ],
+    "shaders": [
+      "Torappu/Unlit/UnlitFlow",
+      "Torappu/Scene/StandardDirectionalDissolve",
+      "Torappu/Scene/StandardWater"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 3
+  },
+  {
+    "theme": "map_airship",
+    "stage_id": "act43side_08",
+    "code": "AD-8",
+    "official_name": "登台致礼",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act43side/level_act43side_08/level_act43side_08.ab",
+    "tier": "Tier A",
+    "flags": [
+      "ANIM(0c/1a)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardBloom",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 3,
+    "total_candidates": 21
+  },
+  {
+    "theme": "map_bridge",
+    "stage_id": "main_08-17",
+    "code": "JT8-3",
+    "official_name": "昂首，足践烈焰",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_08-17/level_main_08-17.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Unlit/Texture",
+      "Torappu/Scene/Standard",
+      "EXT:757084602282282584"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 5
+  },
+  {
+    "theme": "map_corridor",
+    "stage_id": "main_15-09",
+    "code": "15-10",
+    "official_name": "隔离净空",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_15-09/level_main_15-09.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Unlit/Texture",
+      "EXT:8628681890072029720"
+    ],
+    "n_themes_in_scene": 3,
+    "total_candidates": 16
+  },
+  {
+    "theme": "map_gardenplaza",
+    "stage_id": "act55side_10",
+    "code": "TL-10",
+    "official_name": "活着的重量",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act55side/level_act55side_10/level_act55side_10.ab",
+    "tier": "Tier A",
+    "flags": [
+      "ANIM(2c/0a)"
+    ],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 14
+  },
+  {
+    "theme": "map_kxmr",
+    "stage_id": "act13d5_08",
+    "code": "MN-8",
+    "official_name": "商业联合",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act13d5/level_act13d5_08/level_act13d5_08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "EXT:8628681890072029720",
+      "Builtin/Standard(Legacy)",
+      "EXT:757084602282282584",
+      "Torappu/Scene/Standard"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 20
+  },
+  {
+    "theme": "map_lhouse",
+    "stage_id": "act17side_05",
+    "code": "SN-5",
+    "official_name": "灯塔控制室",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act17side/level_act17side_05/level_act17side_05.ab",
+    "tier": "Tier A",
+    "flags": [
+      "WATER"
+    ],
+    "shaders": [
+      "Torappu/Scene/Standard",
+      "Torappu/Scene/StylizedWater"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 8
+  },
+  {
+    "theme": "map_reactor",
+    "stage_id": "main_17-09",
+    "code": "17-10",
+    "official_name": "爱的尺度",
+    "stage_type": "MAIN",
+    "scene_rel": "scenes/obt/main/level_main_17-09/level_main_17-09.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Torappu/Scene/StandardDirectional",
+      "Torappu/Unlit/Texture"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 13
+  },
+  {
+    "theme": "map_volcano",
+    "stage_id": "a003_08",
+    "code": "OF-8",
+    "official_name": "汐斯塔狂想曲",
+    "stage_type": "ACTIVITY",
+    "scene_rel": "scenes/activities/act3d0/level_act3d0_08/level_act3d0_08.ab",
+    "tier": "Tier A",
+    "flags": [],
+    "shaders": [
+      "Builtin/Standard(Legacy)"
+    ],
+    "n_themes_in_scene": 2,
+    "total_candidates": 6
+  }
+]

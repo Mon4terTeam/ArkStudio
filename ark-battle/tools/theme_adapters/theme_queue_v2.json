@@ -1,0 +1,112 @@
+[
+  {
+    "theme": "map_cave",
+    "stage_id": "act1museum_m2_03",
+    "code": "PM-6",
+    "official_name": "硬壳游行",
+    "stage_type": 3,
+    "scene_rel": "scenes/activities/act1museum/level_act1museum_m2_03/level_act1museum_m2_03.ab",
+    "mr_match": "183/184",
+    "difficulty": 1,
+    "total_true_candidates": 11
+  },
+  {
+    "theme": "map_chernobog_a",
+    "stage_id": "act5d0_ex08",
+    "code": "CB-EX8",
+    "official_name": "日常",
+    "stage_type": 3,
+    "scene_rel": "scenes/activities/act5d0/level_act5d0_ex08/level_act5d0_ex08.ab",
+    "mr_match": "233/234",
+    "difficulty": 1,
+    "total_true_candidates": 32
+  },
+  {
+    "theme": "map_chernobog_b",
+    "stage_id": "main_01-12",
+    "code": "1-12",
+    "official_name": "代价",
+    "stage_type": 0,
+    "scene_rel": "scenes/obt/main/level_main_01-12/level_main_01-12.ab",
+    "mr_match": "139/140",
+    "difficulty": 1,
+    "total_true_candidates": 33
+  },
+  {
+    "theme": "map_lungmen",
+    "stage_id": "main_02-03",
+    "code": "2-3",
+    "official_name": "无罪推定",
+    "stage_type": 0,
+    "scene_rel": "scenes/obt/main/level_main_02-03/level_main_02-03.ab",
+    "mr_match": "137/138",
+    "difficulty": 1,
+    "total_true_candidates": 24
+  },
+  {
+    "theme": "map_mgcity",
+    "stage_id": "act11d0_ex08",
+    "code": "TW-EX-8",
+    "official_name": "守望远方",
+    "stage_type": 3,
+    "scene_rel": "scenes/activities/act11d0/level_act11d0_ex08/level_act11d0_ex08.ab",
+    "mr_match": "187/191",
+    "difficulty": 1,
+    "total_true_candidates": 27
+  },
+  {
+    "theme": "map_minosgarden",
+    "stage_id": "camp_r_34",
+    "code": "米诺斯",
+    "official_name": "灰石剧场",
+    "stage_type": 6,
+    "scene_rel": "scenes/obt/campaign/level_camp_r_34/level_camp_r_34.ab",
+    "mr_match": "392/394",
+    "difficulty": 1,
+    "total_true_candidates": 1
+  },
+  {
+    "theme": "map_museum",
+    "stage_id": "lt_19_06",
+    "code": "LT-6",
+    "official_name": "特别顾客",
+    "stage_type": 9,
+    "scene_rel": "scenes/obt/legion/lt19/level_lt19_06/level_lt19_06.ab",
+    "mr_match": "302/303",
+    "difficulty": 1,
+    "total_true_candidates": 4
+  },
+  {
+    "theme": "map_roof",
+    "stage_id": "main_02-06",
+    "code": "2-6",
+    "official_name": "握紧扶手",
+    "stage_type": 0,
+    "scene_rel": "scenes/obt/main/level_main_02-06/level_main_02-06.ab",
+    "mr_match": "171/173",
+    "difficulty": 1,
+    "total_true_candidates": 18
+  },
+  {
+    "theme": "map_salviento",
+    "stage_id": "act18d3_ex04",
+    "code": "SV-EX-4",
+    "official_name": "崩溃边缘",
+    "stage_type": 3,
+    "scene_rel": "scenes/activities/act18d3/level_act18d3_ex04/level_act18d3_ex04.ab",
+    "mr_match": "185/186",
+    "difficulty": 1,
+    "total_true_candidates": 12
+  },
+  {
+    "theme": "map_training",
+    "stage_id": "tr_16",
+    "code": "TR-16",
+    "official_name": "恶劣环境",
+    "stage_type": 0,
+    "scene_rel": "scenes/obt/training/level_training_16/level_training_16.ab",
+    "mr_match": "127/128",
+    "difficulty": 1,
+    "total_true_candidates": 1
+  }
+]
