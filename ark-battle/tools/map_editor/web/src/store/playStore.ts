@@ -52,6 +52,7 @@ export function entryToSquadSlot(entry: OperatorCatalogEntry): SquadSlot {
   const caps = eliteCapsForOperator(entry);
   const maxEvolve = caps.length - 1;
   const maxLevel = caps[maxEvolve] ?? entry.max_level ?? 90;
+  const maxPotential = Math.max(1, Math.min(6, Number(entry.max_potential ?? 6)));
   return {
     id: entry.id,
     name: entry.name,
@@ -60,15 +61,21 @@ export function entryToSquadSlot(entry: OperatorCatalogEntry): SquadSlot {
     rarity: entry.rarity,
     max_evolve: maxEvolve,
     max_level: maxLevel,
+    max_potential: maxPotential,
     elite_caps: caps,
     evolve: maxEvolve,
     level: maxLevel,
+    potential: 1,
+    favor_percent: 100,
     skill_slot: defaultSkillSlotForEntry(entry),
     skill_level: maxEvolve >= 2 ? 10 : 7,
     skills: entry.skills || [],
     module_id: null,
     module_level: 3,
-    modules: entry.modules,
+    modules: entry.modules || [],
+    battle_masters: {},
+    available_battle_masters: entry.battle_masters || [],
+    sp_target_id: entry.sp_target_id ?? null,
     icon_url: entry.icon_url ?? null,
     is_custom: entry.is_custom,
     manifest_path: entry.manifest_path,
@@ -188,6 +195,14 @@ export const usePlayStore = create<PlayPrepState>((set, get) => ({
     next.level = Math.max(1, Math.min(cap, Math.round(next.level || 1)));
     const maxSkillLv = next.evolve >= 2 || next.is_custom ? 10 : 7;
     next.skill_level = Math.max(1, Math.min(maxSkillLv, Math.round(next.skill_level || 7)));
+    const maxPot = Math.max(1, Math.min(6, next.max_potential || 6));
+    next.potential = Math.max(1, Math.min(maxPot, Math.round(next.potential || 1)));
+    next.favor_percent = Math.max(0, Math.min(200, Math.round(next.favor_percent ?? 100)));
+    const modObj = next.module_id
+      ? (next.modules || []).find((m) => m.id === next.module_id) || null
+      : null;
+    const maxModLv = Math.max(1, Math.min(3, modObj?.max_level ?? 3));
+    next.module_level = Math.max(1, Math.min(maxModLv, Math.round(next.module_level || 3)));
     slots[index] = next;
     set({ squadSlots: slots });
   },

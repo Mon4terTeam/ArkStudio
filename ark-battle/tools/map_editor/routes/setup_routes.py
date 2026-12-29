@@ -410,6 +410,12 @@ def _step_extract_data(client_dir: Path, log: Any) -> None:
 
 
 def _invalidate_editor_caches(state: EditorState | None) -> None:
+    try:
+        from map_editor.catalogs.official_game import invalidate_official_operator_cache
+
+        invalidate_official_operator_cache()
+    except Exception:
+        pass
     if state is None:
         return
     state._templates_cache = None

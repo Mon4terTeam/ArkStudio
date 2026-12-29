@@ -650,6 +650,123 @@ class TestSquadCatalog(unittest.TestCase):
         self.assertEqual(res_rl["target"], "official")
         self.assertEqual(res_rl["stage"]["level_id"], "Obt/Roguelike/RO1/level_rogue1_1-1")
 
+    def test_operator_modules_trust_potential_and_is_battle_masters(self) -> None:
+        ops = {o["id"]: o for o in list_official_operators()}
+        kalts = ops["char_003_kalts"]
+        mod_ids = [m["id"] for m in kalts["modules"]]
+        self.assertIn("uniequip_002_kalts", mod_ids)
+        self.assertIn("uniequip_003_kalts", mod_ids)
+        self.assertIn("uniequip_004_kalts", mod_ids)
+        isw_mod = next(m for m in kalts["modules"] if m["id"] == "uniequip_004_kalts")
+        self.assertEqual(isw_mod["type_label"], "肉鸽α")
+        self.assertTrue(isw_mod["is_special"])
+
+        mcnist = ops["char_4230_mcnist"]
+        self.assertEqual([b["id"] for b in mcnist["battle_masters"]], ["master_mcnist_2", "master_mcnist_3"])
+        radian = ops["char_4195_radian"]
+        self.assertEqual([b["id"] for b in radian["battle_masters"]], ["master_radian_6"])
+
+        launcher = PlaySessionLauncher(merged_manifests_dir=DEFAULT_MERGED_MANIFESTS_DIR)
+        res = launcher.launch(
+            target="official",
+            stage_id="1-7",
+            mode="validate_dry_run",
+            squad=[
+                {
+                    "id": "char_003_kalts",
+                    "skill_slot": 3,
+                    "evolve": 2,
+                    "level": 90,
+                    "potential": 6,
+                    "favor_percent": 100,
+                    "module_id": "uniequip_003_kalts",
+                    "module_level": 3,
+                    "is_custom": False,
+                },
+                {
+                    "id": "char_4230_mcnist",
+                    "skill_slot": 3,
+                    "evolve": 2,
+                    "level": 90,
+                    "module_id": "uniequip_002_mcnist",
+                    "module_level": 3,
+                    "battle_masters": [
+                        {"id": "master_mcnist_2", "level": 3},
+                        {"id": "master_mcnist_3", "level": 2},
+                    ],
+                    "is_custom": False,
+                },
+            ],
+        )
+        self.assertTrue(res["ok"], res)
+        off_by_id = {o["id"]: o for o in res["operators"]["official"]}
+        self.assertEqual(off_by_id["char_003_kalts"]["module"], {"id": "uniequip_003_kalts", "level": 3})
+        self.assertEqual(off_by_id["char_003_kalts"]["potential_rank"], 5)
+        self.assertEqual(off_by_id["char_003_kalts"]["favor_battle_phase"], 50)
+        self.assertEqual(
+            off_by_id["char_4230_mcnist"]["battle_masters"],
+            [{"id": "master_mcnist_2", "level": 3}, {"id": "master_mcnist_3", "level": 2}],
+        )
+
+        # Reject invalid module ID for operator
+        bad_mod = launcher.launch(
+            target="official",
+            stage_id="1-7",
+            mode="validate_dry_run",
+            squad=[
+                {
+                    "id": "char_003_kalts",
+                    "skill_slot": 3,
+                    "evolve": 2,
+                    "level": 90,
+                    "module_id": "uniequip_002_mcnist",
+                    "module_level": 3,
+                    "is_custom": False,
+                }
+            ],
+        )
+        self.assertFalse(bad_mod["ok"])
+        self.assertTrue(any("不支持模组" in e for e in bad_mod["errors"]))
+
+        # Reject invalid battle mastery ID
+        bad_bm = launcher.launch(
+            target="official",
+            stage_id="1-7",
+            mode="validate_dry_run",
+            squad=[
+                {
+                    "id": "char_4230_mcnist",
+                    "skill_slot": 3,
+                    "evolve": 2,
+                    "level": 90,
+                    "battle_masters": [{"id": "master_radian_6", "level": 3}],
+                    "is_custom": False,
+                }
+            ],
+        )
+        self.assertFalse(bad_bm["ok"])
+        self.assertTrue(any("不支持战斗精通" in e for e in bad_bm["errors"]))
+
+        # Warn if below unlock level
+        under_lv = launcher.launch(
+            target="official",
+            stage_id="1-7",
+            mode="validate_dry_run",
+            squad=[
+                {
+                    "id": "char_003_kalts",
+                    "skill_slot": 3,
+                    "evolve": 2,
+                    "level": 1,
+                    "module_id": "uniequip_003_kalts",
+                    "module_level": 3,
+                    "is_custom": False,
+                }
+            ],
+        )
+        self.assertTrue(under_lv["ok"], under_lv)
+        self.assertTrue(any("解锁要求" in w for w in under_lv["warnings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

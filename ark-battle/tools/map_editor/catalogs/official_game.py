@@ -95,9 +95,248 @@ _BASE_TILE_CN: dict[str, tuple[str, str]] = {
 }
 
 _OP_CACHE_LOCK = threading.RLock()
-_OFFICIAL_OP_CACHE_KEY: tuple[int, int] | None = None
+_OFFICIAL_OP_CACHE_KEY: tuple[int, int, int] | None = None
 _OFFICIAL_OP_CACHE_DATA: list[dict[str, Any]] | None = None
 _DEFAULT_ICON_CACHE: IconCache | None = None
+
+_MODULE_ATTR_LABELS: dict[str, tuple[str, bool]] = {
+    "max_hp": ("生命", False),
+    "atk": ("攻击", False),
+    "def": ("防御", False),
+    "magic_resistance": ("法抗", False),
+    "attack_speed": ("攻速", False),
+    "cost": ("费用", False),
+    "respawn_time": ("再部署", False),
+    "block_cnt": ("阻挡", False),
+    "hp_recovery_per_sec": ("每秒回血", False),
+    "sp_recovery_per_sec": ("技力回复", False),
+}
+
+
+def invalidate_official_operator_cache() -> None:
+    """Drop cached official operator catalog (e.g. after Setup initializes common-catalog.json)."""
+    global _OFFICIAL_OP_CACHE_KEY, _OFFICIAL_OP_CACHE_DATA
+    with _OP_CACHE_LOCK:
+        _OFFICIAL_OP_CACHE_KEY = None
+        _OFFICIAL_OP_CACHE_DATA = None
+
+
+def _resolve_common_catalog_path() -> Path | None:
+    """Locate the active extracted ``common-catalog.json`` under ``STATE/catalog``."""
+    catalog_root = STATE / "catalog"
+    if not catalog_root.is_dir():
+        return None
+    try:
+        from arkbattle._runtime_bridge import load_context, material_directory
+
+        ver = load_context(STATE, material_directory(state=STATE))
+        cand = catalog_root / ver.material_version / "common-catalog.json"
+        if cand.is_file():
+            return cand
+    except Exception:
+        pass
+    cands = sorted(
+        (p for p in catalog_root.glob("*/common-catalog.json") if p.is_file()),
+        key=lambda p: p.stat().st_mtime_ns,
+        reverse=True,
+    )
+    return cands[0] if cands else None
+
+
+def _format_module_type(raw: Mapping[str, Any], game_tags: Sequence[str]) -> tuple[str, str, str | None]:
+    t1 = str(raw.get("typeName1") or "").strip().upper()
+    t2 = str(raw.get("typeName2") or "").strip().upper()
+    is_special = bool(raw.get("isSpecialEquip"))
+    if t1 == "ISW":
+        suffix = "α" if t2 == "A" else ("β" if t2 == "B" else (t2 or "α"))
+        return (f"ISW-{suffix}", f"肉鸽{suffix}", "roguelike")
+    if t1 == "RA":
+        suffix = "α" if t2 == "A" else (t2 or "α")
+        return (f"RA-{suffix}", f"生息{suffix}", "sandbox")
+    if t1 == "SO":
+        suffix = t2 or "A"
+        kind = "roguelike" if "roguelike" in game_tags else "special"
+        return (f"SO-{suffix}", f"特勤{suffix}", kind)
+    suffix = "Δ" if t2 == "D" else (t2 or "X")
+    full_type = f"{t1}-{suffix}" if t1 else suffix
+    special_kind = ("roguelike" if "roguelike" in game_tags else "special") if is_special else None
+    return (full_type, suffix, special_kind)
+
+
+def _summarize_module_levels(battle_data: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    phases = (battle_data or {}).get("phases") if isinstance(battle_data, Mapping) else None
+    if not isinstance(phases, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for ph in phases:
+        if not isinstance(ph, Mapping):
+            continue
+        lv = int(ph.get("equipLevel") or (len(out) + 1))
+        attr_parts: list[str] = []
+        for row in ph.get("attributeBlackboard") or ():
+            if not isinstance(row, Mapping):
+                continue
+            k = str(row.get("key") or "").strip().lower()
+            v = row.get("value")
+            if v is None:
+                continue
+            fv = float(v)
+            if abs(fv) < 1e-6:
+                continue
+            label = _MODULE_ATTR_LABELS.get(k, (k, False))[0]
+            sign = "+" if fv > 0 else ""
+            num_str = str(int(round(fv))) if abs(fv - round(fv)) < 1e-4 else f"{fv:.2f}".rstrip("0").rstrip(".")
+            attr_parts.append(f"{label}{sign}{num_str}")
+
+        desc_parts: list[str] = []
+        seen_desc: set[str] = set()
+        for part in ph.get("parts") or ():
+            if not isinstance(part, Mapping) or bool(part.get("isToken")):
+                continue
+            for bundle_key in ("overrideTraitDataBundle", "addOrOverrideTalentDataBundle"):
+                bundle = part.get(bundle_key)
+                if not isinstance(bundle, Mapping):
+                    continue
+                cands = bundle.get("candidates")
+                if not isinstance(cands, list) or not cands:
+                    continue
+                c0 = next(
+                    (c for c in cands if isinstance(c, Mapping) and int(c.get("requiredPotentialRank") or 0) == 0),
+                    cands[0],
+                )
+                if not isinstance(c0, Mapping):
+                    continue
+                raw_text = (
+                    c0.get("additionalDescription")
+                    or c0.get("overrideDescripton")
+                    or c0.get("overrideDescription")
+                    or c0.get("upgradeDescription")
+                    or c0.get("description")
+                    or ""
+                )
+                text = clean_desc(str(raw_text)).strip()
+                if text and text not in seen_desc:
+                    seen_desc.add(text)
+                    desc_parts.append(text)
+        out.append(
+            {
+                "level": lv,
+                "attrs": " / ".join(attr_parts),
+                "desc": "；".join(desc_parts),
+            }
+        )
+    return out
+
+
+def _load_common_catalog_extras(
+    common_path: Path | None,
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]], dict[str, dict[str, Any]]]:
+    """Extract selectable modules, IS battle masteries, and operator extras from ``common-catalog.json``."""
+    if common_path is None or not common_path.is_file():
+        return ({}, {}, {})
+    try:
+        cc = json.loads(common_path.read_text(encoding="utf-8"))
+    except Exception:
+        return ({}, {}, {})
+    if not isinstance(cc, Mapping):
+        return ({}, {}, {})
+
+    modules_by_char: dict[str, list[dict[str, Any]]] = {}
+    raw_modules = cc.get("modules")
+    if isinstance(raw_modules, Mapping):
+        for mid, mdoc in raw_modules.items():
+            if not isinstance(mdoc, Mapping) or not bool(mdoc.get("selectable")):
+                continue
+            owner_id = str(mdoc.get("template_id") or mdoc.get("char_id") or "").strip()
+            if not owner_id:
+                continue
+            raw = mdoc.get("raw") if isinstance(mdoc.get("raw"), Mapping) else {}
+            bd = mdoc.get("battle_data") if isinstance(mdoc.get("battle_data"), Mapping) else {}
+            game_tags: list[str] = []
+            for ph in (bd.get("phases") or ()):
+                if not isinstance(ph, Mapping):
+                    continue
+                for part in (ph.get("parts") or ()):
+                    if not isinstance(part, Mapping):
+                        continue
+                    gt = str(part.get("validInGameTag") or "").strip()
+                    if gt and gt not in game_tags:
+                        game_tags.append(gt)
+            mod_type, type_label, special_kind = _format_module_type(raw, game_tags)
+            modules_by_char.setdefault(owner_id, []).append(
+                {
+                    "id": str(mdoc.get("id") or mid),
+                    "name": str(mdoc.get("name") or raw.get("uniEquipName") or mid).strip(),
+                    "type": mod_type,
+                    "type_label": type_label,
+                    "is_special": bool(raw.get("isSpecialEquip")),
+                    "special_kind": special_kind,
+                    "game_tags": game_tags,
+                    "unlock_phase": int(mdoc.get("unlock_phase") or 2),
+                    "unlock_level": int(mdoc.get("unlock_level") or 0),
+                    "max_level": max(1, int(mdoc.get("max_level") or 3)),
+                    "order": int(raw.get("charEquipOrder") or 0),
+                    "levels": _summarize_module_levels(bd),
+                }
+            )
+    for rows in modules_by_char.values():
+        rows.sort(key=lambda r: (int(r.get("order") or 0), str(r.get("id") or "")))
+        for r in rows:
+            r.pop("order", None)
+
+    masters_by_char: dict[str, list[dict[str, Any]]] = {}
+    char_meta = cc.get("character_meta")
+    if isinstance(char_meta, Mapping):
+        master_map = char_meta.get("charMasterDataMap")
+        if isinstance(master_map, Mapping):
+            for mid, mrow in master_map.items():
+                if not isinstance(mrow, Mapping):
+                    continue
+                mt = mrow.get("masterType")
+                if mt not in (2, "BATTLE"):
+                    continue
+                cid = str(mrow.get("charId") or "").strip()
+                if not cid:
+                    continue
+                lv_list = mrow.get("levelList") if isinstance(mrow.get("levelList"), list) else []
+                levels = [
+                    {
+                        "level": int(lv.get("level") or idx),
+                        "name": str(lv.get("name") or mid).strip(),
+                        "description": clean_desc(str(lv.get("description") or "")).strip(),
+                        "condition": str(lv.get("conditionDesc") or "").strip(),
+                    }
+                    for idx, lv in enumerate(lv_list, start=1)
+                    if isinstance(lv, Mapping)
+                ]
+                if not levels:
+                    continue
+                masters_by_char.setdefault(cid, []).append(
+                    {
+                        "id": str(mrow.get("masterId") or mid),
+                        "name": levels[0]["name"],
+                        "max_level": max(lv["level"] for lv in levels),
+                        "sort_id": int(mrow.get("sortId") or 0),
+                        "levels": levels,
+                    }
+                )
+    for rows in masters_by_char.values():
+        rows.sort(key=lambda r: (int(r.get("sort_id") or 0), str(r.get("id") or "")))
+        for r in rows:
+            r.pop("sort_id", None)
+
+    op_extras: dict[str, dict[str, Any]] = {}
+    raw_ops = cc.get("operators")
+    if isinstance(raw_ops, Mapping):
+        for cid, odoc in raw_ops.items():
+            if not isinstance(odoc, Mapping):
+                continue
+            op_extras[str(cid)] = {
+                "max_potential": int(odoc.get("max_potential") or 6),
+                "sp_target_id": odoc.get("spTargetId") or None,
+            }
+
+    return (modules_by_char, masters_by_char, op_extras)
 
 _ENEMY_DB_LOCK = threading.RLock()
 _ENEMY_DB_FB_STATE: tuple[bytes, Any, dict[str, int], dict[str, Any]] | None = None
@@ -231,11 +470,13 @@ def list_official_operators(
         else Path(skill_table_path)
     )
 
-    cache_key: tuple[int, int] | None = None
+    common_path = _resolve_common_catalog_path() if use_default_paths else None
+    cache_key: tuple[int, int, int] | None = None
     if use_default_paths and eff_char_path.is_file():
         ct_mtime = eff_char_path.stat().st_mtime_ns
         st_mtime = eff_skill_path.stat().st_mtime_ns if eff_skill_path.is_file() else 0
-        cache_key = (ct_mtime, st_mtime)
+        cc_mtime = common_path.stat().st_mtime_ns if (common_path is not None and common_path.is_file()) else 0
+        cache_key = (ct_mtime, st_mtime, cc_mtime)
         with _OP_CACHE_LOCK:
             if _OFFICIAL_OP_CACHE_KEY == cache_key and _OFFICIAL_OP_CACHE_DATA is not None:
                 data = _OFFICIAL_OP_CACHE_DATA
@@ -243,6 +484,7 @@ def list_official_operators(
 
     chars = _read_table_dict(eff_char_path, ("Characters", "characters"))
     skill_lookup = _build_skill_lookup(eff_skill_path)
+    modules_by_char, masters_by_char, op_extras = _load_common_catalog_extras(common_path)
 
     ic = icon_cache or get_default_icon_cache()
     try:
@@ -296,6 +538,9 @@ def list_official_operators(
             else (ic.cache_root / "operators" / f"{cid}.png").is_file()
         )
 
+        extra = op_extras.get(cid) or {}
+        op_modules = modules_by_char.get(cid) or []
+        op_masters = masters_by_char.get(cid) or []
         records.append(
             {
                 "id": cid,
@@ -307,7 +552,11 @@ def list_official_operators(
                 "rarity": rarity,
                 "max_evolve": max_evolve,
                 "max_level": max_level,
+                "max_potential": int(extra.get("max_potential") or 6),
                 "skills": skills,
+                "modules": op_modules,
+                "battle_masters": op_masters,
+                "sp_target_id": extra.get("sp_target_id"),
                 "icon_url": f"/api/icons/operators/{quote(cid)}.png" if has_icon else None,
                 "is_custom": False,
             }

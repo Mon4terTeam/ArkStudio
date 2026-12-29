@@ -367,17 +367,97 @@ class PlaySessionLauncher:
                 except (TypeError, ValueError):
                     mod_lv = 3
 
+                avail_modules = {m["id"]: m for m in (meta.get("modules") or []) if isinstance(m, Mapping) and m.get("id")}
+                if mod_id:
+                    if avail_modules and mod_id not in avail_modules:
+                        errors.append(f"干员 {meta['name']} ({op_id}) 不支持模组 {mod_id}")
+                        continue
+                    mod_meta = avail_modules.get(mod_id)
+                    if mod_meta is not None:
+                        mod_lv = max(1, min(int(mod_meta.get("max_level") or 3), mod_lv))
+                        req_phase = int(mod_meta.get("unlock_phase") or 2)
+                        req_level = int(mod_meta.get("unlock_level") or 0)
+                        if ev < req_phase or (ev == req_phase and lv < req_level):
+                            warnings.append(
+                                f"干员 {meta['name']} 当前为 E{ev} Lv{lv}，低于模组「{mod_meta['name']}」解锁要求（E{req_phase} Lv{req_level}），模组特性/天赋可能不会生效"
+                            )
+
+                raw_pot_rank = raw_slot.get("potential_rank")
+                raw_pot = raw_slot.get("potential")
+                max_pot = max(1, min(6, int(meta.get("max_potential") or 6)))
+                if raw_pot_rank is not None:
+                    try:
+                        pot_rank = max(0, min(max_pot - 1, int(raw_pot_rank)))
+                    except (TypeError, ValueError):
+                        pot_rank = 0
+                elif raw_pot is not None:
+                    try:
+                        pot_rank = max(0, min(max_pot - 1, int(raw_pot) - 1))
+                    except (TypeError, ValueError):
+                        pot_rank = 0
+                else:
+                    pot_rank = 0
+
+                raw_favor_phase = raw_slot.get("favor_battle_phase")
+                raw_favor_pct = raw_slot.get("favor_percent")
+                if raw_favor_phase is not None:
+                    try:
+                        favor_phase = max(0, min(100, int(raw_favor_phase)))
+                    except (TypeError, ValueError):
+                        favor_phase = 50
+                elif raw_favor_pct is not None:
+                    try:
+                        favor_phase = max(0, min(200, int(raw_favor_pct))) // 2
+                    except (TypeError, ValueError):
+                        favor_phase = 50
+                else:
+                    # Default to 100% trust (battle_phase=50) matching standard player roster.
+                    favor_phase = 50
+
+                avail_masters = {
+                    m["id"]: m for m in (meta.get("battle_masters") or []) if isinstance(m, Mapping) and m.get("id")
+                }
+                raw_bms = raw_slot.get("battle_masters")
+                parsed_bms: list[dict[str, Any]] = []
+                if isinstance(raw_bms, Mapping):
+                    items_iter = [(str(k), v) for k, v in raw_bms.items()]
+                elif isinstance(raw_bms, list):
+                    items_iter = [
+                        (str(r.get("id") or ""), r.get("level", 0))
+                        for r in raw_bms
+                        if isinstance(r, Mapping)
+                    ]
+                else:
+                    items_iter = []
+                for bm_id, bm_raw_lv in items_iter:
+                    bm_id = bm_id.strip()
+                    try:
+                        bm_lv = int(bm_raw_lv or 0)
+                    except (TypeError, ValueError):
+                        bm_lv = 0
+                    if not bm_id or bm_lv <= 0:
+                        continue
+                    if avail_masters and bm_id not in avail_masters:
+                        errors.append(f"干员 {meta['name']} ({op_id}) 不支持战斗精通 {bm_id}")
+                        continue
+                    max_bm_lv = int((avail_masters.get(bm_id) or {}).get("max_level") or 3)
+                    parsed_bms.append({"id": bm_id, "level": max(1, min(max_bm_lv, bm_lv))})
+
                 op_record: dict[str, Any] = {
                     "id": op_id,
                     "name": meta["name"],
                     "phase": ev,
                     "level": lv,
+                    "potential_rank": pot_rank,
+                    "favor_battle_phase": favor_phase,
                     "skill_slot": eff_slot,
                     "skill_index": skill_index,
                     "skill_level": eff_skill_lv,
                 }
                 if mod_id:
                     op_record["module"] = {"id": mod_id, "level": mod_lv}
+                if parsed_bms:
+                    op_record["battle_masters"] = parsed_bms
                 official_ops.append(op_record)
 
         # Explicit project/caller manifests (zero implicit scanning)
@@ -747,9 +827,12 @@ class PlaySessionLauncher:
                     "id": op["id"],
                     "phase": op["phase"],
                     "level": op["level"],
+                    "potential_rank": op.get("potential_rank", 0),
+                    "favor_battle_phase": op.get("favor_battle_phase", 50),
                     "skill_index": op["skill_index"],
                     "skill_level": op["skill_level"],
                     **({"module": op["module"]} if op.get("module") else {}),
+                    **({"battle_masters": op["battle_masters"]} if op.get("battle_masters") else {}),
                 }
                 for op in plan["operators"]["official"]
             ]

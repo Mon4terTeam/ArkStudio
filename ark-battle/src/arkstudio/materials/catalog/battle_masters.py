@@ -37,7 +37,7 @@ def master_catalog(catalog_sha256, *, state=STATE):
                 "source": asset["logical_name"],
             }
             for key, basic in meta["charMasterDataMap"].items()
-            if basic["charId"] == "char_4230_mcnist" and basic["masterType"] == 2
+            if basic["masterType"] == 2 and key in values
         }
     finally:
         reader.close()
@@ -50,10 +50,10 @@ def imported_masters(character, catalog):
     if not raw:
         return []
     masters = master_catalog(catalog.sha256, state=catalog.state)
-    # 只有本主题机械师战斗精通已接入；其他角色的非空记录继续报告。
-    if character.get("charId") != "char_4230_mcnist":
-        raise ValueError("当前干员的额外天赋尚未适配")
-    known = {f"master_mcnist_{i}" for i in range(1, 7)}
-    if set(raw) - known:
-        raise ValueError("机械师包含未知额外天赋编号")
-    return [{"id": key, "level": level} for key, level in raw.items() if key in masters]
+    char_id = character.get("charId")
+    char_masters = {
+        key for key, item in masters.items() if item.get("charId") == char_id
+    }
+    if not char_masters:
+        raise ValueError(f"当前干员 ({char_id}) 没有已适配的战斗精通")
+    return [{"id": key, "level": level} for key, level in raw.items() if key in char_masters]

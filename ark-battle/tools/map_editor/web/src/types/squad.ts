@@ -9,11 +9,38 @@ export interface OperatorSkillInfo {
   icon_url?: string | null;
 }
 
+export interface OperatorModuleLevelInfo {
+  level: number;
+  attrs: string;
+  desc: string;
+}
+
 export interface OperatorModuleInfo {
   id: string;
   name: string;
   type?: string;
   type_label?: string;
+  is_special?: boolean;
+  special_kind?: string | null;
+  game_tags?: string[];
+  unlock_phase?: number;
+  unlock_level?: number;
+  max_level?: number;
+  levels?: OperatorModuleLevelInfo[];
+}
+
+export interface OperatorMasterLevelInfo {
+  level: number;
+  name: string;
+  description: string;
+  condition?: string;
+}
+
+export interface OperatorBattleMasterInfo {
+  id: string;
+  name: string;
+  max_level: number;
+  levels: OperatorMasterLevelInfo[];
 }
 
 export interface ProfessionInfo {
@@ -32,10 +59,13 @@ export interface OperatorCatalogEntry {
   rarity: number;
   max_evolve: number;
   max_level?: number;
+  max_potential?: number;
   elite_caps?: number[];
   default_skill_slot?: number;
   skills: OperatorSkillInfo[];
   modules?: OperatorModuleInfo[];
+  battle_masters?: OperatorBattleMasterInfo[];
+  sp_target_id?: string | null;
   avatar_file?: string;
   icon_url?: string | null;
   manifest_path?: string;
@@ -60,15 +90,21 @@ export interface SquadSlot {
   rarity: number;
   max_evolve: number;
   max_level: number;
+  max_potential: number;
   elite_caps?: number[];
   evolve: number;
   level: number;
+  potential: number; // 1..6
+  favor_percent: number; // 0..200 (100% = battle_phase 50)
   skill_slot: number;
   skill_level: number; // 1..7 = Lv.1..7, 8..10 = M1..M3
   skills: OperatorSkillInfo[];
   module_id: string | null;
   module_level: number; // 1..3
   modules?: OperatorModuleInfo[];
+  battle_masters: Record<string, number>; // master_id -> 1..3 (0/absent = off)
+  available_battle_masters?: OperatorBattleMasterInfo[];
+  sp_target_id?: string | null;
   icon_url?: string | null;
   is_custom: boolean;
   manifest_path?: string;
@@ -84,8 +120,11 @@ export interface SquadMemberConfig {
   skill_level?: number;
   evolve: number;
   level: number;
+  potential?: number;
+  favor_percent?: number;
   module_id?: string | null;
   module_level?: number;
+  battle_masters?: Array<{ id: string; level: number }>;
   is_custom: boolean;
   manifest_path?: string;
 }

@@ -318,17 +318,25 @@ export const PlayPrepView: React.FC = () => {
       const latestProj = useProjectStore.getState().project;
       if (!latestProj) throw new Error("当前没有可出战的地图");
 
-      const squadPayload = filledSquad.map((s) => ({
-        id: s.id,
-        skill_slot: s.skill_slot,
-        skill_level: s.skill_level,
-        evolve: s.evolve,
-        level: s.level,
-        module_id: s.module_id,
-        module_level: s.module_id ? s.module_level : undefined,
-        is_custom: s.is_custom,
-        manifest_path: s.is_custom ? s.manifest_path : undefined,
-      }));
+      const squadPayload = filledSquad.map((s) => {
+        const activeMasters = Object.entries(s.battle_masters || {})
+          .filter(([, lv]) => Number(lv) > 0)
+          .map(([id, lv]) => ({ id, level: Number(lv) }));
+        return {
+          id: s.id,
+          skill_slot: s.skill_slot,
+          skill_level: s.skill_level,
+          evolve: s.evolve,
+          level: s.level,
+          potential: s.is_custom ? undefined : s.potential,
+          favor_percent: s.is_custom ? undefined : s.favor_percent,
+          module_id: s.is_custom ? null : s.module_id,
+          module_level: !s.is_custom && s.module_id ? s.module_level : undefined,
+          battle_masters: !s.is_custom && activeMasters.length > 0 ? activeMasters : undefined,
+          is_custom: s.is_custom,
+          manifest_path: s.is_custom ? s.manifest_path : undefined,
+        };
+      });
 
       const selectedOptionalIds = (latestProj.affixes || [])
         .filter((a) => a.scope === "optional" && a.enabled)
@@ -520,6 +528,7 @@ export const PlayPrepView: React.FC = () => {
           <div className="flex items-center justify-between gap-1 text-[10px] font-mono">
             <span className="px-1.5 py-0.5 rounded bg-black/65 border border-white/15 text-slate-200 tabular-nums">
               E{slot.evolve} Lv{slot.level}
+              {!slot.is_custom && slot.potential > 1 ? ` · 潜${slot.potential}` : ""}
             </span>
             <span
               title={activeSkillObj?.name || `技能 ${slot.skill_slot}`}
@@ -528,9 +537,30 @@ export const PlayPrepView: React.FC = () => {
               S{slot.skill_slot} {formatSkillLevelBadge(slot.skill_level)}
             </span>
           </div>
-          {activeModuleObj && (
-            <div className="text-[9px] font-mono text-sky-300 truncate bg-black/55 px-1.5 py-0.2 rounded border border-sky-400/30">
-              {activeModuleObj.type_label || activeModuleObj.type || "MOD"} Lv{slot.module_level}
+          {(activeModuleObj || Object.values(slot.battle_masters || {}).some((v) => v > 0)) && (
+            <div className="flex items-center gap-1 flex-wrap">
+              {activeModuleObj && (
+                <span
+                  title={`${activeModuleObj.name} (${activeModuleObj.type || "MOD"}) Lv${slot.module_level}`}
+                  className={`text-[9px] font-mono truncate px-1.5 py-0.2 rounded border ${
+                    activeModuleObj.is_special
+                      ? "text-purple-200 bg-purple-950/70 border-purple-400/45"
+                      : "text-sky-200 bg-black/65 border-sky-400/40"
+                  }`}
+                >
+                  {activeModuleObj.type_label || activeModuleObj.type || "MOD"} Lv{slot.module_level}
+                </span>
+              )}
+              {Object.values(slot.battle_masters || {}).some((v) => v > 0) && (
+                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-950/75 border border-emerald-400/45 text-emerald-200">
+                  精通{" "}
+                  {(slot.available_battle_masters || [])
+                    .map((m) => slot.battle_masters?.[m.id] || 0)
+                    .filter((lv) => lv > 0)
+                    .map((lv) => `Lv${lv}`)
+                    .join("/")}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -557,6 +587,19 @@ export const PlayPrepView: React.FC = () => {
   const selectedSlotActiveSkill = selectedSlot
     ? selectedSlotSkills.find((sk) => sk.slot === selectedSlot.skill_slot) || selectedSlotSkills[0]
     : null;
+  const selectedSlotActiveModule = selectedSlot?.module_id
+    ? (selectedSlot.modules || []).find((m) => m.id === selectedSlot.module_id) || null
+    : null;
+  const selectedSlotActiveModuleLevel = selectedSlotActiveModule?.levels?.find(
+    (lv) => lv.level === selectedSlot?.module_level
+  );
+  const selectedSlotModuleUnderUnlocked = Boolean(
+    selectedSlot &&
+      selectedSlotActiveModule &&
+      (selectedSlot.evolve < (selectedSlotActiveModule.unlock_phase ?? 2) ||
+        (selectedSlot.evolve === (selectedSlotActiveModule.unlock_phase ?? 2) &&
+          selectedSlot.level < (selectedSlotActiveModule.unlock_level ?? 0)))
+  );
   const canMasterySelected = selectedSlot ? selectedSlot.evolve >= 2 || selectedSlot.is_custom : false;
 
   return (
@@ -994,56 +1037,65 @@ export const PlayPrepView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Module Switch (when available in operator catalog) */}
-              {selectedSlot.modules && selectedSlot.modules.length > 0 && (
+              {/* Potential (Official Operators) */}
+              {!selectedSlot.is_custom && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-mono text-slate-400">模组</span>
+                  <span className="text-[10px] font-mono text-slate-400">潜能</span>
                   <div className="flex items-center bg-[#0a0f18] border border-[#26354d] rounded-md p-0.5 gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => updateSlotAt(selectedSlotIndex, { module_id: null })}
-                      title="不携带模组"
-                      className={`h-7 px-2 rounded text-[11px] font-mono cursor-pointer ${
-                        !selectedSlot.module_id
-                          ? "bg-sky-500/25 border border-sky-400 text-sky-200 font-semibold"
-                          : "text-slate-400 hover:text-slate-200 border border-transparent"
-                      }`}
-                    >
-                      无
-                    </button>
-                    {selectedSlot.modules.map((mod) => {
-                      const active = selectedSlot.module_id === mod.id;
+                    {Array.from({ length: selectedSlot.max_potential || 6 }, (_, i) => i + 1).map(
+                      (pot) => {
+                        const active = selectedSlot.potential === pot;
+                        return (
+                          <button
+                            key={pot}
+                            type="button"
+                            onClick={() => updateSlotAt(selectedSlotIndex, { potential: pot })}
+                            title={`潜能 ${pot}`}
+                            className={`h-7 w-6 rounded text-[11px] font-mono transition-colors cursor-pointer ${
+                              active
+                                ? "bg-indigo-500/30 border border-indigo-400 text-indigo-100 font-semibold"
+                                : "text-slate-400 hover:text-slate-200 border border-transparent"
+                            }`}
+                          >
+                            {pot}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Trust / Favor (Official Operators) */}
+              {!selectedSlot.is_custom && (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-mono text-slate-400">信赖</span>
+                  <div className="flex items-center bg-[#0a0f18] border border-[#26354d] rounded-md p-0.5 gap-0.5">
+                    {[0, 100, 200].map((pct) => {
+                      const active = selectedSlot.favor_percent === pct;
                       return (
                         <button
-                          key={mod.id}
+                          key={pct}
                           type="button"
-                          onClick={() => updateSlotAt(selectedSlotIndex, { module_id: mod.id })}
-                          title={`${mod.name}${mod.type ? ` (${mod.type})` : ""}`}
-                          className={`h-7 px-2 rounded text-[11px] font-mono cursor-pointer ${
+                          onClick={() => updateSlotAt(selectedSlotIndex, { favor_percent: pct })}
+                          title={
+                            pct === 100
+                              ? "满信赖战斗加成（100%）"
+                              : pct === 200
+                              ? "200% 信赖"
+                              : "无信赖加成（0%）"
+                          }
+                          className={`h-7 px-1.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
                             active
-                              ? "bg-sky-500/25 border border-sky-400 text-sky-200 font-semibold"
+                              ? "bg-teal-500/25 border border-teal-400 text-teal-100 font-semibold"
                               : "text-slate-400 hover:text-slate-200 border border-transparent"
                           }`}
                         >
-                          {mod.type_label || mod.type || mod.name.slice(0, 4)}
+                          {pct}%
                         </button>
                       );
                     })}
                   </div>
-                  {selectedSlot.module_id && (
-                    <select
-                      value={selectedSlot.module_level}
-                      onChange={(e) =>
-                        updateSlotAt(selectedSlotIndex, { module_level: Number(e.target.value) })
-                      }
-                      aria-label="模组等级"
-                      className="h-7 px-1.5 rounded bg-[#0a0f18] border border-[#26354d] text-[11px] font-mono text-slate-200 outline-none"
-                    >
-                      <option value={1}>Lv1</option>
-                      <option value={2}>Lv2</option>
-                      <option value={3}>Lv3</option>
-                    </select>
-                  )}
                 </div>
               )}
             </div>
@@ -1067,6 +1119,211 @@ export const PlayPrepView: React.FC = () => {
                 <span>移出编队</span>
               </button>
             </div>
+
+            {/* Secondary Row: Module Selector + IS Battle Mastery Selector */}
+            {!selectedSlot.is_custom &&
+              ((selectedSlot.modules && selectedSlot.modules.length > 0) ||
+                (selectedSlot.available_battle_masters &&
+                  selectedSlot.available_battle_masters.length > 0)) && (
+                <div className="w-full pt-2 mt-0.5 border-t border-[#1e2b40] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                  {/* Module Controls */}
+                  {selectedSlot.modules && selectedSlot.modules.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">模组</span>
+                      <div className="flex items-center bg-[#0a0f18] border border-[#26354d] rounded-md p-0.5 gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => updateSlotAt(selectedSlotIndex, { module_id: null })}
+                          title="不携带模组"
+                          className={`h-7 px-2 rounded text-[11px] font-mono cursor-pointer ${
+                            !selectedSlot.module_id
+                              ? "bg-slate-600/40 border border-slate-400/70 text-slate-100 font-semibold"
+                              : "text-slate-400 hover:text-slate-200 border border-transparent"
+                          }`}
+                        >
+                          无
+                        </button>
+                        {selectedSlot.modules.map((mod) => {
+                          const active = selectedSlot.module_id === mod.id;
+                          const lv3 = mod.levels?.[mod.levels.length - 1];
+                          const tip = [
+                            `${mod.name} (${mod.type || "MOD"})`,
+                            `解锁：E${mod.unlock_phase ?? 2} Lv${mod.unlock_level ?? 0}`,
+                            lv3?.attrs ? `满级属性：${lv3.attrs}` : "",
+                            lv3?.desc ? `效果：${lv3.desc}` : "",
+                          ]
+                            .filter(Boolean)
+                            .join("\n");
+                          return (
+                            <button
+                              key={mod.id}
+                              type="button"
+                              onClick={() =>
+                                updateSlotAt(selectedSlotIndex, {
+                                  module_id: mod.id,
+                                  module_level: Math.min(
+                                    selectedSlot.module_level || 3,
+                                    mod.max_level || 3
+                                  ),
+                                })
+                              }
+                              title={tip}
+                              className={`h-7 px-2.5 rounded text-[11px] font-mono cursor-pointer transition-colors ${
+                                active
+                                  ? mod.is_special
+                                    ? "bg-purple-500/30 border border-purple-400 text-purple-100 font-semibold"
+                                    : "bg-sky-500/25 border border-sky-400 text-sky-100 font-semibold"
+                                  : mod.is_special
+                                  ? "text-purple-300/80 hover:text-purple-100 border border-transparent"
+                                  : "text-slate-400 hover:text-slate-200 border border-transparent"
+                              }`}
+                            >
+                              {mod.type_label || mod.type || mod.name.slice(0, 4)}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {selectedSlotActiveModule && (
+                        <div className="flex items-center bg-[#0a0f18] border border-[#26354d] rounded-md p-0.5 gap-0.5">
+                          {Array.from(
+                            { length: selectedSlotActiveModule.max_level || 3 },
+                            (_, idx) => idx + 1
+                          ).map((lv) => {
+                            const active = selectedSlot.module_level === lv;
+                            return (
+                              <button
+                                key={lv}
+                                type="button"
+                                onClick={() => updateSlotAt(selectedSlotIndex, { module_level: lv })}
+                                className={`h-7 px-2 rounded text-[11px] font-mono cursor-pointer ${
+                                  active
+                                    ? "bg-sky-500/25 border border-sky-400 text-sky-100 font-semibold"
+                                    : "text-slate-400 hover:text-slate-200 border border-transparent"
+                                }`}
+                              >
+                                Lv{lv}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {selectedSlotActiveModule && (
+                        <div className="flex items-center gap-2 min-w-0 max-w-[560px]">
+                          <span className="text-[11px] text-slate-200 font-medium shrink-0">
+                            {selectedSlotActiveModule.name}
+                          </span>
+                          {selectedSlotActiveModuleLevel?.attrs && (
+                            <span className="text-[10px] font-mono text-sky-300 shrink-0">
+                              {selectedSlotActiveModuleLevel.attrs}
+                            </span>
+                          )}
+                          {selectedSlotActiveModuleLevel?.desc && (
+                            <span
+                              title={selectedSlotActiveModuleLevel.desc}
+                              className="text-[10px] text-slate-400 truncate"
+                            >
+                              {selectedSlotActiveModuleLevel.desc}
+                            </span>
+                          )}
+                          {selectedSlotModuleUnderUnlocked && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSlotAt(selectedSlotIndex, {
+                                  evolve: Math.max(
+                                    selectedSlot.evolve,
+                                    selectedSlotActiveModule.unlock_phase ?? 2
+                                  ),
+                                  level: Math.max(
+                                    selectedSlot.level,
+                                    selectedSlotActiveModule.unlock_level ?? 60
+                                  ),
+                                })
+                              }
+                              className="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-[10px] text-amber-200 shrink-0 cursor-pointer"
+                            >
+                              未满解锁条件(E{selectedSlotActiveModule.unlock_phase ?? 2} Lv
+                              {selectedSlotActiveModule.unlock_level ?? 60}) · 点此提升
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* IS Special Operator Battle Masteries (e.g. Mechanist, Radian) */}
+                  {selectedSlot.available_battle_masters &&
+                    selectedSlot.available_battle_masters.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-[10px] font-mono text-emerald-400 shrink-0">
+                          集成战略精通
+                        </span>
+                        {selectedSlot.available_battle_masters.map((bm) => {
+                          const curLv = selectedSlot.battle_masters?.[bm.id] || 0;
+                          const activeDesc =
+                            curLv > 0
+                              ? bm.levels.find((l) => l.level === curLv)?.description || ""
+                              : "";
+                          return (
+                            <div key={bm.id} className="flex items-center gap-1.5">
+                              <span
+                                title={bm.levels
+                                  .map((l) => `Lv${l.level}: ${l.description}`)
+                                  .join("\n")}
+                                className="text-[11px] text-slate-200"
+                              >
+                                {bm.name}
+                              </span>
+                              <div className="flex items-center bg-[#0a0f18] border border-[#26354d] rounded-md p-0.5 gap-0.5">
+                                {[0, ...bm.levels.map((l) => l.level)].map((lv) => {
+                                  const active = curLv === lv;
+                                  const lvDesc =
+                                    lv === 0
+                                      ? "关闭该战斗精通"
+                                      : bm.levels.find((l) => l.level === lv)?.description || "";
+                                  return (
+                                    <button
+                                      key={lv}
+                                      type="button"
+                                      title={lvDesc}
+                                      onClick={() => {
+                                        const nextMap = { ...(selectedSlot.battle_masters || {}) };
+                                        if (lv <= 0) delete nextMap[bm.id];
+                                        else nextMap[bm.id] = lv;
+                                        updateSlotAt(selectedSlotIndex, {
+                                          battle_masters: nextMap,
+                                        });
+                                      }}
+                                      className={`h-6 px-1.5 rounded text-[10px] font-mono cursor-pointer ${
+                                        active
+                                          ? lv > 0
+                                            ? "bg-emerald-500/30 border border-emerald-400 text-emerald-100 font-semibold"
+                                            : "bg-slate-600/40 border border-slate-400/70 text-slate-100"
+                                          : "text-slate-400 hover:text-slate-200 border border-transparent"
+                                      }`}
+                                    >
+                                      {lv === 0 ? "关" : `Lv${lv}`}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {activeDesc && (
+                                <span
+                                  title={activeDesc}
+                                  className="text-[10px] text-emerald-300/90 truncate max-w-[260px]"
+                                >
+                                  {activeDesc}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                </div>
+              )}
           </div>
         )}
       </footer>
@@ -1305,6 +1562,16 @@ export const PlayPrepView: React.FC = () => {
                               {op.is_custom && (
                                 <span className="px-1 py-0.2 rounded bg-amber-500/20 border border-amber-500/40 text-[9px] text-amber-300 shrink-0">
                                   自定义
+                                </span>
+                              )}
+                              {!op.is_custom && op.battle_masters && op.battle_masters.length > 0 && (
+                                <span className="px-1 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/45 text-[9px] text-emerald-200 shrink-0">
+                                  特勤
+                                </span>
+                              )}
+                              {!op.is_custom && op.modules && op.modules.length > 0 && (
+                                <span className="px-1 py-0.2 rounded bg-sky-500/15 border border-sky-400/35 text-[9px] text-sky-300 font-mono shrink-0">
+                                  模×{op.modules.length}
                                 </span>
                               )}
                             </div>

@@ -294,6 +294,41 @@ def resolve_operator_spec(item: str | dict, common_operators: dict) -> dict:
     module = spec.get("module")
     if isinstance(module, str):
         module = {"id": module, "level": 3}
+    elif isinstance(module, Mapping):
+        mid = str(module.get("id") or "").strip()
+        module = {"id": mid, "level": max(1, min(3, int(module.get("level", 3))))} if mid else None
+
+    if "potential_rank" in spec and spec["potential_rank"] is not None:
+        potential_rank = max(0, min(5, int(spec["potential_rank"])))
+    elif "potential" in spec and spec["potential"] is not None:
+        potential_rank = max(0, min(5, int(spec["potential"]) - 1))
+    else:
+        potential_rank = 0
+
+    if "favor_battle_phase" in spec and spec["favor_battle_phase"] is not None:
+        favor_battle_phase = max(0, min(100, int(spec["favor_battle_phase"])))
+    elif "favor_percent" in spec and spec["favor_percent"] is not None:
+        favor_pct = max(0, min(200, int(spec["favor_percent"])))
+        favor_battle_phase = favor_pct // 2
+    else:
+        favor_battle_phase = 0
+
+    raw_masters = spec.get("battle_masters")
+    norm_masters: list[dict[str, Any]] = []
+    if isinstance(raw_masters, Mapping):
+        for mk, mlv in raw_masters.items():
+            mid = str(mk or "").strip()
+            lv_i = int(mlv or 0)
+            if mid and lv_i > 0:
+                norm_masters.append({"id": mid, "level": max(1, min(3, lv_i))})
+    elif isinstance(raw_masters, list):
+        for mrow in raw_masters:
+            if not isinstance(mrow, Mapping):
+                continue
+            mid = str(mrow.get("id") or "").strip()
+            lv_i = int(mrow.get("level", 0) or 0)
+            if mid and lv_i > 0:
+                norm_masters.append({"id": mid, "level": max(1, min(3, lv_i))})
 
     return {
         "id": char_id,
@@ -305,12 +340,12 @@ def resolve_operator_spec(item: str | dict, common_operators: dict) -> dict:
         "skill_id": skill_id or None,
         "phase": phase,
         "level": level,
-        "potential_rank": int(spec.get("potential_rank", 0)),
-        "favor_battle_phase": int(spec.get("favor_battle_phase", 0)),
+        "potential_rank": potential_rank,
+        "favor_battle_phase": favor_battle_phase,
         "skill_index": skill_index,
         "skill_level": skill_level,
         "module": module,
-        "battle_masters": spec.get("battle_masters", []),
+        "battle_masters": norm_masters,
     }
 
 
