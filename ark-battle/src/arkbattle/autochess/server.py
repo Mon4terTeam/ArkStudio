@@ -271,6 +271,8 @@ class OutboundPacket:
     msg_id: MsgId
     msg: Any
     req_id: int | None = None
+    target_uid_index: int | None = None
+    broadcast: bool | None = None
 
 
 @dataclass
@@ -286,6 +288,7 @@ class AutoChessServerConfig:
     player_uids: tuple[str, ...] | None = None
     band_ids: tuple[str, ...] | None = None
     nick_name: str = "Doctor"
+    nick_names: tuple[str, ...] | None = None
     scene_id: str = "local_ac_scene_1"
     server_token: str = "local_token"
     skin_id: str = "ac_n_initial"
@@ -345,6 +348,8 @@ class AutoChessMatchController:
         self.enemy_types = self._resolve_enemy_types()
         self._refresh_seq: dict[int, int] = {idx: 0 for idx in self.match.players}
         self._connected_uids: dict[str, int] = {}
+        self._online_uid_indices: set[int] = set()
+        self._observing: dict[int, int] = {}  # observer_uid_index -> target_uid_index
         self._loading_ready: set[int] = set()
         self._phase_end_ts: int = self.now_ts() + self.config.prep_duration_sec
         self._paused_from_state: GameState | None = None
@@ -414,6 +419,77 @@ class AutoChessMatchController:
                 if p.uid == uid:
                     return idx
         return 0
+
+    def _claim_slot_for_join(self, join_uid: str) -> int | None:
+        """Bind ``join_uid`` to its pre-assigned slot, existing slot, or first unclaimed multiplayer slot."""
+        if len(self.match.players) == 1:
+            self.match.players[0].uid = join_uid
+            return 0
+        if join_uid in self._connected_uids:
+            return self._connected_uids[join_uid]
+        for idx, p in sorted(self.match.players.items()):
+            if p.uid == join_uid:
+                return idx
+        claimed = set(self._connected_uids.values())
+        for idx in sorted(self.match.players.keys()):
+            if idx not in claimed:
+                self.match.players[idx].uid = join_uid
+                return idx
+        return None
+
+    def on_client_disconnect(self, client_uid: str | None) -> list[OutboundPacket]:
+        if not client_uid or client_uid not in self._connected_uids:
+            return []
+        uid_index = self._connected_uids[client_uid]
+        self._online_uid_indices.discard(uid_index)
+        self._observing.pop(uid_index, None)
+        self._record_audit("NET", MsgId.PLAYER_STATUS_DN, f"disconnect uid={client_uid} slot={uid_index}")
+        if len(self.match.players) > 1:
+            return [
+                OutboundPacket(
+                    MsgId.PLAYER_STATUS_DN,
+                    PlayerStatusDn(player_status=self.build_runtime_players()),
+                    broadcast=True,
+                )
+            ]
+        return []
+
+    def _observer_sync_packets(
+        self,
+        actor_uid_index: int,
+        *,
+        include_position: bool = False,
+    ) -> list[OutboundPacket]:
+        """Notify multiplayer observers and sidebars when ``actor_uid_index`` changes board/shop state."""
+        if len(self.match.players) <= 1:
+            return []
+        player = self.match.players[actor_uid_index]
+        pkts: list[OutboundPacket] = [
+            OutboundPacket(
+                MsgId.PLAYER_STATUS_DN,
+                PlayerStatusDn(player_status=self.build_runtime_players()),
+                broadcast=True,
+            )
+        ]
+        observers = [obs for obs, tgt in self._observing.items() if tgt == actor_uid_index and obs != actor_uid_index]
+        if observers:
+            prep_msg = PreparationStatusDn(preparation_status=self.build_preparation_status(player))
+            pos_msg = (
+                ChangePositionDn(
+                    board_status=AutoChessBattleBoardStatus(
+                        uid_index=self._wire_uid_index(actor_uid_index),
+                        positions=self._build_position_dtos(player),
+                        updated_bonds=self._build_bond_dtos(player),
+                    )
+                )
+                if include_position
+                else None
+            )
+            for obs_idx in observers:
+                if pos_msg is not None:
+                    pkts.append(OutboundPacket(MsgId.CHANGE_POSITION_DN, pos_msg, target_uid_index=obs_idx))
+                pkts.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, prep_msg, target_uid_index=obs_idx))
+        return pkts
 
     def _get_chess_identifier(self, chess_id: str) -> int:
         cs = self.catalog.char_chesses.get(chess_id)
@@ -568,9 +644,15 @@ class AutoChessMatchController:
                 for bid, ids in banned_ids_by_bond.items()
             ]
 
+            if self.config.nick_names and idx < len(self.config.nick_names) and self.config.nick_names[idx]:
+                nick = str(self.config.nick_names[idx])
+            elif len(self.match.players) > 1:
+                nick = f"{self.config.nick_name} #{idx + 1}"
+            else:
+                nick = self.config.nick_name
             card = AutoChessBattlePlayerCardInfo(
-                nick_name=self.config.nick_name,
-                nick_number="0001",
+                nick_name=nick,
+                nick_number=f"{idx + 1:04d}",
                 avatar_type="ICON",
                 avatar_id="avatar_def_01",
                 secretary="char_002_amiya",
@@ -596,13 +678,23 @@ class AutoChessMatchController:
     def build_runtime_players(self) -> list[AutoChessBattlePlayerRuntimeInfo]:
         out: list[AutoChessBattlePlayerRuntimeInfo] = []
         ls = self.match.boss_lockstep
+        is_multi = len(self.match.players) > 1
         for idx, p in sorted(self.match.players.items()):
             boss_dmg = ls.damage_by_player.get(idx, 0) if ls else 0
+            conn = (
+                AutoChessPlayerConnectStateType.ONLINE
+                if (not is_multi or idx in self._online_uid_indices)
+                else (
+                    AutoChessPlayerConnectStateType.QUIT
+                    if not p.alive
+                    else AutoChessPlayerConnectStateType.MISS_CONN
+                )
+            )
             out.append(
                 AutoChessBattlePlayerRuntimeInfo(
                     uid_index=self._wire_uid_index(idx),
                     game_finish=(not p.alive or self.match.state in (GameState.SETTLE, GameState.END)),
-                    connect_state=AutoChessPlayerConnectStateType.ONLINE,
+                    connect_state=conn,
                     shop_lv=_clamp_u8(p.shop_level),
                     hp=_clamp_i16(p.hp),
                     state=self._compute_player_game_state(p),
@@ -1150,27 +1242,39 @@ class AutoChessMatchController:
             group_infos=group_infos,
         )
 
-    def _build_boss_battle_info(self) -> AutoChessBattleBossBattleInfo | None:
+    def _build_boss_battle_info(
+        self,
+        *,
+        for_group: BossPlayerGroup | None = None,
+    ) -> AutoChessBattleBossBattleInfo | None:
         ls = self.match.boss_lockstep
         plan = self.match.round_waves.get(self.match.round_num)
         if ls is None or plan is None:
             return None
+        target_group = for_group if for_group is not None else BossPlayerGroup.BOSS_PLAYER_GROUP_1
         enemy_group: list[AutoChessBattleBossEnemyUnitInfo] = []
         total_enemy_cnt = 0
         for e in plan.enemies:
             total_enemy_cnt += len(e.inst_ids)
             enemy_group.append(
                 AutoChessBattleBossEnemyUnitInfo(
-                    player_group=BossPlayerGroup.BOSS_PLAYER_GROUP_1,
+                    player_group=target_group,
                     enemy_id=e.enemy_key,
                     action_index=_clamp_s8(e.action_index),
                     effect_inst_id=0,
                     inst_id_list=list(e.inst_ids),
                 )
             )
-        deployments = [self.build_deployment_info(p) for _, p in sorted(self.match.players.items())]
+        group_players = [
+            p
+            for _, p in sorted(self.match.players.items())
+            if self._boss_group_for_player(p) == target_group
+        ]
+        if not group_players:
+            group_players = [p for _, p in sorted(self.match.players.items())]
+        deployments = [self.build_deployment_info(p) for p in group_players]
         return AutoChessBattleBossBattleInfo(
-            group=BossPlayerGroup.BOSS_PLAYER_GROUP_1,
+            group=target_group,
             boss_hp=int(ls.cur_hp),
             enemy_count=_clamp_i16(total_enemy_cnt),
             enemy_group=enemy_group,
@@ -1208,21 +1312,30 @@ class AutoChessMatchController:
             duck_coin_val = max(1, int(duck_cfg.get("coin", 1)))
 
         result: list[AutoChessBattleSelfBattleInfo] = []
-        for idx, player in sorted(self.match.players.items()):
+        for pos_idx, (idx, player) in enumerate(sorted(self.match.players.items())):
             # Always reset per-round generated enemy trackers so rebuilding SelfBattleInfo
             # (e.g. Ready -> Unready -> Ready) never duplicates entries.
             player.band_state["round_duck_inst_ids"] = set()
             player.band_state["round_treasure_entries"] = []
 
-            player_enemy_infos: list[AutoChessSelfBattleEnemyInfo] = [
-                AutoChessSelfBattleEnemyInfo(
-                    enemy_id=e.enemy_key,
-                    action_index=_clamp_s8(e.action_index),
-                    effect_inst_id=0,
-                    inst_id_list=list(e.inst_ids),
+            player_enemy_infos: list[AutoChessSelfBattleEnemyInfo] = []
+            for e in plan.enemies:
+                if pos_idx == 0:
+                    p_inst_ids = list(e.inst_ids)
+                else:
+                    # Each multiplayer participant needs globally unique enemy inst_ids so
+                    # cross-player HELP_BATTLE (联防) escaped/killed tracking never collides.
+                    p_inst_ids = [self.match.next_inst_id() for _ in e.inst_ids]
+                    for nid in p_inst_ids:
+                        plan.inst_id_to_enemy_key[nid] = e.enemy_key
+                player_enemy_infos.append(
+                    AutoChessSelfBattleEnemyInfo(
+                        enemy_id=e.enemy_key,
+                        action_index=_clamp_s8(e.action_index),
+                        effect_inst_id=0,
+                        inst_id_list=p_inst_ids,
+                    )
                 )
-                for e in plan.enemies
-            ]
 
             # 1. Duck Lord (aceffect_band_16) exact last-K slot replacement (1 slot -> 1 bottom-lane Duck Lord).
             # Disassembly-verified (AutoChessLevelEnemyManager._GenerateActionFromEnemyInfo @ 0x180C1F5C0,
@@ -1330,7 +1443,7 @@ class AutoChessMatchController:
         self._round_self_battle_infos[self.match.round_num] = result
         return result
 
-    def build_scene_status(self) -> AutoChessBattleSceneStatus:
+    def build_scene_status(self, *, for_uid_index: int | None = None) -> AutoChessBattleSceneStatus:
         st = self.match.state
         prep_list = [
             self.build_preparation_status(p)
@@ -1339,7 +1452,12 @@ class AutoChessMatchController:
         sp_info = self._build_sp_prepare_info() if st == GameState.SP_PREPARE else None
         boss_round = self._build_boss_round_detail() if st in (GameState.SP_PREPARE, GameState.PREPARE, GameState.BOSS_BATTLE) else None
         self_battles = self._build_self_battle_infos() if st == GameState.BATTLE else []
-        boss_battle = self._build_boss_battle_info() if st == GameState.BOSS_BATTLE else None
+        for_group = (
+            self._boss_group_for_player(self.match.players[for_uid_index])
+            if (for_uid_index is not None and for_uid_index in self.match.players)
+            else None
+        )
+        boss_battle = self._build_boss_battle_info(for_group=for_group) if st == GameState.BOSS_BATTLE else None
 
         help_info: AutoChessBattleHelpBattleInfo | None = None
         if st == GameState.HELP_BATTLE:
@@ -1397,8 +1515,12 @@ class AutoChessMatchController:
             for eid in self.match.global_effects
         ]
 
+        ob_wire = -1
+        if for_uid_index is not None and for_uid_index in self._observing:
+            ob_wire = self._wire_uid_index(self._observing[for_uid_index])
+
         return AutoChessBattleSceneStatus(
-            ob_uid_index=-1,
+            ob_uid_index=ob_wire,
             state=AutoChessGameStateType(int(st)),
             round=_clamp_u8(max(1, self.match.round_num)),
             force_end_ts=self._phase_end_ts,
@@ -1426,7 +1548,7 @@ class AutoChessMatchController:
                 uid_index=self._wire_uid_index(uid_index),
                 banned_bonds=list(self.match.banned_bond_ids),
                 static_players=self.build_static_players(),
-                scene_detail=self.build_scene_status(),
+                scene_detail=self.build_scene_status(for_uid_index=uid_index),
                 enemy_types=list(self.enemy_types),
             )
         )
@@ -1456,14 +1578,24 @@ class AutoChessMatchController:
         if mid == MsgId.COMMON_JOIN_UP:
             assert isinstance(msg, CommonJoinUp)
             join_uid = msg.uid or self.config.player_uid
-            # Adopt client's uid if solo match
-            if len(self.match.players) == 1:
-                self.match.players[0].uid = join_uid
-                uid_index = 0
-            else:
-                uid_index = self._resolve_uid_index(join_uid)
+            claimed_idx = self._claim_slot_for_join(join_uid)
+            if claimed_idx is None:
+                self._record_audit("C->S", mid, f"join rejected (room_full) uid={join_uid}")
+                out.append(
+                    OutboundPacket(
+                        MsgId.COMMON_JOIN_DN,
+                        CommonJoinDn(
+                            svr_time=self.now_ts(),
+                            ret_code=CommonProtocolRetCode.FAIL,
+                            reason="room_full",
+                        ),
+                    )
+                )
+                return out
+            uid_index = claimed_idx
             self._connected_uids[join_uid] = uid_index
-            self._record_audit("C->S", mid, f"join uid={join_uid} svr_id={msg.svr_id}")
+            self._online_uid_indices.add(uid_index)
+            self._record_audit("C->S", mid, f"join uid={join_uid} slot={uid_index} svr_id={msg.svr_id}")
             out.append(
                 OutboundPacket(
                     MsgId.COMMON_JOIN_DN,
@@ -1472,10 +1604,25 @@ class AutoChessMatchController:
                         ret_code=CommonProtocolRetCode.OK,
                         reason="",
                     ),
+                    target_uid_index=uid_index,
                 )
             )
-            out.append(OutboundPacket(MsgId.ALL_STATE_SYNC_DN, self.build_all_state_sync(uid_index)))
-            self._record_audit("S->C", MsgId.ALL_STATE_SYNC_DN, f"sync stage={self.match.stage_id} mode={self.match.mode_id}")
+            out.append(
+                OutboundPacket(
+                    MsgId.ALL_STATE_SYNC_DN,
+                    self.build_all_state_sync(uid_index),
+                    target_uid_index=uid_index,
+                )
+            )
+            if len(self.match.players) > 1:
+                out.append(
+                    OutboundPacket(
+                        MsgId.PLAYER_STATUS_DN,
+                        PlayerStatusDn(player_status=self.build_runtime_players()),
+                        broadcast=True,
+                    )
+                )
+            self._record_audit("S->C", MsgId.ALL_STATE_SYNC_DN, f"sync slot={uid_index} stage={self.match.stage_id} mode={self.match.mode_id}")
             return out
 
         if mid == MsgId.LOADING_READY_UP:
@@ -1483,7 +1630,7 @@ class AutoChessMatchController:
             self._loading_ready.add(uid_index)
             incoming_raw = list(msg.round_enemies)
             specs: list[RoundEnemySpec] = []
-            if incoming_raw != self._raw_round_enemies or not self.match.round_waves:
+            if incoming_raw and (incoming_raw != self._raw_round_enemies or not self.match.round_waves):
                 self._raw_round_enemies = incoming_raw
                 specs = [
                     RoundEnemySpec(
@@ -1496,18 +1643,30 @@ class AutoChessMatchController:
                     for e in incoming_raw
                 ]
                 ingest_round_enemies(self.match, specs)
-            self._record_audit("C->S", mid, f"loading_ready enemies={len(specs)}")
+            total_players = len(self.match.players)
+            self._record_audit("C->S", mid, f"loading_ready p={uid_index} ready={len(self._loading_ready)}/{total_players} enemies={len(specs)}")
             if self.match.state == GameState.LOADING:
-                self._enter_round_prep(1)
-                out.append(OutboundPacket(MsgId.CHANGE_STATUS_DN, ChangeStatusDn(scene_status=self.build_scene_status())))
-                self._record_audit("S->C", MsgId.CHANGE_STATUS_DN, f"enter R1 {self.match.state.name}")
+                if len(self._loading_ready) >= total_players:
+                    self._enter_round_prep(1)
+                    out.append(OutboundPacket(MsgId.CHANGE_STATUS_DN, ChangeStatusDn(scene_status=self.build_scene_status()), broadcast=True))
+                    self._record_audit("S->C", MsgId.CHANGE_STATUS_DN, f"enter R1 {self.match.state.name}")
+                else:
+                    out.append(OutboundPacket(MsgId.PLAYER_STATUS_DN, PlayerStatusDn(player_status=self.build_runtime_players()), broadcast=True))
             return out
 
         if mid == MsgId.SP_PREPARATION_PICK_UP:
             assert isinstance(msg, SpPreparationPickUp)
             res = pick_sp_prepare_choice(self.match, player, msg.slot_id)
-            self._record_audit("C->S", mid, f"sp_pick slot={msg.slot_id} ok={res.ok} eff={res.effect_id or res.chess_id}")
+            self._record_audit("C->S", mid, f"sp_pick p={uid_index} slot={msg.slot_id} ok={res.ok} eff={res.effect_id or res.chess_id}")
             sp: SpPrepareState | None = self.match.sp_prepare_offer
+            next_q_idx = 0
+            if sp is not None:
+                order = list(sp.queue_order) if getattr(sp, "queue_order", None) else sorted(self.match.players.keys())
+                next_q_idx = len(order)
+                for q_i, q_uid in enumerate(order):
+                    if q_uid not in sp.picked_players:
+                        next_q_idx = q_i
+                        break
             out.append(
                 OutboundPacket(
                     MsgId.SP_PREPARATION_PICK_DN,
@@ -1518,9 +1677,10 @@ class AutoChessMatchController:
                                 choice=_clamp_s8(msg.slot_id if res.ok else -1),
                             ),
                             fin_ts=self._phase_end_ts,
-                            curr_queue_index=_clamp_s8(len(sp.picked_players) if sp else 0),
+                            curr_queue_index=_clamp_s8(next_q_idx),
                         )
                     ),
+                    broadcast=True,
                 )
             )
             alive_ids = {idx for idx, p in self.match.players.items() if p.alive}
@@ -1528,10 +1688,11 @@ class AutoChessMatchController:
                 self.match.state = GameState.PREPARE
                 self.match.sp_prepare_offer = None
                 self._phase_end_ts = self.now_ts() + self.config.prep_duration_sec
-                out.append(OutboundPacket(MsgId.CHANGE_STATUS_DN, ChangeStatusDn(scene_status=self.build_scene_status())))
+                out.append(OutboundPacket(MsgId.CHANGE_STATUS_DN, ChangeStatusDn(scene_status=self.build_scene_status()), broadcast=True))
                 self._record_audit("S->C", MsgId.CHANGE_STATUS_DN, f"R{self.match.round_num} SP_PREPARE -> PREPARE")
             else:
-                out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player))))
+                out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player)), target_uid_index=uid_index))
+                out.extend(self._observer_sync_packets(uid_index))
             return out
 
         if mid == MsgId.SHOP_REFRESH_UP:
@@ -1562,8 +1723,10 @@ class AutoChessMatchController:
                         preparation_status=self.build_preparation_status(player),
                     ),
                     req_id=req_id if req_id is not None else 0,
+                    target_uid_index=uid_index,
                 )
             )
+            out.extend(self._observer_sync_packets(uid_index))
             return out
 
         if mid == MsgId.SHOP_FROZE_UP:
@@ -1597,14 +1760,16 @@ class AutoChessMatchController:
                 replaced_equip_inst_id=replaced,
             )
             self._record_audit("C->S", mid, f"use_equip eq={msg.equip_chess_inst_id} -> char={msg.char_chess_inst_id} ok={ev.ok} err={ev.error}")
-            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player))))
+            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player)), target_uid_index=uid_index))
+            out.extend(self._observer_sync_packets(uid_index))
             return out
 
         if mid == MsgId.DESTROY_CHESS_UP:
             assert isinstance(msg, DestroyChessUp)
             res = sell_chess(self.match, player, msg.chess_inst_id)
             self._record_audit("C->S", mid, f"sell inst={msg.chess_inst_id} ok={res.ok} delta={res.gold_delta} gold={player.gold}")
-            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player))))
+            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player)), target_uid_index=uid_index))
+            out.extend(self._observer_sync_packets(uid_index))
             return out
 
         if mid == MsgId.CHANGE_POSITION_UP:
@@ -1622,16 +1787,19 @@ class AutoChessMatchController:
                             updated_bonds=self._build_bond_dtos(player),
                         )
                     ),
+                    target_uid_index=uid_index,
                 )
             )
-            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player))))
+            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player)), target_uid_index=uid_index))
+            out.extend(self._observer_sync_packets(uid_index, include_position=True))
             return out
 
         if mid == MsgId.SELF_CHOICE_PICK_UP:
             assert isinstance(msg, SelfChoicePickUp)
             res = resolve_self_choice(self.match, player, msg.slot_id)
             self._record_audit("C->S", mid, f"self_choice slot={msg.slot_id} ok={res.ok} err={res.error}")
-            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player))))
+            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player)), target_uid_index=uid_index))
+            out.extend(self._observer_sync_packets(uid_index))
             return out
 
         if mid == MsgId.USE_MAGIC_UP:
@@ -1651,7 +1819,8 @@ class AutoChessMatchController:
                 self._apply_position_updates(player, msg.unit_position_info)
             res = use_magic(self.match, player, msg.inst_id, grid_pos=magic_grid_pos)
             self._record_audit("C->S", mid, f"use_magic inst={msg.inst_id} pos={magic_grid_pos} ok={res.ok} err={res.error}")
-            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player))))
+            out.append(OutboundPacket(MsgId.PREPARATION_STATUS_DN, PreparationStatusDn(preparation_status=self.build_preparation_status(player)), target_uid_index=uid_index))
+            out.extend(self._observer_sync_packets(uid_index))
             return out
 
         if mid == MsgId.USE_PLAYER_SKILL_UP:
@@ -1761,6 +1930,9 @@ class AutoChessMatchController:
 
         if mid == MsgId.SELF_BATTLE_FINISH_UP:
             assert isinstance(msg, SelfBattleFinishUp)
+            if self.match.state != GameState.BATTLE or (msg.round > 0 and msg.round != self.match.round_num):
+                self._record_audit("C->S", mid, f"self_battle_finish ignored stale p={uid_index} msg_R={msg.round} cur={self.match.state.name}/R{self.match.round_num}")
+                return out
             if uid_index in self._round_self_finished:
                 out.append(OutboundPacket(MsgId.PLAYER_STATUS_DN, PlayerStatusDn(player_status=self.build_runtime_players())))
                 return out
@@ -1958,6 +2130,7 @@ class AutoChessMatchController:
                     OutboundPacket(
                         MsgId.PREPARATION_STATUS_DN,
                         PreparationStatusDn(preparation_status=self.build_preparation_status(killer)),
+                        target_uid_index=killer.uid_index,
                     )
                 )
             return out
@@ -1976,6 +2149,9 @@ class AutoChessMatchController:
 
         if mid == MsgId.HELP_BATTLE_FINISH_UP:
             assert isinstance(msg, HelpBattleFinishUp)
+            if self.match.state != GameState.HELP_BATTLE or (msg.round > 0 and msg.round != self.match.round_num):
+                self._record_audit("C->S", mid, f"help_battle_finish ignored stale p={uid_index} msg_R={msg.round} cur={self.match.state.name}/R{self.match.round_num}")
+                return out
             if uid_index in self._round_help_finished:
                 out.append(OutboundPacket(MsgId.PLAYER_STATUS_DN, PlayerStatusDn(player_status=self.build_runtime_players())))
                 return out
@@ -2121,20 +2297,46 @@ class AutoChessMatchController:
             return out
 
         if mid == MsgId.DEAD_AUTO_OB_UP:
+            alive_teammates = [
+                idx for idx, p in sorted(self.match.players.items()) if p.alive and idx != uid_index
+            ]
+            target_idx = alive_teammates[0] if alive_teammates else uid_index
+            target_player = self.match.players[target_idx]
+            if target_idx != uid_index:
+                self._observing[uid_index] = target_idx
             out.append(
                 OutboundPacket(
                     MsgId.DEAD_AUTO_OB_DN,
                     DeadAutoObDn(
-                        ob_index=self._wire_uid_index(uid_index),
+                        ob_index=self._wire_uid_index(target_idx),
                         state=AutoChessGameStateType(int(self.match.state)),
-                        preparation=self.build_preparation_status(player),
+                        preparation=self.build_preparation_status(target_player),
                     ),
                     req_id=req_id if req_id is not None else 0,
+                    target_uid_index=uid_index,
                 )
             )
             return out
 
-        if mid in (MsgId.OBSERVE_UP, MsgId.CANCEL_OBSERVE_UP):
+        if mid == MsgId.OBSERVE_UP:
+            assert isinstance(msg, ObserveUp)
+            target_idx = self._internal_uid_index(msg.ob_index)
+            if target_idx in self.match.players:
+                self._observing[uid_index] = target_idx
+                target_player = self.match.players[target_idx]
+                self._record_audit("C->S", mid, f"observe p={uid_index} -> target={target_idx}")
+                out.append(
+                    OutboundPacket(
+                        MsgId.PREPARATION_STATUS_DN,
+                        PreparationStatusDn(preparation_status=self.build_preparation_status(target_player)),
+                        target_uid_index=uid_index,
+                    )
+                )
+            return out
+
+        if mid == MsgId.CANCEL_OBSERVE_UP:
+            self._observing.pop(uid_index, None)
+            self._record_audit("C->S", mid, f"cancel_observe p={uid_index}")
             return out
 
         if mid == MsgId.SETTLE_LIKE_UP:
@@ -2175,14 +2377,51 @@ class AutoChessMatchController:
             return out
 
         if mid == MsgId.QUIT_UP:
-            self._record_audit("C->S", mid, "quit_up")
-            self.match.state = GameState.END
+            self._record_audit("C->S", mid, f"quit_up p={uid_index}")
+            other_alive = [p for idx, p in self.match.players.items() if idx != uid_index and p.alive]
+            if not other_alive:
+                self.match.state = GameState.END
+                out.append(
+                    OutboundPacket(
+                        MsgId.PLAYER_KICK_DN,
+                        PlayerKickDn(reason=AutoChessBattleSceneEndReasonType.SCENE_END_QUITE),
+                        broadcast=True,
+                    )
+                )
+                return out
+            # Multiplayer: only mark the quitting player eliminated so teammates continue cleanly
+            player.alive = False
+            player.hp = 0
+            self._online_uid_indices.discard(uid_index)
+            self._observing.pop(uid_index, None)
+            _release_dead_player_pools_safe(self.match, player)
             out.append(
                 OutboundPacket(
                     MsgId.PLAYER_KICK_DN,
                     PlayerKickDn(reason=AutoChessBattleSceneEndReasonType.SCENE_END_QUITE),
+                    target_uid_index=uid_index,
                 )
             )
+            out.append(
+                OutboundPacket(
+                    MsgId.PLAYER_STATUS_DN,
+                    PlayerStatusDn(player_status=self.build_runtime_players()),
+                    broadcast=True,
+                )
+            )
+            # Release any multiplayer barrier the quitter was blocking
+            if self.match.state == GameState.PREPARE and all(p.ready for p in other_alive):
+                next_state = finish_prep_round(self.match)
+                self._phase_end_ts = self.now_ts() + self.config.battle_duration_sec
+                out.append(OutboundPacket(MsgId.CHANGE_STATUS_DN, ChangeStatusDn(scene_status=self.build_scene_status()), broadcast=True))
+                self._record_audit("S->C", MsgId.CHANGE_STATUS_DN, f"quit unblocked PREPARE -> {next_state.name}")
+            elif self.match.state == GameState.SP_PREPARE and self.match.sp_prepare_offer is not None:
+                rem_ids = {p.uid_index for p in other_alive}
+                if rem_ids.issubset(self.match.sp_prepare_offer.picked_players):
+                    self.match.state = GameState.PREPARE
+                    self.match.sp_prepare_offer = None
+                    self._phase_end_ts = self.now_ts() + self.config.prep_duration_sec
+                    out.append(OutboundPacket(MsgId.CHANGE_STATUS_DN, ChangeStatusDn(scene_status=self.build_scene_status()), broadcast=True))
             return out
 
         logger.warning("Unhandled inbound AutoChess msg_id=%s", mid)
@@ -2317,6 +2556,8 @@ class AutoChessTcpServer:
         self._server: asyncio.AbstractServer | None = None
         self._clients: set[asyncio.StreamWriter] = set()
         self._client_uids: dict[asyncio.StreamWriter, str] = {}
+        self._writer_by_uid_index: dict[int, asyncio.StreamWriter] = {}
+        self._uid_index_by_writer: dict[asyncio.StreamWriter, int] = {}
         self._boss_task: asyncio.Task[None] | None = None
         self._stop_event: asyncio.Event | None = None
 
@@ -2351,25 +2592,71 @@ class AutoChessTcpServer:
                 pass
         self._clients.clear()
         self._client_uids.clear()
+        self._writer_by_uid_index.clear()
+        self._uid_index_by_writer.clear()
         if self._server is not None:
             self._server.close()
             await self._server.wait_closed()
             self._server = None
 
+    def _drop_writer(self, writer: asyncio.StreamWriter) -> str | None:
+        self._clients.discard(writer)
+        uid = self._client_uids.pop(writer, None)
+        uid_idx = self._uid_index_by_writer.pop(writer, None)
+        if uid_idx is not None and self._writer_by_uid_index.get(uid_idx) is writer:
+            self._writer_by_uid_index.pop(uid_idx, None)
+        return uid
+
     async def broadcast(self, packets: Sequence[OutboundPacket]) -> None:
         if not packets or not self._clients:
             return
-        raw = b"".join(encode_packet(p.msg_id, p.msg, req_id=p.req_id) for p in packets)
+        # When broadcasting CHANGE_STATUS_DN in 3-4P BOSS_BATTLE, tailor each client's boss group cleanly
+        need_per_client = (
+            len(self.controller.match.players) > 2
+            and self.controller.match.state == GameState.BOSS_BATTLE
+            and any(p.msg_id == MsgId.CHANGE_STATUS_DN for p in packets)
+        )
         dead: list[asyncio.StreamWriter] = []
-        for writer in list(self._clients):
-            try:
-                writer.write(raw)
-                await writer.drain()
-            except Exception:
-                dead.append(writer)
+        if not need_per_client:
+            raw = b"".join(encode_packet(p.msg_id, p.msg, req_id=p.req_id) for p in packets)
+            for writer in list(self._clients):
+                try:
+                    writer.write(raw)
+                    await writer.drain()
+                except Exception:
+                    dead.append(writer)
+        else:
+            for writer in list(self._clients):
+                u_idx = self._uid_index_by_writer.get(writer)
+                chunks: list[bytes] = []
+                for p in packets:
+                    if p.msg_id == MsgId.CHANGE_STATUS_DN and u_idx is not None:
+                        custom = ChangeStatusDn(scene_status=self.controller.build_scene_status(for_uid_index=u_idx))
+                        chunks.append(encode_packet(p.msg_id, custom, req_id=p.req_id))
+                    else:
+                        chunks.append(encode_packet(p.msg_id, p.msg, req_id=p.req_id))
+                try:
+                    writer.write(b"".join(chunks))
+                    await writer.drain()
+                except Exception:
+                    dead.append(writer)
         for w in dead:
-            self._clients.discard(w)
-            self._client_uids.pop(w, None)
+            self._drop_writer(w)
+
+    async def push_packets(self, packets: Sequence[OutboundPacket]) -> None:
+        """Route server-initiated packets respecting target_uid_index vs broadcast."""
+        if not packets or not self._clients:
+            return
+        for pkt in packets:
+            if pkt.target_uid_index is not None:
+                dst = self._writer_by_uid_index.get(pkt.target_uid_index)
+                if dst is not None and dst in self._clients:
+                    try:
+                        await self._send_to(dst, [pkt])
+                    except Exception:
+                        self._drop_writer(dst)
+            else:
+                await self.broadcast([pkt])
 
     async def _send_to(self, writer: asyncio.StreamWriter, packets: Sequence[OutboundPacket]) -> None:
         if not packets:
@@ -2377,6 +2664,33 @@ class AutoChessTcpServer:
         raw = b"".join(encode_packet(p.msg_id, p.msg, req_id=p.req_id) for p in packets)
         writer.write(raw)
         await writer.drain()
+
+    async def _dispatch_outbound(
+        self,
+        sender_writer: asyncio.StreamWriter,
+        packets: Sequence[OutboundPacket],
+    ) -> None:
+        if not packets:
+            return
+        broadcast_mids = {
+            MsgId.CHANGE_STATUS_DN,
+            MsgId.PLAYER_STATUS_DN,
+            MsgId.SP_PREPARATION_PICK_DN,
+            MsgId.CHAT_DN,
+            MsgId.BROADCAST_DN,
+            MsgId.SETTLE_LIKE_DN,
+        }
+        for pkt in packets:
+            if pkt.target_uid_index is not None:
+                dst = self._writer_by_uid_index.get(pkt.target_uid_index)
+                if dst is not None and dst in self._clients:
+                    await self._send_to(dst, [pkt])
+                elif self._uid_index_by_writer.get(sender_writer) == pkt.target_uid_index:
+                    await self._send_to(sender_writer, [pkt])
+            elif pkt.broadcast is True or (pkt.broadcast is None and pkt.msg_id in broadcast_mids):
+                await self.broadcast([pkt])
+            else:
+                await self._send_to(sender_writer, [pkt])
 
     async def _boss_ticker_loop(self) -> None:
         interval = max(0.01, float(self.controller.config.boss_tick_interval_sec))
@@ -2419,39 +2733,34 @@ class AutoChessTcpServer:
                     except Exception as exc:
                         logger.exception("Error handling AutoChess packet msg_id=%s: %s", msg_id, exc)
                         continue
+                    if msg_id == MsgId.COMMON_JOIN_UP and uid and uid in self.controller._connected_uids:
+                        u_idx = self.controller._connected_uids[uid]
+                        self._writer_by_uid_index[u_idx] = writer
+                        self._uid_index_by_writer[writer] = u_idx
                     if replies:
                         logger.info(
                             "AutoChess TCP tx %s",
-                            [(int(r.msg_id), r.req_id) for r in replies],
+                            [(int(r.msg_id), r.req_id, r.target_uid_index, r.broadcast) for r in replies],
                         )
-                        if len(self._clients) > 1:
-                            broadcast_mids = {
-                                MsgId.CHANGE_STATUS_DN,
-                                MsgId.PLAYER_STATUS_DN,
-                                MsgId.SP_PREPARATION_PICK_DN,
-                                MsgId.CHAT_DN,
-                                MsgId.BROADCAST_DN,
-                                MsgId.SETTLE_LIKE_DN,
-                            }
-                            for r in replies:
-                                if r.msg_id in broadcast_mids:
-                                    await self.broadcast([r])
-                                else:
-                                    await self._send_to(writer, [r])
-                        else:
-                            await self._send_to(writer, replies)
+                        await self._dispatch_outbound(writer, replies)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             logger.debug("AutoChess client disconnected (%s)", exc)
         finally:
-            self._clients.discard(writer)
-            self._client_uids.pop(writer, None)
+            dropped_uid = self._drop_writer(writer)
             try:
                 writer.close()
                 await writer.wait_closed()
             except Exception:
                 pass
+            if dropped_uid:
+                disc_pkts = self.controller.on_client_disconnect(dropped_uid)
+                if disc_pkts and self._clients:
+                    try:
+                        await self.broadcast(disc_pkts)
+                    except Exception:
+                        pass
 
 
 class AutoChessServerThread:
@@ -2528,10 +2837,10 @@ class AutoChessServerThread:
         self._loop = None
 
     def push_sync(self, packets: Sequence[OutboundPacket]) -> None:
-        """Broadcast server-initiated packets to connected clients from any thread."""
+        """Send/broadcast server-initiated packets to connected clients from any thread."""
         loop = self._loop
         if loop is not None and loop.is_running():
-            fut = asyncio.run_coroutine_threadsafe(self.tcp_server.broadcast(packets), loop)
+            fut = asyncio.run_coroutine_threadsafe(self.tcp_server.push_packets(packets), loop)
             fut.result(timeout=5.0)
 
     def __enter__(self) -> AutoChessServerThread:

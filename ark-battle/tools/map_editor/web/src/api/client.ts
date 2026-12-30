@@ -497,6 +497,8 @@ export interface AutoChessModeItem {
   mode_id: string;
   name: string;
   code: string;
+  mode_type?: number;
+  is_multi?: boolean;
   difficulty: number;
   max_rounds: number;
   active_bond_count: number;
@@ -677,6 +679,12 @@ export interface AutoChessLaunchRequest {
   enemy_types?: string[] | null;
   seed?: number;
   nick_name?: string;
+  nick_names?: string[];
+  player_count?: number;
+  host_lan?: boolean;
+  dedicated_only?: boolean;
+  lan_port?: number;
+  lan_http_port?: number;
   default_potential_rank?: number;
   banned_bond_ids?: string[] | null;
   ban_mode?: "standard" | "custom" | "none";
@@ -692,12 +700,49 @@ export interface AutoChessLaunchRequest {
   dry_run?: boolean;
 }
 
+export interface AutoChessPlayerStatusItem {
+  index: number;
+  wire_index: number;
+  uid: string;
+  nick_name: string;
+  online: boolean;
+  loading_ready: boolean;
+  ready: boolean;
+  alive: boolean;
+  hp: number;
+  max_hp: number;
+  gold: number;
+  shop_level: number;
+  deployed: number;
+  max_deploy: number;
+  hand: number;
+  win_streak: number;
+  active_bonds: { bond_id: string; count: number; layer: number }[];
+}
+
+export interface AutoChessLanInfo {
+  enabled: boolean;
+  dedicated_only: boolean;
+  advertise_host: string;
+  tcp_address: string;
+  tcp_port: number;
+  http_port: number | null;
+  join_url: string | null;
+  status_url: string | null;
+  player_count: number;
+  online_count: number;
+  loading_ready_count: number;
+  windows_join_cmd: string | null;
+  mac_join_cmd: string | null;
+}
+
 export interface AutoChessStatusResponse {
   ok: boolean;
   running: boolean;
   pid: number | null;
   exit_code: number | null;
   server_address: string | null;
+  lan?: AutoChessLanInfo | null;
   meta: Record<string, unknown>;
   match: {
     version_id?: string;
@@ -707,6 +752,10 @@ export interface AutoChessStatusResponse {
     mode_id: string;
     stage_id: string;
     boss_id: string | null;
+    player_count?: number;
+    online_count?: number;
+    loading_ready_count?: number;
+    players?: AutoChessPlayerStatusItem[];
     player: {
       hp: number;
       max_hp: number;
@@ -722,6 +771,7 @@ export interface AutoChessStatusResponse {
       boss_id: string;
       cur_hp: number;
       max_hp: number;
+      team_hp?: number;
       frame_seq: number;
       boss_dead: boolean;
     } | null;

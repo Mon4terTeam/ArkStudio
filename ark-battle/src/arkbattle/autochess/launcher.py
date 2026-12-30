@@ -358,6 +358,7 @@ def collect_mode_wave_levels(
                 _add(e.level_id)
 
     _add(catalog.const_data.escaped_single_level_id)
+    _add(catalog.const_data.escaped_multi_level_id)
     _add(catalog.const_data.enemy_data_level_id)
     return levels
 
@@ -486,6 +487,8 @@ def build_autochess_battle_spec(
     custom_manifest_path: str | Path | None = None,
     assembled: AssembledLaunch | None = None,
     player_diy_slots: Mapping[str, Any] | None = None,
+    enable_multi_player: bool | None = None,
+    player_uid: str | None = None,
     extra_pre_lua: str = "",
 ) -> BattleSpec:
     """Create a ``BattleSpec`` configured for direct-boot AutoChess against ``server_address``."""
@@ -557,6 +560,16 @@ def build_autochess_battle_spec(
     if extra_pre_lua:
         pre_lua_parts.append(extra_pre_lua)
 
+    eff_multi = (
+        bool(enable_multi_player)
+        if enable_multi_player is not None
+        else (
+            len(config.player_uids or ()) > 1
+            or str(config.mode_id or "").startswith("mode_multi_")
+        )
+    )
+    eff_player_uid = str(player_uid or config.player_uid)
+
     spec = BattleSpec(
         stage=stage_spec.level_id,
         mode="AUTOCHESS",
@@ -571,9 +584,9 @@ def build_autochess_battle_spec(
             "scene_id": config.scene_id,
             "server_address": server_address,
             "server_token": config.server_token,
-            "player_uid": config.player_uid,
+            "player_uid": eff_player_uid,
             "skin_id": config.skin_id,
-            "enable_multi_player": False,
+            "enable_multi_player": eff_multi,
             "sync_timestamp": config.sync_timestamp,
             "preload_waves": wave_levels,
             "preload_traps": trap_keys,

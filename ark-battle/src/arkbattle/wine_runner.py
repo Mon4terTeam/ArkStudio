@@ -890,25 +890,25 @@ class WinePlayerRunner:
                 headless=spec.headless,
             )
 
-        # Provide a short drive_c symlink alias for prepared resources under Wine so
-        # deeply nested official AB paths (e.g. AutoChess sub-scenes, ~180 chars) stay
-        # strictly below Windows MAX_PATH (260) and never trigger \\?\ + 8.3 issues.
-        if not self.is_windows:
-            try:
-                inv_path = self.runtime_dir / "prepared-resources.json"
-                if inv_path.is_file():
-                    import json as _json
+        # Provide a short symlink/junction alias for prepared resources so deeply nested
+        # official AB paths (e.g. AutoChess sub-scenes, ~168 chars) stay strictly below
+        # Windows MAX_PATH (260) on BOTH Wine and native Windows.
+        try:
+            inv_path = self.runtime_dir / "prepared-resources.json"
+            if inv_path.is_file():
+                import json as _json
 
-                    inv_data = _json.loads(inv_path.read_text(encoding="utf-8"))
-                    res_root = inv_data.get("resource_root")
-                    if isinstance(res_root, str) and res_root:
-                        if len(res_root) >= 3 and res_root[1:3] in (":\\", ":/") and res_root[0].upper() == "Z":
-                            res_root_p = Path(res_root[2:].replace("\\", "/"))
-                        else:
-                            res_root_p = Path(res_root.replace("\\", "/"))
-                        if not res_root_p.is_absolute():
-                            res_root_p = (self.runtime_dir / res_root_p).resolve()
-                        if res_root_p.is_dir():
+                inv_data = _json.loads(inv_path.read_text(encoding="utf-8"))
+                res_root = inv_data.get("resource_root")
+                if isinstance(res_root, str) and res_root:
+                    if not self.is_windows and len(res_root) >= 3 and res_root[1:3] in (":\\", ":/") and res_root[0].upper() == "Z":
+                        res_root_p = Path(res_root[2:].replace("\\", "/"))
+                    else:
+                        res_root_p = Path(res_root.replace("\\", "/") if not self.is_windows else res_root)
+                    if not res_root_p.is_absolute():
+                        res_root_p = (self.runtime_dir / res_root_p).resolve()
+                    if res_root_p.is_dir():
+                        if not self.is_windows:
                             alias_link = self.wineprefix / "drive_c" / "arkres"
                             if alias_link.is_symlink():
                                 if alias_link.resolve() != res_root_p.resolve():
@@ -919,8 +919,41 @@ class WinePlayerRunner:
                                 alias_link.symlink_to(res_root_p)
                             if alias_link.is_symlink():
                                 env["ARK_UNITY_RESOURCE_ALIAS"] = r"C:\arkres"
-            except Exception:
-                pass
+                        elif len(str(res_root_p)) > 55 and not env.get("ARK_UNITY_RESOURCE_ALIAS"):
+                            # Create an NTFS junction at the shortest writable anchor inside our workspace/state tree
+                            candidates: list[Path] = []
+                            env_alias_dir = os.environ.get("ARK_UNITY_ALIAS_DIR", "").strip()
+                            if env_alias_dir:
+                                candidates.append(Path(env_alias_dir) / "r")
+                            # Walk up from runtime_dir toward workspace root (stay inside repo/ArkTest, never root drive)
+                            st_p = spec.state_dir.resolve() if spec.state_dir is not None else self.runtime_dir.parent.parent
+                            if st_p.parent.parent != st_p.parent:
+                                candidates.append(st_p.parent.parent / ".arkres")
+                            candidates.append(st_p.parent / ".arkres")
+                            candidates.append(st_p / "r")
+                            for cand in candidates:
+                                if len(str(cand)) >= len(str(res_root_p)):
+                                    continue
+                                try:
+                                    if cand.exists() or cand.is_symlink():
+                                        if cand.resolve() == res_root_p.resolve():
+                                            env["ARK_UNITY_RESOURCE_ALIAS"] = str(cand)
+                                            break
+                                        subprocess.run(["cmd", "/c", "rmdir", str(cand)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+                                    cand.parent.mkdir(parents=True, exist_ok=True)
+                                    mk = subprocess.run(
+                                        ["cmd", "/c", "mklink", "/J", str(cand), str(res_root_p)],
+                                        stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL,
+                                        check=False,
+                                    )
+                                    if mk.returncode == 0 and cand.is_dir():
+                                        env["ARK_UNITY_RESOURCE_ALIAS"] = str(cand)
+                                        break
+                                except OSError:
+                                    continue
+        except Exception:
+            pass
 
         player_exe = self.runtime_dir / "ArkStudioPlayer.exe"
         player_args = [

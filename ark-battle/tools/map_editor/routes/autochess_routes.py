@@ -24,6 +24,7 @@ from map_editor._paths import DEFAULT_MERGED_MANIFESTS_DIR, DEFAULT_PLAY_RUNTIME
 ensure_sys_paths()
 
 from arkbattle.autochess.catalog import AutoChessCatalog, AutoChessCatalogError  # noqa: E402
+from arkbattle.autochess.lan_server import AutoChessLanHost  # noqa: E402
 from arkbattle.autochess.launcher import build_autochess_battle_spec  # noqa: E402
 from arkbattle.autochess.server import AutoChessServerConfig, AutoChessServerThread  # noqa: E402
 from arkbattle.client_tables import STATE, load_level_data  # noqa: E402
@@ -239,6 +240,7 @@ class AutoChessWebManager:
         self._catalogs: dict[str, AutoChessCatalog] = {}
         self._stage_previews: dict[str, dict[str, Any] | None] = {}
         self._default_version_id: str | None = None
+        self._lan_host: AutoChessLanHost | None = None
         self._server: AutoChessServerThread | None = None
         self._handle: PlayerProcessHandle | None = None
         self._meta: dict[str, Any] = {}
@@ -280,18 +282,23 @@ class AutoChessWebManager:
             if m_id.startswith("mode_single_"):
                 tail = m_id.removeprefix("mode_single_")
                 return (1, int(tail) if tail.isdigit() else 999, m_id)
-            return (2 + int(m.mode_type), int(m.difficulty), m_id)
+            if m_id.startswith("mode_multi_"):
+                order = {"mode_multi_funny": 0, "mode_multi_normal": 1, "mode_multi_hard": 2, "mode_multi_abyss": 3}
+                return (2, order.get(m_id, 10 + int(m.difficulty)), m_id)
+            return (3 + int(m.mode_type), int(m.difficulty), m_id)
 
         modes = []
         for mid in sorted(cat.modes.keys(), key=_mode_sort_key):
             m = cat.modes[mid]
-            if m.mode_type != 1:
-                continue  # Single-player solo modes
+            if m.mode_type not in (1, 2):
+                continue  # Single-player (1) & Multi-player (2) modes
             modes.append(
                 {
                     "mode_id": m.mode_id,
                     "name": m.name or m.mode_id,
                     "code": m.code,
+                    "mode_type": int(m.mode_type),
+                    "is_multi": bool(m.mode_type == 2),
                     "difficulty": m.difficulty,
                     "max_rounds": cat.get_max_rounds(m.mode_id),
                     "active_bond_count": len(cat.get_mode_active_bonds(m.mode_id)),
@@ -460,8 +467,15 @@ class AutoChessWebManager:
                     proc_running = True
                 else:
                     exit_code = int(rc)
-                    # Auto-stop TCP server once player process exits cleanly
-                    if self._server is not None:
+                    # Auto-stop TCP/LAN server once local player process exits cleanly
+                    if self._lan_host is not None:
+                        try:
+                            self._lan_host.stop()
+                        except Exception:
+                            pass
+                        self._lan_host = None
+                        self._server = None
+                    elif self._server is not None:
                         try:
                             self._server.stop()
                         except Exception:
@@ -469,17 +483,52 @@ class AutoChessWebManager:
                         self._server = None
                     self._handle = None
 
+            dedicated_running = bool(
+                self._lan_host is not None and self._handle is None and self._meta.get("dedicated_only")
+            )
+            running = proc_running or dedicated_running
+
             srv = self._server
+            lan = self._lan_host
             match_snap: dict[str, Any] | None = None
+            lan_snap: dict[str, Any] | None = None
             audit_tail: list[dict[str, Any]] = []
             server_address: str | None = None
             if srv is not None:
-                server_address = srv.address
-                m = srv.controller.match
+                server_address = lan.advertised_tcp_address if lan is not None else srv.address
+                ctrl = srv.controller
+                m = ctrl.match
                 p = m.players.get(0)
                 ls = m.boss_lockstep
+                nicks = ctrl.config.nick_names or (ctrl.config.nick_name,)
+                players_list = [
+                    {
+                        "index": idx,
+                        "wire_index": idx + 1,
+                        "uid": pl.uid,
+                        "nick_name": nicks[idx] if idx < len(nicks) else f"队友 {idx + 1}",
+                        "online": idx in ctrl._online_uid_indices,
+                        "loading_ready": idx in ctrl._loading_ready,
+                        "ready": bool(pl.ready),
+                        "alive": bool(pl.alive),
+                        "hp": pl.hp,
+                        "max_hp": pl.max_hp,
+                        "gold": pl.gold,
+                        "shop_level": pl.shop_level,
+                        "deployed": len(pl.board_chesses()),
+                        "max_deploy": pl.max_deploy_cnt,
+                        "hand": len(pl.deck_chesses()),
+                        "win_streak": pl.win_streak,
+                        "active_bonds": [
+                            {"bond_id": bid, "count": b.count, "layer": b.layer + b.temp_layer}
+                            for bid, b in sorted(pl.bonds.items())
+                            if b.active
+                        ],
+                    }
+                    for idx, pl in sorted(m.players.items())
+                ]
                 match_snap = {
-                    "version_id": srv.controller.catalog.version_id,
+                    "version_id": ctrl.catalog.version_id,
                     "state": m.state.name,
                     "round": m.round_num,
                     "max_rounds": m.max_rounds,
@@ -488,6 +537,10 @@ class AutoChessWebManager:
                     "boss_id": m.boss_id,
                     "banned_bond_ids": list(m.banned_bond_ids),
                     "global_effects": list(m.global_effects),
+                    "player_count": len(m.players),
+                    "online_count": len(ctrl._online_uid_indices),
+                    "loading_ready_count": len(ctrl._loading_ready),
+                    "players": players_list,
                     "player": (
                         {
                             "hp": p.hp,
@@ -512,6 +565,7 @@ class AutoChessWebManager:
                             "boss_id": ls.boss_id,
                             "cur_hp": ls.cur_hp,
                             "max_hp": ls.max_hp,
+                            "team_hp": ls.team_hp,
                             "frame_seq": ls.frame_seq,
                             "boss_dead": ls.boss_dead,
                         }
@@ -519,14 +573,49 @@ class AutoChessWebManager:
                         else None
                     ),
                 }
-                audit_tail = srv.controller.get_audit_log(20)
+                if lan is not None:
+                    join_url = (
+                        f"http://{lan.advertise_host}:{lan.http_port}/join-info"
+                        if lan.http_port is not None
+                        else None
+                    )
+                    status_url = (
+                        f"http://{lan.advertise_host}:{lan.http_port}/status"
+                        if lan.http_port is not None
+                        else None
+                    )
+                    lan_snap = {
+                        "enabled": True,
+                        "dedicated_only": bool(self._meta.get("dedicated_only")),
+                        "advertise_host": lan.advertise_host,
+                        "tcp_address": lan.advertised_tcp_address,
+                        "tcp_port": lan.tcp_port,
+                        "http_port": lan.http_port,
+                        "join_url": join_url,
+                        "status_url": status_url,
+                        "player_count": len(m.players),
+                        "online_count": len(ctrl._online_uid_indices),
+                        "loading_ready_count": len(ctrl._loading_ready),
+                        "windows_join_cmd": (
+                            f'E:\\Games\\ArkTest\\lan-client\\join_lan.cmd --join-url "{join_url}"'
+                            if join_url
+                            else None
+                        ),
+                        "mac_join_cmd": (
+                            f'PYTHONPATH=src .venv/bin/python tools/autochess_lan_client.py --join-url "{join_url}" --slot lan_p2'
+                            if join_url
+                            else None
+                        ),
+                    }
+                audit_tail = ctrl.get_audit_log(20)
 
             return {
                 "ok": True,
-                "running": proc_running,
+                "running": running,
                 "pid": pid,
                 "exit_code": exit_code,
                 "server_address": server_address,
+                "lan": lan_snap,
                 "meta": dict(self._meta),
                 "match": match_snap,
                 "audit_tail": audit_tail,
@@ -540,7 +629,14 @@ class AutoChessWebManager:
                 except Exception:
                     pass
                 self._handle = None
-            if self._server is not None:
+            if self._lan_host is not None:
+                try:
+                    self._lan_host.stop()
+                except Exception:
+                    pass
+                self._lan_host = None
+                self._server = None
+            elif self._server is not None:
                 try:
                     self._server.stop()
                 except Exception:
@@ -682,12 +778,51 @@ class AutoChessWebManager:
             if cleaned_diy:
                 diy_selections = cleaned_diy
 
+        mode_obj = catalog.modes[mode_id]
+        is_multi_mode = (mode_obj.mode_type == 2) or mode_id.startswith("mode_multi_")
+        raw_pc = body.get("player_count")
+        player_count = max(1, min(4, int(raw_pc))) if raw_pc is not None else (2 if is_multi_mode else 1)
+        host_lan = bool(body.get("host_lan", player_count > 1 or is_multi_mode))
+        dedicated_only = bool(body.get("dedicated_only", False))
+        lan_port = int(body.get("lan_port", 19100) or 0)
+        lan_http_port = int(body.get("lan_http_port", 19101) or 0)
+
+        raw_nicks = body.get("nick_names")
+        nick_names_list: list[str] = []
+        if isinstance(raw_nicks, list):
+            nick_names_list = [str(x).strip() for x in raw_nicks if str(x).strip()]
+        if not nick_names_list:
+            nick_names_list = [nick_name]
+        while len(nick_names_list) < player_count:
+            nick_names_list.append(f"队友 {len(nick_names_list) + 1}")
+        nick_names = tuple(nick_names_list[:player_count])
+
+        raw_bands = body.get("band_ids")
+        band_ids_list: list[str] = []
+        if isinstance(raw_bands, list):
+            for rb in raw_bands:
+                bid_s = str(rb).strip()
+                if bid_s:
+                    if bid_s not in catalog.bands:
+                        raise ValueError(f"未知卫戍策略(分队): {bid_s}")
+                    band_ids_list.append(bid_s)
+        if not band_ids_list:
+            band_ids_list = [band_id]
+        while len(band_ids_list) < player_count:
+            band_ids_list.append(band_id)
+        band_ids = tuple(band_ids_list[:player_count])
+
         eff_display = _resolve_display(display_override)
         plan_summary = {
             "ok": True,
             "dry_run": dry_run,
             "version_id": catalog.version_id,
             "mode_id": mode_id,
+            "is_multi": is_multi_mode,
+            "player_count": player_count,
+            "host_lan": host_lan,
+            "dedicated_only": dedicated_only,
+            "nick_names": list(nick_names),
             "stage_id": stage_id,
             "band_id": band_id,
             "boss_id": boss_id,
@@ -713,102 +848,160 @@ class AutoChessWebManager:
         }
         if dry_run:
             return plan_summary
-        if not eff_display:
+        if not dedicated_only and not eff_display:
             raise ValueError("未检测到可用图形显示 (DISPLAY 未设置)，无法打开游玩窗口")
 
         with self._lock:
             self.stop()
 
-            srv_cfg = AutoChessServerConfig(
-                version_id=catalog.version_id,
-                mode_id=mode_id,
-                stage_id=stage_id,
-                band_id=band_id,
-                boss_id=boss_id,
-                hidden_boss_id=hidden_boss_id,
-                seed=seed,
-                nick_name=nick_name,
-                enemy_types=enemy_types,
-                balance_overrides=eff_balance_overrides or None,
-                rule_overrides=eff_rule_overrides,
-                squad_overrides=squad_overrides,
-                banned_bond_ids=banned_bond_ids,
-                diy_selections=diy_selections,
-                default_potential_rank=default_potential_rank,
-            )
-            server = AutoChessServerThread(catalog, srv_cfg, host="127.0.0.1", port=0)
-            address = server.start()
-            try:
-                p0 = server.controller.match.players.get(0)
-                battle_spec = build_autochess_battle_spec(
-                    catalog,
-                    address,
-                    srv_cfg,
-                    stage_id=server.controller.match.stage_id,
-                    boss_id=server.controller.match.boss_id,
-                    hidden_boss_id=server.controller.match.hidden_boss_id,
-                    active_bonds=server.controller.match.active_bond_ids,
-                    preload_all_shop_operators=True,
-                    preload_traps=True,
-                    assembled=assembled,
-                    player_diy_slots=p0.diy_slots if p0 is not None else None,
-                )
+            lan_host: AutoChessLanHost | None = None
+            server: AutoChessServerThread
+            srv_cfg: AutoChessServerConfig
+            local_tcp_address: str
 
-                run_id = f"autochess_{int(time.time())}_{os.getpid()}"
-                run_dir = (self.play_runtime_dir / run_id).resolve()
-                run_dir.mkdir(parents=True, exist_ok=True)
-                runtime_dir = (STATE / "runtimes" / self.slot).resolve()
-                wineprefix = (STATE.parent / "wineprefixes" / self.slot).resolve()
-                records_dir = (STATE / "records").resolve()
-                records_dir.mkdir(parents=True, exist_ok=True)
-
-                config_path, _prep_meta, _n2i, _stage_obj = prepare_battle_config(
-                    battle_spec,
-                    state=STATE,
-                    runtime_dir=runtime_dir,
-                    slot=self.slot,
-                )
-
-                unity_log = run_dir / "unity-player.log"
-                wine_log = run_dir / "wine-stderr.log"
-                runner = WinePlayerRunner(wineprefix, runtime_dir)
-                handle = runner.spawn_player(
-                    PlayerLaunchSpec(
-                        wineprefix=wineprefix,
-                        runtime_dir=runtime_dir,
-                        config_path=config_path,
-                        records_dir=records_dir,
-                        unity_log=unity_log,
-                        wine_log=wine_log,
-                        headless=False,
-                        offscreen_gpu=False,
-                        window_size=self.window_size,
-                        renderer="vulkan",
-                        pause_on_start=False,
-                        display=None if sys.platform in ("darwin", "win32") else eff_display,
-                        use_xvfb=False,
-                        use_virtual_desktop=False,
-                        software_gl=False,
-                        slot=self.slot,
-                        state_dir=STATE,
-                        detached=True,
+            if host_lan or player_count > 1 or dedicated_only:
+                def _make_lan_host(p_tcp: int, p_http: int) -> AutoChessLanHost:
+                    return AutoChessLanHost(
+                        host="0.0.0.0",
+                        port=p_tcp,
+                        http_port=p_http,
+                        version_id=catalog.version_id,
+                        mode_id=mode_id,
+                        stage_id=stage_id,
+                        boss_id=boss_id,
+                        hidden_boss_id=hidden_boss_id,
+                        seed=seed,
+                        player_count=player_count,
+                        nick_names=nick_names,
+                        band_ids=band_ids,
+                        banned_bond_ids=banned_bond_ids,
+                        diy_selections=diy_selections,
+                        squad_overrides=squad_overrides,
+                        default_potential_rank=default_potential_rank,
+                        enemy_types=enemy_types,
+                        balance_overrides=eff_balance_overrides or None,
+                        rule_overrides=eff_rule_overrides,
+                        client_overrides=eff_client_overrides,
+                        pack_ids=pack_ids,
+                        catalog=catalog,
+                        assembled=assembled,
                     )
+
+                lan_host = _make_lan_host(lan_port, lan_http_port)
+                try:
+                    lan_host.start()
+                except OSError:
+                    lan_host.stop()
+                    lan_host = _make_lan_host(0, 0)
+                    lan_host.start()
+                server = lan_host.server
+                srv_cfg = lan_host.config
+                local_tcp_address = f"127.0.0.1:{lan_host.tcp_port}"
+            else:
+                srv_cfg = AutoChessServerConfig(
+                    version_id=catalog.version_id,
+                    mode_id=mode_id,
+                    stage_id=stage_id,
+                    band_id=band_id,
+                    boss_id=boss_id,
+                    hidden_boss_id=hidden_boss_id,
+                    seed=seed,
+                    nick_name=nick_name,
+                    enemy_types=enemy_types,
+                    balance_overrides=eff_balance_overrides or None,
+                    rule_overrides=eff_rule_overrides,
+                    squad_overrides=squad_overrides,
+                    banned_bond_ids=banned_bond_ids,
+                    diy_selections=diy_selections,
+                    default_potential_rank=default_potential_rank,
                 )
+                server = AutoChessServerThread(catalog, srv_cfg, host="127.0.0.1", port=0)
+                local_tcp_address = server.start()
+
+            handle: PlayerProcessHandle | None = None
+            unity_log: Path | None = None
+            try:
+                if not dedicated_only:
+                    p0 = server.controller.match.players.get(0)
+                    battle_spec = build_autochess_battle_spec(
+                        catalog,
+                        local_tcp_address,
+                        srv_cfg,
+                        stage_id=server.controller.match.stage_id,
+                        boss_id=server.controller.match.boss_id,
+                        hidden_boss_id=server.controller.match.hidden_boss_id,
+                        active_bonds=server.controller.match.active_bond_ids,
+                        preload_all_shop_operators=True,
+                        preload_traps=True,
+                        assembled=assembled,
+                        player_diy_slots=p0.diy_slots if p0 is not None else None,
+                        enable_multi_player=(player_count > 1 or is_multi_mode),
+                        player_uid=srv_cfg.player_uids[0] if srv_cfg.player_uids else srv_cfg.player_uid,
+                    )
+
+                    run_id = f"autochess_{int(time.time())}_{os.getpid()}"
+                    run_dir = (self.play_runtime_dir / run_id).resolve()
+                    run_dir.mkdir(parents=True, exist_ok=True)
+                    runtime_dir = (STATE / "runtimes" / self.slot).resolve()
+                    wineprefix = (STATE.parent / "wineprefixes" / self.slot).resolve()
+                    records_dir = (STATE / "records").resolve()
+                    records_dir.mkdir(parents=True, exist_ok=True)
+
+                    config_path, _prep_meta, _n2i, _stage_obj = prepare_battle_config(
+                        battle_spec,
+                        state=STATE,
+                        runtime_dir=runtime_dir,
+                        slot=self.slot,
+                    )
+
+                    unity_log = run_dir / "unity-player.log"
+                    wine_log = run_dir / "wine-stderr.log"
+                    runner = WinePlayerRunner(wineprefix, runtime_dir)
+                    handle = runner.spawn_player(
+                        PlayerLaunchSpec(
+                            wineprefix=wineprefix,
+                            runtime_dir=runtime_dir,
+                            config_path=config_path,
+                            records_dir=records_dir,
+                            unity_log=unity_log,
+                            wine_log=wine_log,
+                            headless=False,
+                            offscreen_gpu=False,
+                            window_size=self.window_size,
+                            renderer="vulkan",
+                            pause_on_start=False,
+                            display=None if sys.platform in ("darwin", "win32") else eff_display,
+                            use_xvfb=False,
+                            use_virtual_desktop=False,
+                            software_gl=False,
+                            slot=self.slot,
+                            state_dir=STATE,
+                            detached=True,
+                        )
+                    )
             except Exception:
-                server.stop()
+                if lan_host is not None:
+                    lan_host.stop()
+                else:
+                    server.stop()
                 raise
 
+            self._lan_host = lan_host
             self._server = server
             self._handle = handle
             self._meta = {
                 "version_id": catalog.version_id,
                 "mode_id": mode_id,
+                "is_multi": is_multi_mode,
+                "player_count": player_count,
+                "host_lan": lan_host is not None,
+                "dedicated_only": dedicated_only,
                 "stage_id": server.controller.match.stage_id,
                 "band_id": band_id,
                 "boss_id": server.controller.match.boss_id,
                 "seed": seed,
                 "started_at": time.time(),
-                "unity_log": str(unity_log),
+                "unity_log": str(unity_log) if unity_log is not None else "",
             }
             st = self.status()
             st["plan"] = plan_summary
