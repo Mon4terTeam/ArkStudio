@@ -37,7 +37,13 @@ import { AutoChessMapPreview } from "./AutoChessMapPreview";
 import { useSessionStore } from "../store/sessionStore";
 
 function stripRichTags(text: string): string {
-  return (text || "").replace(/<\/?>|<[@$][^>]*>/g, "");
+  return (text || "")
+    .replace(/\\r\\n|\\n/g, "\n")
+    .replace(/<\/?>|<[@$][^>]*>/g, "");
+}
+
+function randomSeed(): number {
+  return Math.floor(Math.random() * 900000) + 1000;
 }
 
 type RightTab = "band" | "ban" | "diy" | "squad";
@@ -68,7 +74,7 @@ export const AutoChessView: React.FC = () => {
   const [bossId, setBossId] = useState("");
   const [hiddenBossId, setHiddenBossId] = useState("");
   const [selectedEnemyTypes, setSelectedEnemyTypes] = useState<string[]>([]);
-  const [seed, setSeed] = useState(42);
+  const [seed, setSeed] = useState<number>(() => randomSeed());
   const [defaultPotentialRank, setDefaultPotentialRank] = useState<number>(5);
 
   // Right panel tabs & search
@@ -77,7 +83,7 @@ export const AutoChessView: React.FC = () => {
 
   // BAN bond config
   const [banMode, setBanMode] = useState<BanMode>("standard");
-  const [banSeed, setBanSeed] = useState<number>(42);
+  const [banSeed, setBanSeed] = useState<number>(() => randomSeed());
   const [banGroupChoice, setBanGroupChoice] = useState<0 | 1>(0);
   const [banPlan, setBanPlan] = useState<AutoChessBanPlanResponse | null>(null);
   const [customBannedBonds, setCustomBannedBonds] = useState<string[]>([]);
@@ -920,13 +926,16 @@ export const AutoChessView: React.FC = () => {
                       <input
                         type="number"
                         value={seed}
-                        onChange={(e) => setSeed(parseInt(e.target.value, 10) || 42)}
+                        onChange={(e) => {
+                          const v = parseInt(e.target.value, 10);
+                          setSeed(Number.isNaN(v) ? 0 : v);
+                        }}
                         className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
                       />
                       <button
                         type="button"
                         title="随机种子"
-                        onClick={() => setSeed(Math.floor(Math.random() * 900000) + 1000)}
+                        onClick={() => setSeed(randomSeed())}
                         className="h-8 px-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
                       >
                         <Dices className="w-3.5 h-3.5" />
@@ -983,264 +992,10 @@ export const AutoChessView: React.FC = () => {
                 </div>
               </div>
             </section>
-
-            {/* Sandbox toggles */}
-            <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                  <Coins className="w-3.5 h-3.5 text-amber-400" />
-                  <span>沙盒规则开关</span>
-                </div>
-                <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={sandboxEnabled}
-                    onChange={(e) => setSandboxEnabled(e.target.checked)}
-                    className="accent-amber-500"
-                  />
-                  <span className={sandboxEnabled ? "text-amber-300 font-medium" : "text-slate-400"}>
-                    启用
-                  </span>
-                </label>
-              </div>
-
-              <div className={`space-y-2.5 text-xs ${sandboxEnabled ? "" : "opacity-45 pointer-events-none"}`}>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={coinCarryOver}
-                      onChange={(e) => setCoinCarryOver(e.target.checked)}
-                      className="accent-amber-500"
-                    />
-                    <span>资金跨回合保留</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={infiniteRefresh}
-                      onChange={(e) => setInfiniteRefresh(e.target.checked)}
-                      className="accent-amber-500"
-                    />
-                    <span>免费无限刷新</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={freeUpgrade}
-                      onChange={(e) => setFreeUpgrade(e.target.checked)}
-                      className="accent-amber-500"
-                    />
-                    <span>免费升级商店</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={godMode}
-                      onChange={(e) => setGodMode(e.target.checked)}
-                      className="accent-amber-500"
-                    />
-                    <span>战败不扣耐久</span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 pt-1">
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">每回合额外资金</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={200}
-                      value={bonusGold}
-                      onChange={(e) => setBonusGold(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">初始商店等级 (1-6)</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={6}
-                      value={startShopLevel}
-                      onChange={(e) =>
-                        setStartShopLevel(Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 1)))
-                      }
-                      className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                    />
-                  </label>
-                </div>
-              </div>
-            </section>
-
-            {/* Unified Pack Mount Picker (`ark-pack-v1`) */}
-            <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                  <Package className="w-3.5 h-3.5 text-sky-400" />
-                  <span>扩展包</span>
-                  {selectedPackIds.length > 0 && (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-200">
-                      已选 {selectedPackIds.length}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  title="重新扫描 packs 目录"
-                  onClick={() => void loadAvailablePacks()}
-                  className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>刷新</span>
-                </button>
-              </div>
-
-              {availablePacks.length === 0 ? (
-                <div className="text-[11px] text-slate-500">
-                  未发现可用扩展包（可将 .pack.json 放入 ark-battle/packs/autochess/）。
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {availablePacks.map((pk) => {
-                    const checked = selectedPackIds.includes(pk.id);
-                    const isAutoDep =
-                      !checked && Boolean(packMountPlan?.auto_dependency_ids.includes(pk.id));
-                    return (
-                      <div
-                        key={pk.id}
-                        className={`p-2 rounded-lg border text-xs transition-colors space-y-2 ${
-                          checked
-                            ? "bg-sky-500/12 border-sky-400/55"
-                            : isAutoDep
-                              ? "bg-emerald-950/25 border-emerald-500/35"
-                              : "bg-[#0c111b] border-[#223047] hover:border-[#324666]"
-                        }`}
-                      >
-                        <label className="flex items-start gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => togglePackId(pk.id)}
-                            className="mt-0.5 accent-sky-500"
-                          />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-medium text-slate-100">{pk.name}</span>
-                              <span className="text-[10px] px-1 rounded bg-slate-800 text-slate-400">
-                                {pk.kind === "mechanic" ? "共享机制" : "玩法扩展"}
-                              </span>
-                              {isAutoDep && (
-                                <span className="text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-200">
-                                  自动依赖
-                                </span>
-                              )}
-                            </div>
-                            {pk.description && (
-                              <div className="text-[11px] text-slate-400 leading-snug">{pk.description}</div>
-                            )}
-                          </div>
-                        </label>
-                        {pk.id === "mech.concurrent_ep" && checked && (
-                          <div className="pl-5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-slate-300">生效范围</span>
-                            <div className="flex items-center bg-[#090d16] border border-[#243249] rounded-md p-0.5 gap-0.5">
-                              <button
-                                type="button"
-                                onClick={() => setConcurrentEpScope("enemies")}
-                                className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                                  concurrentEpScope === "enemies"
-                                    ? "bg-sky-500/25 border border-sky-400/60 text-sky-100 font-medium"
-                                    : "text-slate-400 hover:text-slate-200 border border-transparent"
-                                }`}
-                              >
-                                仅敌方（默认）
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConcurrentEpScope("all")}
-                                className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                                  concurrentEpScope === "all"
-                                    ? "bg-amber-500/25 border border-amber-400/60 text-amber-100 font-medium"
-                                    : "text-slate-400 hover:text-slate-200 border border-transparent"
-                                }`}
-                              >
-                                敌我双方
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {packMountPlan && packMountPlan.auto_dependency_ids.length > 0 && (
-                <div className="text-[11px] text-emerald-300/90">
-                  自动挂载依赖：
-                  {packMountPlan.auto_dependency_ids
-                    .map((id) => packMountPlan.packs.find((p) => p.id === id)?.name || id)
-                    .join("、")}
-                </div>
-              )}
-
-              {packMountPlan && !packMountPlan.ok && (
-                <div className="p-2 rounded-md bg-rose-950/40 border border-rose-500/45 text-[11px] text-rose-200 space-y-1">
-                  {packMountPlan.errors.map((err, i) => (
-                    <div key={i} className="flex items-start gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
-                      <span>{err.message}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* Advanced Server + Client Modding JSON */}
-            <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((v) => !v)}
-                className="w-full flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5 text-purple-400" />
-                  <span>高级覆盖 (JSON)</span>
-                </span>
-                <span className="text-[11px] text-slate-400">{showAdvanced ? "收起" : "展开"}</span>
-              </button>
-
-              {showAdvanced && (
-                <div className="space-y-3 pt-1 text-xs">
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">规则覆盖 (JSON 数组)</span>
-                    <textarea
-                      rows={5}
-                      value={ruleOverridesText}
-                      onChange={(e) => setRuleOverridesText(e.target.value)}
-                      spellCheck={false}
-                      className="w-full p-2 rounded bg-[#0a0f18] border border-[#2a3952] font-mono text-[11px] text-slate-200"
-                    />
-                  </label>
-
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">数值覆盖 (JSON 对象)</span>
-                    <textarea
-                      rows={5}
-                      value={clientOverridesText}
-                      onChange={(e) => setClientOverridesText(e.target.value)}
-                      spellCheck={false}
-                      className="w-full p-2 rounded bg-[#0a0f18] border border-[#2a3952] font-mono text-[11px] text-slate-200"
-                    />
-                  </label>
-                </div>
-              )}
-            </section>
           </div>
 
-          {/* Right: 4 Pre-Match Tabs (BAN / Band / DIY / Preset Squad) */}
-          <div className="lg:col-span-7 space-y-3">
+          {/* Right: 4 Pre-Match Tabs (BAN / Band / DIY / Preset Squad) + Packs, Sandbox & Overrides */}
+          <div className="lg:col-span-7 space-y-4">
             {/* Tab Bar */}
             <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#121926] border border-[#233044] text-xs">
               <button
@@ -1647,7 +1402,7 @@ export const AutoChessView: React.FC = () => {
                         </span>
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-300 leading-relaxed">
+                    <div className="text-[11px] text-slate-300 leading-relaxed whitespace-pre-line">
                       {stripRichTags(selectedBand.desc || selectedBand.skill_desc)}
                     </div>
                   </div>
@@ -1674,7 +1429,7 @@ export const AutoChessView: React.FC = () => {
                             {b.total_hp}
                           </span>
                         </div>
-                        <div className="mt-1 text-[11px] text-slate-400 line-clamp-2">
+                        <div className="mt-1 text-[11px] text-slate-400 line-clamp-3 whitespace-pre-line">
                           {stripRichTags(b.desc || b.skill_desc)}
                         </div>
                       </button>
@@ -2014,6 +1769,263 @@ export const AutoChessView: React.FC = () => {
                 </div>
               </section>
             )}
+
+            {/* Packs & Sandbox Rules (moved to right column for balanced height) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              {/* Unified Pack Mount Picker (`ark-pack-v1`) */}
+              <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5 text-sky-400" />
+                    <span>扩展包</span>
+                    {selectedPackIds.length > 0 && (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-200">
+                        已选 {selectedPackIds.length}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    title="重新扫描 packs 目录"
+                    onClick={() => void loadAvailablePacks()}
+                    className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>刷新</span>
+                  </button>
+                </div>
+
+                {availablePacks.length === 0 ? (
+                  <div className="text-[11px] text-slate-500">
+                    未发现可用扩展包（可将 .pack.json 放入 ark-battle/packs/autochess/）。
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {availablePacks.map((pk) => {
+                      const checked = selectedPackIds.includes(pk.id);
+                      const isAutoDep =
+                        !checked && Boolean(packMountPlan?.auto_dependency_ids.includes(pk.id));
+                      return (
+                        <div
+                          key={pk.id}
+                          className={`p-2 rounded-lg border text-xs transition-colors space-y-2 ${
+                            checked
+                              ? "bg-sky-500/12 border-sky-400/55"
+                              : isAutoDep
+                                ? "bg-emerald-950/25 border-emerald-500/35"
+                                : "bg-[#0c111b] border-[#223047] hover:border-[#324666]"
+                          }`}
+                        >
+                          <label className="flex items-start gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => togglePackId(pk.id)}
+                              className="mt-0.5 accent-sky-500"
+                            />
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-medium text-slate-100">{pk.name}</span>
+                                <span className="text-[10px] px-1 rounded bg-slate-800 text-slate-400">
+                                  {pk.kind === "mechanic" ? "共享机制" : "玩法扩展"}
+                                </span>
+                                {isAutoDep && (
+                                  <span className="text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-200">
+                                    自动依赖
+                                  </span>
+                                )}
+                              </div>
+                              {pk.description && (
+                                <div className="text-[11px] text-slate-400 leading-snug">{pk.description}</div>
+                              )}
+                            </div>
+                          </label>
+                          {pk.id === "mech.concurrent_ep" && checked && (
+                            <div className="pl-5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2">
+                              <span className="text-[11px] text-slate-300">生效范围</span>
+                              <div className="flex items-center bg-[#090d16] border border-[#243249] rounded-md p-0.5 gap-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setConcurrentEpScope("enemies")}
+                                  className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
+                                    concurrentEpScope === "enemies"
+                                      ? "bg-sky-500/25 border border-sky-400/60 text-sky-100 font-medium"
+                                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                                  }`}
+                                >
+                                  仅敌方（默认）
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConcurrentEpScope("all")}
+                                  className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
+                                    concurrentEpScope === "all"
+                                      ? "bg-amber-500/25 border border-amber-400/60 text-amber-100 font-medium"
+                                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                                  }`}
+                                >
+                                  敌我双方
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {packMountPlan && packMountPlan.auto_dependency_ids.length > 0 && (
+                  <div className="text-[11px] text-emerald-300/90">
+                    自动挂载依赖：
+                    {packMountPlan.auto_dependency_ids
+                      .map((id) => packMountPlan.packs.find((p) => p.id === id)?.name || id)
+                      .join("、")}
+                  </div>
+                )}
+
+                {packMountPlan && !packMountPlan.ok && (
+                  <div className="p-2 rounded-md bg-rose-950/40 border border-rose-500/45 text-[11px] text-rose-200 space-y-1">
+                    {packMountPlan.errors.map((err, i) => (
+                      <div key={i} className="flex items-start gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                        <span>{err.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Sandbox toggles */}
+              <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                    <Coins className="w-3.5 h-3.5 text-amber-400" />
+                    <span>沙盒规则开关</span>
+                  </div>
+                  <label className="flex items-center gap-1.5 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sandboxEnabled}
+                      onChange={(e) => setSandboxEnabled(e.target.checked)}
+                      className="accent-amber-500"
+                    />
+                    <span className={sandboxEnabled ? "text-amber-300 font-medium" : "text-slate-400"}>
+                      启用
+                    </span>
+                  </label>
+                </div>
+
+                <div className={`space-y-2.5 text-xs ${sandboxEnabled ? "" : "opacity-45 pointer-events-none"}`}>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={coinCarryOver}
+                        onChange={(e) => setCoinCarryOver(e.target.checked)}
+                        className="accent-amber-500"
+                      />
+                      <span>资金跨回合保留</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={infiniteRefresh}
+                        onChange={(e) => setInfiniteRefresh(e.target.checked)}
+                        className="accent-amber-500"
+                      />
+                      <span>免费无限刷新</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={freeUpgrade}
+                        onChange={(e) => setFreeUpgrade(e.target.checked)}
+                        className="accent-amber-500"
+                      />
+                      <span>免费升级商店</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={godMode}
+                        onChange={(e) => setGodMode(e.target.checked)}
+                        className="accent-amber-500"
+                      />
+                      <span>战败不扣耐久</span>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <label className="block space-y-1">
+                      <span className="text-slate-400">每回合额外资金</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={200}
+                        value={bonusGold}
+                        onChange={(e) => setBonusGold(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-slate-400">初始商店等级 (1-6)</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={6}
+                        value={startShopLevel}
+                        onChange={(e) =>
+                          setStartShopLevel(Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 1)))
+                        }
+                        className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* Advanced Server + Client Modding JSON */}
+            <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="w-full flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5 text-purple-400" />
+                  <span>高级覆盖 (JSON)</span>
+                </span>
+                <span className="text-[11px] text-slate-400">{showAdvanced ? "收起" : "展开"}</span>
+              </button>
+
+              {showAdvanced && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xs">
+                  <label className="block space-y-1">
+                    <span className="text-slate-400">规则覆盖 (JSON 数组)</span>
+                    <textarea
+                      rows={5}
+                      value={ruleOverridesText}
+                      onChange={(e) => setRuleOverridesText(e.target.value)}
+                      spellCheck={false}
+                      className="w-full p-2 rounded bg-[#0a0f18] border border-[#2a3952] font-mono text-[11px] text-slate-200"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-slate-400">数值覆盖 (JSON 对象)</span>
+                    <textarea
+                      rows={5}
+                      value={clientOverridesText}
+                      onChange={(e) => setClientOverridesText(e.target.value)}
+                      spellCheck={false}
+                      className="w-full p-2 rounded bg-[#0a0f18] border border-[#2a3952] font-mono text-[11px] text-slate-200"
+                    />
+                  </label>
+                </div>
+              )}
+            </section>
           </div>
         </div>
       </div>
