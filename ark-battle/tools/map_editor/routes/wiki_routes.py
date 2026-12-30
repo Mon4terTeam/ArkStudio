@@ -35,6 +35,15 @@ _CATEGORY_LABELS: dict[str, tuple[int, str]] = {
 }
 
 _SKIP_DIRS = {".vitepress", "node_modules", ".git", "dist", "cache"}
+_HIDDEN_INDEX_FILES: frozenset[str] = frozenset(
+    {
+        "FOR_AGENT.md",
+        "CONTRIBUTING.md",
+        "PROGRESS.md",
+        "RUNTIME_BLOCKERS.md",
+        "ARCHITECTURE.md",
+    }
+)
 _OVERVIEW_ORDER = {
     "index.md": 0,
     "FOR_AGENT.md": 1,
@@ -94,13 +103,26 @@ def _extract_title_and_excerpt(text: str, fallback: str) -> tuple[str, str]:
 
 def _extract_headings(text: str) -> list[dict[str, Any]]:
     headings: list[dict[str, Any]] = []
-    in_code = False
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if line.startswith("```"):
-            in_code = not in_code
+    lines = text.replace("\r\n", "\n").split("\n")
+    i = 0
+    if lines and lines[0].strip() == "---":
+        i = 1
+        while i < len(lines) and lines[i].strip() != "---":
+            i += 1
+        i += 1
+
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("<!--"):
+            while i < len(lines) and "-->" not in lines[i]:
+                i += 1
+            i += 1
             continue
-        if in_code:
+        if line.startswith("```"):
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                i += 1
+            i += 1
             continue
         m = re.match(r"^(#{1,4})\s+(.+?)\s*$", line)
         if m:
@@ -108,12 +130,15 @@ def _extract_headings(text: str) -> list[dict[str, Any]]:
             label = re.sub(r"`([^`]+)`", r"\1", m.group(2)).strip()
             slug = re.sub(r"[^\w\u4e00-\u9fff-]+", "-", label.lower()).strip("-") or f"h-{len(headings)}"
             headings.append({"level": level, "text": label, "id": f"{slug}-{len(headings)}"})
+        i += 1
     return headings
 
 
 def _build_wiki_index(root: Path) -> list[dict[str, Any]]:
     docs: list[dict[str, Any]] = []
     for p in sorted(root.rglob("*.md")):
+        if p.name in _HIDDEN_INDEX_FILES:
+            continue
         rel = p.relative_to(root)
         parts = rel.parts
         if any(part.startswith(".") or part in _SKIP_DIRS for part in parts):

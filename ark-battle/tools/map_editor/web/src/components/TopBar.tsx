@@ -335,11 +335,6 @@ export function TopBar() {
             );
           })}
         </nav>
-      ) : editorMode === "setup" ? (
-        <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/12 border border-sky-500/35 text-xs text-sky-200 font-medium">
-          <Wrench className="w-3.5 h-3.5 text-sky-400" />
-          <span>环境配置与自检</span>
-        </div>
       ) : (
         <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/12 border border-emerald-500/35 text-xs text-emerald-200 font-medium">
           <Swords className="w-3.5 h-3.5 text-emerald-400" />

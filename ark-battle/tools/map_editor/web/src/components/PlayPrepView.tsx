@@ -293,6 +293,19 @@ export const PlayPrepView: React.FC = () => {
     return out;
   }, [project?.custom_manifests]);
 
+  const projectManifestNames = useMemo(
+    () =>
+      normalizedProjectManifests.map((raw) => {
+        const parts = raw.replace(/\\/g, "/").split("/").filter(Boolean);
+        const last = parts[parts.length - 1] || raw;
+        if (/^manifest\.json$/i.test(last) && parts.length >= 2) {
+          return parts[parts.length - 2];
+        }
+        return last.replace(/\.json$/i, "");
+      }),
+    [normalizedProjectManifests]
+  );
+
   const allActiveManifestPaths = useMemo(() => {
     const out = [...normalizedProjectManifests];
     for (const slot of filledSquad) {
@@ -466,8 +479,8 @@ export const PlayPrepView: React.FC = () => {
           <span className="w-9 h-9 rounded-full border border-[#2d3e5b] group-hover:border-sky-400/70 bg-[#111a2c] group-hover:bg-sky-500/15 flex items-center justify-center text-slate-500 group-hover:text-sky-300 transition-transform group-hover:scale-110">
             <Plus className="w-5 h-5" />
           </span>
-          <span className="text-[10px] font-mono tracking-[0.14em] text-slate-500 group-hover:text-slate-300">
-            EMPTY SLOT
+          <span className="text-[11px] text-slate-500 group-hover:text-slate-300">
+            空位
           </span>
         </button>
       );
@@ -691,8 +704,8 @@ export const PlayPrepView: React.FC = () => {
           {playStatus?.running && (
             <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-emerald-950/60 border border-emerald-500/45 text-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              <span className="text-emerald-200 font-mono text-[11px] tabular-nums">
-                运行中 · PID {playStatus.pid}
+              <span className="text-emerald-200 text-[11px]">
+                战斗运行中
               </span>
               <button
                 type="button"
@@ -764,10 +777,10 @@ export const PlayPrepView: React.FC = () => {
 
           {normalizedProjectManifests.length > 0 && (
             <span
-              title={normalizedProjectManifests.join("\n")}
-              className="px-2 py-1 rounded bg-cyan-500/15 border border-cyan-500/35 text-[11px] text-cyan-200 font-mono shrink-0"
+              title={projectManifestNames.join("\n")}
+              className="px-2 py-1 rounded bg-cyan-500/15 border border-cyan-500/35 text-[11px] text-cyan-200 shrink-0"
             >
-              地图清单 ×{normalizedProjectManifests.length}
+              自制单位包 ×{normalizedProjectManifests.length}
             </span>
           )}
 
@@ -862,7 +875,7 @@ export const PlayPrepView: React.FC = () => {
                       : launchResult?.ok
                       ? launchResult.mode === "validate_dry_run"
                         ? "编队与关卡配置校验通过"
-                        : `战斗进程已启动${launchResult.pid ? `（PID ${launchResult.pid}）` : ""}`
+                        : "战斗窗口已启动"
                       : launchResult?.error || "启动失败"}
                   </span>
                 </div>
@@ -952,7 +965,7 @@ export const PlayPrepView: React.FC = () => {
             </div>
             <button
               type="button"
-              title="重新扫描 packs 目录"
+              title="刷新扩展包列表"
               onClick={() => void loadAvailablePacks()}
               className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
             >
@@ -1061,8 +1074,8 @@ export const PlayPrepView: React.FC = () => {
       >
         {!selectedSlot || selectedSlotIndex === null ? (
           <div className="max-w-[1160px] mx-auto flex items-center gap-3 min-h-[44px] text-xs text-slate-400">
-            <span className="text-[10px] font-mono tracking-[0.14em] text-sky-400/90 font-semibold">
-              CURRENT
+            <span className="text-[11px] text-sky-400/90 font-semibold">
+              当前选中
             </span>
             <strong className="text-slate-200 font-semibold">未选择干员</strong>
             <span className="w-px h-3.5 bg-[#2a3952]" />
@@ -1074,8 +1087,8 @@ export const PlayPrepView: React.FC = () => {
           <div className="max-w-[1160px] mx-auto flex flex-wrap items-center justify-between gap-3">
             {/* Selected Operator Summary */}
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-[10px] font-mono tracking-[0.14em] text-sky-400 font-semibold shrink-0">
-                CURRENT
+              <span className="text-[11px] text-sky-400 font-semibold shrink-0">
+                当前选中
               </span>
               <span className="px-1.5 py-0.5 rounded bg-[#182336] border border-[#2c3f5e] font-mono text-[10px] text-sky-300 shrink-0">
                 {String(selectedSlotIndex + 1).padStart(2, "0")}
@@ -1537,8 +1550,8 @@ export const PlayPrepView: React.FC = () => {
             {/* Drawer Header */}
             <header className="px-5 py-3.5 border-b border-[#223047] bg-[#121a2a] flex items-center justify-between gap-4 shrink-0">
               <div>
-                <div className="text-[10px] font-mono tracking-[0.16em] text-sky-400/90 font-semibold">
-                  OPERATOR ROSTER
+                <div className="text-[11px] text-sky-400/90 font-semibold">
+                  编队选择
                 </div>
                 <h3 id="rosterDrawerTitle" className="text-lg font-semibold text-white mt-0.5">
                   干员目录
@@ -1766,9 +1779,11 @@ export const PlayPrepView: React.FC = () => {
                             <div className="text-[10px] text-slate-400 mt-0.5 truncate">
                               <span className="text-amber-300">{op.rarity}★</span> · {op.profession_cn}
                             </div>
-                            <div className="text-[9px] font-mono text-slate-500 truncate mt-0.5">
-                              {op.source_manifest_name || op.id}
-                            </div>
+                            {op.is_custom && op.source_manifest_name && (
+                              <div className="text-[10px] text-amber-300/80 truncate mt-0.5">
+                                {op.source_manifest_name}
+                              </div>
+                            )}
                           </div>
 
                           <div className="shrink-0 text-right">

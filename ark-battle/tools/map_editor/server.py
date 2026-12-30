@@ -60,6 +60,11 @@ from map_editor.routes.setup_routes import handle_setup_get, handle_setup_post  
 from map_editor.routes.wiki_routes import handle_wiki_get  # noqa: E402
 
 _DEMO_SEED_LOCK = threading.Lock()
+MAX_POST_BYTES = 16 * 1024 * 1024
+
+
+class _PayloadTooLargeError(ValueError):
+    """Raised when an HTTP POST body exceeds MAX_POST_BYTES."""
 
 
 def _find_blueprint_dist_dir() -> Path | None:
@@ -148,20 +153,31 @@ class EditorState:
 
     def list_projects(self) -> dict[str, Any]:
         _seed_demo_projects(self.projects_dir)
+        theme_names: dict[str, str] = {}
+        try:
+            from theme_adapters.official_theme_registry import OFFICIAL_THEMES
+
+            for tid, tinfo in OFFICIAL_THEMES.items():
+                tlabel = str(tinfo.get("activity_name") or tinfo.get("official_name") or tid).strip()
+                theme_names[str(tid)] = tlabel
+        except Exception:
+            pass
         saved: list[dict[str, Any]] = []
         if self.projects_dir.is_dir():
             for p in sorted(self.projects_dir.glob("*.json")):
                 doc = json.loads(p.read_text(encoding="utf-8"))
-                saved.append(
-                    {
-                        "name": p.stem,
-                        "theme_id": doc.get("theme_id", "act16side"),
-                        "width": doc.get("width", 12),
-                        "height": doc.get("height", 8),
-                        "stacked_mechanics": doc.get("stacked_mechanics") or [],
-                        "mtime": int(p.stat().st_mtime),
-                    }
-                )
+                tid = str(doc.get("theme_id", "act16side"))
+                entry: dict[str, Any] = {
+                    "name": p.stem,
+                    "theme_id": tid,
+                    "width": doc.get("width", 12),
+                    "height": doc.get("height", 8),
+                    "stacked_mechanics": doc.get("stacked_mechanics") or [],
+                    "mtime": int(p.stat().st_mtime),
+                }
+                if tid in theme_names:
+                    entry["theme_name"] = theme_names[tid]
+                saved.append(entry)
         templates = [
             {"id": t["id"], "name": t["name"], "theme_id": t["theme_id"]}
             for t in self.get_templates()
@@ -178,10 +194,10 @@ class EditorState:
         if not p.is_file():
             _seed_demo_projects(self.projects_dir)
         if not p.is_file():
-            raise FileNotFoundError(f"Saved project not found: {name!r}")
+            raise FileNotFoundError(f"未找到已保存的项目：{name}")
         proj = json.loads(p.read_text(encoding="utf-8"))
         if not isinstance(proj, dict):
-            raise ValueError(f"Saved project must be a JSON object: {p}")
+            raise ValueError(f"项目文件内容无效（须为 JSON 对象）：{p.name}")
         return normalize_project(proj)
 
     def save_project(self, name_raw: str, project: dict[str, Any]) -> dict[str, Any]:
@@ -248,12 +264,20 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
             pass
 
     def _read_json_body(self) -> dict[str, Any]:
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError as exc:
+            raise ValueError("请求头 Content-Length 格式无效") from exc
         if length <= 0:
             return {}
-        data = json.loads(self.rfile.read(length).decode("utf-8"))
+        if length > MAX_POST_BYTES:
+            raise _PayloadTooLargeError(f"请求体过大（上限 {MAX_POST_BYTES // (1024 * 1024)} MB）")
+        try:
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("请求体 JSON 格式无效") from exc
         if not isinstance(data, dict):
-            raise ValueError("Request JSON body must be an object")
+            raise ValueError("请求体必须为 JSON 对象")
         return data
 
     def do_OPTIONS(self) -> None:
@@ -314,7 +338,7 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
         rel_clean = unquote(rel_path).lstrip("/")
         target = (base / rel_clean).resolve() if rel_clean else base
         if not target.is_relative_to(base):
-            self._send_json({"ok": False, "error": "Forbidden path"}, HTTPStatus.FORBIDDEN)
+            self._send_json({"ok": False, "error": "禁止访问该路径"}, HTTPStatus.FORBIDDEN)
             return
 
         if target.is_dir():
@@ -344,11 +368,11 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
                 ).encode("utf-8")
                 self._send_bytes(page, "text/html; charset=utf-8", cache_control="no-cache")
                 return
-            self._send_json({"ok": False, "error": f"Index not found: {url_path}"}, HTTPStatus.NOT_FOUND)
+            self._send_json({"ok": False, "error": f"未找到索引文件：{url_path}"}, HTTPStatus.NOT_FOUND)
             return
 
         if not target.is_file():
-            self._send_json({"ok": False, "error": f"File not found: {url_path}"}, HTTPStatus.NOT_FOUND)
+            self._send_json({"ok": False, "error": f"未找到文件：{url_path}"}, HTTPStatus.NOT_FOUND)
             return
         ctype = self._guess_content_type(target)
         fsize = target.stat().st_size
@@ -515,8 +539,10 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
         except FileNotFoundError as exc:
             self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.NOT_FOUND)
         except Exception as exc:
+            tb = traceback.format_exc()
+            print(f"[map_editor] GET {path} failed: {exc}\n{tb[-1200:]}", file=sys.stderr, flush=True)
             self._send_json(
-                {"ok": False, "error": str(exc), "traceback": traceback.format_exc()[-1000:]},
+                {"ok": False, "error": str(exc)},
                 HTTPStatus.INTERNAL_SERVER_ERROR,
             )
 
@@ -541,18 +567,20 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
                 return
             if handle_setup_post(self, state, path, body):
                 return
-            self._send_json({"ok": False, "error": f"Unknown endpoint: {path}"}, HTTPStatus.NOT_FOUND)
+            self._send_json({"ok": False, "error": f"未知的接口路径：{path}"}, HTTPStatus.NOT_FOUND)
         except (BrokenPipeError, ConnectionResetError):
             return
         except FileNotFoundError as exc:
             self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.NOT_FOUND)
+        except _PayloadTooLargeError as exc:
+            self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         except ValueError as exc:
             self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
         except Exception as exc:
             tb = traceback.format_exc()
             print(f"[map_editor] POST {path} failed: {exc}\n{tb[-1200:]}", file=sys.stderr, flush=True)
             self._send_json(
-                {"ok": False, "error": str(exc), "traceback": tb[-1000:]},
+                {"ok": False, "error": str(exc)},
                 HTTPStatus.INTERNAL_SERVER_ERROR,
             )
 
@@ -669,6 +697,16 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("\n[map_editor] Shutting down cleanly...", flush=True)
     finally:
+        ac_mgr = getattr(srv.editor_state, "autochess_manager", None)
+        if ac_mgr is not None:
+            try:
+                ac_mgr.stop()
+            except Exception:
+                pass
+        try:
+            srv.editor_state.play_launcher.stop()
+        except Exception:
+            pass
         srv.editor_state.preview_jobs.shutdown()
         srv.server_close()
     return 0

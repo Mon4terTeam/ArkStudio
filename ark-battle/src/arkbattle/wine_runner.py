@@ -228,14 +228,20 @@ class PlayerProcessHandle:
         """Gracefully terminate Wine, wineserver, Xvfb, and close log file handles."""
         if self.wine_proc.poll() is None:
             try:
-                self.wine_proc.wait(timeout=wait_timeout)
-            except subprocess.TimeoutExpired:
                 self.wine_proc.terminate()
+            except OSError:
+                pass
+            try:
+                self.wine_proc.wait(timeout=max(0.1, float(wait_timeout)))
+            except subprocess.TimeoutExpired:
+                try:
+                    self.wine_proc.kill()
+                except OSError:
+                    pass
                 try:
                     self.wine_proc.wait(timeout=3.0)
                 except subprocess.TimeoutExpired:
-                    self.wine_proc.kill()
-                    self.wine_proc.wait(timeout=3.0)
+                    pass
         self.runner.kill_wineserver(self.env, timeout=10.0, force=force_wineserver)
         if self.xvfb_proc is not None and self.xvfb_proc.poll() is None:
             self.xvfb_proc.terminate()
@@ -834,7 +840,10 @@ class WinePlayerRunner:
 
         startup_log = self.runtime_dir / "arkstudio-startup.log"
         if startup_log.exists():
-            startup_log.unlink()
+            try:
+                startup_log.unlink()
+            except OSError:
+                pass
 
         win_w = int(spec.window_size[0]) & ~1
         win_h = int(spec.window_size[1]) & ~1
@@ -925,7 +934,7 @@ class WinePlayerRunner:
                             env_alias_dir = os.environ.get("ARK_UNITY_ALIAS_DIR", "").strip()
                             if env_alias_dir:
                                 candidates.append(Path(env_alias_dir) / "r")
-                            # Walk up from runtime_dir toward workspace root (stay inside repo/ArkTest, never root drive)
+                            # Walk up from runtime_dir toward workspace root (stay inside workspace/state tree, never root drive)
                             st_p = spec.state_dir.resolve() if spec.state_dir is not None else self.runtime_dir.parent.parent
                             if st_p.parent.parent != st_p.parent:
                                 candidates.append(st_p.parent.parent / ".arkres")
@@ -1102,7 +1111,10 @@ class WinePlayerRunner:
         log_dir.mkdir(parents=True, exist_ok=True)
         startup_log = self.runtime_dir / "arkstudio-startup.log"
         if startup_log.exists():
-            startup_log.unlink()
+            try:
+                startup_log.unlink()
+            except OSError:
+                pass
         unity_log = log_dir / "unity-player.log"
         wine_log = log_dir / "wine-stderr.log"
         if unity_log.exists():

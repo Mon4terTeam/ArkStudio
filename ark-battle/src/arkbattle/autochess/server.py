@@ -20,6 +20,7 @@ import asyncio
 from collections import deque
 from dataclasses import dataclass, field
 import logging
+import secrets
 import threading
 import time
 from typing import Any, Callable, Mapping, Sequence
@@ -105,6 +106,7 @@ from arkbattle.autochess.codec import (
     ChangeStatusDn,
     ChatDn,
     ChatReqUp,
+    CodecError,
     CommonJoinDn,
     CommonJoinUp,
     CommonProtocolRetCode,
@@ -893,12 +895,14 @@ class AutoChessMatchController:
         shop_only: bool = False,
     ) -> int | None:
         gspec = self.catalog.garrisons.get(gid)
+        sb = self.catalog.balance.sandbox
+        uncap_layers = bool(sb.enabled and sb.remove_bond_layer_cap)
         if gid in ("garrison_50_a", "garrison_50_b"):
             base = gspec.bb_int("count", 1) if gspec else 1
             step = gspec.bb_int("delta_count", 1) if gspec else 1
             max_extra = gspec.bb_int("max_count", 11) if gspec else 11
             prev = player.garrison_player_trigger_counts.get("garrison_50", 0)
-            return int(base + min(max_extra, prev * step))
+            return int(base + (prev * step if uncap_layers else min(max_extra, prev * step)))
         if gid in ("garrison_74_a", "garrison_74_b"):
             base = gspec.bb_int("count", 1) if gspec else 1
             n = max(1, gspec.bb_int("n", 2) if gspec else 2)
@@ -1129,10 +1133,15 @@ class AutoChessMatchController:
             for slot in source_slots
             if not slot.sold
         ]
+        eff_upgrade_price = (
+            0
+            if (sb.enabled and sb.free_upgrade and player.shop_level < 6)
+            else player.upgrade_price
+        )
         store = AutoChessBattleStoreInfo(
             level=_clamp_u8(player.shop_level),
             coin=_clamp_u8(player.gold),
-            upgrade_price=_clamp_u8(player.upgrade_price),
+            upgrade_price=_clamp_u8(eff_upgrade_price),
             refresh_price=_clamp_u8(refresh_price),
             is_special_goods=goods_type,
             free_refresh_cnt=_clamp_s8(player.free_refresh_count),
@@ -1587,6 +1596,20 @@ class AutoChessMatchController:
         if mid == MsgId.COMMON_JOIN_UP:
             assert isinstance(msg, CommonJoinUp)
             join_uid = msg.uid or self.config.player_uid
+            expected_token = str(self.config.server_token or "")
+            if expected_token and not secrets.compare_digest(str(msg.svr_token or ""), expected_token):
+                self._record_audit("C->S", mid, f"join rejected (invalid_token) uid={join_uid}")
+                out.append(
+                    OutboundPacket(
+                        MsgId.COMMON_JOIN_DN,
+                        CommonJoinDn(
+                            svr_time=self.now_ts(),
+                            ret_code=CommonProtocolRetCode.SCENE_JOIN_FAILED,
+                            reason="invalid_token",
+                        ),
+                    )
+                )
+                return out
             claimed_idx = self._claim_slot_for_join(join_uid)
             if claimed_idx is None:
                 self._record_audit("C->S", mid, f"join rejected (room_full) uid={join_uid}")
@@ -1595,7 +1618,7 @@ class AutoChessMatchController:
                         MsgId.COMMON_JOIN_DN,
                         CommonJoinDn(
                             svr_time=self.now_ts(),
-                            ret_code=CommonProtocolRetCode.FAIL,
+                            ret_code=CommonProtocolRetCode.TEAM_FULL,
                             reason="room_full",
                         ),
                     )
@@ -2716,18 +2739,40 @@ class AutoChessTcpServer:
         writer: asyncio.StreamWriter,
     ) -> None:
         peer = writer.get_extra_info("peername")
+        max_conns = max(8, len(self.controller.match.players) * 4)
+        if len(self._clients) >= max_conns:
+            logger.warning(
+                "AutoChess TCP rejecting connection from %s (max_conns=%d reached)",
+                peer,
+                max_conns,
+            )
+            try:
+                writer.close()
+                await writer.wait_closed()
+            except Exception:
+                pass
+            return
         logger.info("AutoChess TCP client connected from %s", peer)
         self._clients.add(writer)
         fbuf = FrameBuffer()
         try:
             while True:
-                chunk = await reader.read(65536)
+                try:
+                    chunk = await asyncio.wait_for(reader.read(65536), timeout=60.0)
+                except asyncio.TimeoutError:
+                    logger.info("AutoChess TCP client %s timed out after 60s idle", peer)
+                    break
                 if not chunk:
                     logger.info("AutoChess TCP client %s closed stream (EOF)", peer)
                     break
                 logger.info("AutoChess TCP rx %d bytes from %s", len(chunk), peer)
-                fbuf.feed(chunk)
-                for msg_id, payload in fbuf.pop_frames():
+                try:
+                    fbuf.feed(chunk)
+                    frames = fbuf.pop_frames()
+                except CodecError as exc:
+                    logger.warning("AutoChess TCP closing %s due to framing error: %s", peer, exc)
+                    break
+                for msg_id, payload in frames:
                     logger.info("AutoChess TCP frame msg_id=%d payload_len=%d", msg_id, len(payload))
                     try:
                         msg, req_id = decode_packet(msg_id, payload, strict=True)

@@ -277,7 +277,7 @@ def _register_client_band_effects(match: AutoChessMatch, player: PlayerState, ef
 
 def _remove_char_and_recycle(match: AutoChessMatch, player: PlayerState, unit: ChessInst) -> None:
     """Detach all attached equips back to EQUIP_DECK, return char copies to pool, and delete unit."""
-    from arkbattle.autochess.shop import _next_free_equip_slot, return_to_pool
+    from arkbattle.autochess.shop import _effective_char_upgrade_num, _next_free_equip_slot, return_to_pool
 
     for eq_id in list(unit.attached_equip_ids):
         eq = player.equips.get(eq_id)
@@ -290,7 +290,7 @@ def _remove_char_and_recycle(match: AutoChessMatch, player: PlayerState, unit: C
     base_id = match.catalog.resolve_normal_chess_id(unit.chess_id)
     base_spec = match.catalog.char_chesses.get(base_id)
     copies = (
-        base_spec.upgrade_num
+        _effective_char_upgrade_num(match.catalog, base_spec)
         if (unit.is_golden and base_spec and base_spec.upgrade_num > 0)
         else 1
     )
@@ -318,9 +318,12 @@ def init_player_band(
     if band is None:
         raise KeyError(f"Unknown AutoChess band_id: {band_id}")
 
+    sb = match.catalog.balance.sandbox
+    extra_hp = sb.bonus_hp if sb.enabled else 0
+    eff_hp = max(1, band.total_hp + extra_hp)
     player.band_id = band_id
-    player.max_hp = band.total_hp
-    player.hp = band.total_hp
+    player.max_hp = eff_hp
+    player.hp = eff_hp
     player.band_coin_carry_over = False
     player.band_state.setdefault("total_gold_spent", 0)
     player.band_state.setdefault("bond_buy_counts", {})

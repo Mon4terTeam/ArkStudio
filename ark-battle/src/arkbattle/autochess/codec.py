@@ -35,6 +35,7 @@ T = TypeVar("T")
 E = TypeVar("E", bound=IntEnum)
 
 HEAD_SIZE = 8
+MAX_FRAME_PAYLOAD = 4 * 1024 * 1024
 _HEADER_STRUCT = struct.Struct(">II")
 _REQ_ID_STRUCT = struct.Struct(">i")
 
@@ -2910,6 +2911,8 @@ def try_decode_frame(buf: bytes | bytearray | memoryview) -> tuple[int, bytes, i
     if len(buf) < HEAD_SIZE:
         return None
     payload_len, msg_id = _HEADER_STRUCT.unpack_from(buf, 0)
+    if payload_len > MAX_FRAME_PAYLOAD:
+        raise CodecError(f"Frame payload length {payload_len} exceeds limit {MAX_FRAME_PAYLOAD}")
     total = HEAD_SIZE + payload_len
     if len(buf) < total:
         return None
@@ -2924,6 +2927,14 @@ class FrameBuffer:
 
     def feed(self, data: bytes | bytearray | memoryview) -> None:
         self._buf.extend(data)
+        if len(self._buf) >= HEAD_SIZE:
+            payload_len, _ = _HEADER_STRUCT.unpack_from(self._buf, 0)
+            if payload_len > MAX_FRAME_PAYLOAD:
+                self._buf.clear()
+                raise CodecError(f"Frame payload length {payload_len} exceeds limit {MAX_FRAME_PAYLOAD}")
+        if len(self._buf) > MAX_FRAME_PAYLOAD * 2 + HEAD_SIZE:
+            self._buf.clear()
+            raise CodecError(f"FrameBuffer overflow (> {MAX_FRAME_PAYLOAD * 2} bytes)")
 
     def pop_frames(self) -> list[tuple[int, bytes]]:
         frames: list[tuple[int, bytes]] = []

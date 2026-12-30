@@ -164,12 +164,12 @@ const MarkdownView: React.FC<MarkdownViewProps> = ({ content, currentPath, onOpe
       if (hm) {
         const level = hm[1].length;
         const text = hm[2].trim();
-        const cleanText = text.replace(/`([^`]+)`/g, "$1");
+        const cleanText = text.replace(/`([^`]+)`/g, "$1").trim();
         const slug =
           cleanText
             .toLowerCase()
-            .replace(/[^\w\u4e00-\u9fff-]+/g, "-")
-            .replace(/^-|-$/g, "") || `h-${headingCounter}`;
+            .replace(/[^\p{L}\p{N}_-]+/gu, "-")
+            .replace(/^-+|-+$/g, "") || `h-${headingCounter}`;
         const hid = `${slug}-${headingCounter++}`;
         const cls =
           level === 1
@@ -540,12 +540,12 @@ export const WikiPage: React.FC = () => {
             </div>
           ) : doc ? (
             <>
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-3 font-mono">
-                <span>docs/mechanics</span>
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-3">
+                <span>机制 Wiki</span>
                 <ChevronRight className="w-3 h-3" />
                 <span className="text-slate-400">{doc.category_label}</span>
                 <ChevronRight className="w-3 h-3" />
-                <span className="text-sky-300">{doc.path}</span>
+                <span className="text-sky-300">{doc.title}</span>
               </div>
               <MarkdownView content={doc.content} currentPath={doc.path} onOpenDoc={openDoc} />
             </>

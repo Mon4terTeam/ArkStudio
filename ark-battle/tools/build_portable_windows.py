@@ -271,6 +271,7 @@ def _gate_package(package: Path, *, allow_unity_runtime: bool = False) -> list[P
         "ark-battle/dependencies/player/ArkStudioPlayer.exe",
         "ark-battle/dependencies/lz4ak-native/lz4ak_native.dll",
         "ark-battle/tools/map_editor/web/dist/index.html",
+        "ark-battle/packs/README.md",
         "ark-battle/data/theme_build_meta/skins_catalog.json",
         "ark-battle/data/historical_ab_manifest.json",
         "ark-battle/data/skin_user_decisions.json",
@@ -320,7 +321,7 @@ def build_portable(
         shutil.copytree(
             release_dir,
             pkg,
-            ignore=shutil.ignore_patterns("__pycache__", ".DS_Store", "*.pyc", "Thumbs.db", "._*"),
+            ignore=shutil.ignore_patterns(".git", ".gitleaks.toml", "__pycache__", ".DS_Store", "*.pyc", "Thumbs.db", "._*"),
         )
 
         # Ensure root launchers are present with strict Windows CRLF line endings

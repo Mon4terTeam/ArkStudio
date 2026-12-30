@@ -190,7 +190,16 @@ def recalculate_bonds(
     mani_bonus = 0
     mani_spec = catalog.bonds.get("maniShip")
     if mani_spec is not None and "maniShip" in raw_counts:
-        mani_active = _evaluate_bond_activation(mani_spec, raw_counts["maniShip"])
+        mani_th_delta = global_th_delta
+        for ov in match.rule_overrides:
+            deltas = getattr(ov, "bond_threshold_deltas", None)
+            if isinstance(deltas, dict) and "maniShip" in deltas:
+                mani_th_delta += int(deltas["maniShip"])
+        mani_active = _evaluate_bond_activation(
+            mani_spec,
+            raw_counts["maniShip"],
+            threshold_delta=mani_th_delta,
+        )
         if mani_active:
             mani_eff = catalog.effects.get(mani_spec.effect_id)
             bonus = 1
@@ -307,9 +316,9 @@ def add_bond_layer(
 
     if temporary:
         before = bstate.temp_layer
-        bstate.temp_layer += delta
+        bstate.temp_layer = min(32767, bstate.temp_layer + delta)
         if bstate.max_layer > 0:
-            max_temp = max(0, bstate.max_layer - bstate.layer)
+            max_temp = max(0, min(32767, bstate.max_layer) - bstate.layer)
             bstate.temp_layer = min(bstate.temp_layer, max_temp)
         applied = bstate.temp_layer - before
         return BondLayerResult(
@@ -321,9 +330,9 @@ def add_bond_layer(
         )
 
     before = bstate.layer
-    bstate.layer += delta
+    bstate.layer = min(32767, bstate.layer + delta)
     if bstate.max_layer > 0:
-        bstate.layer = min(bstate.layer, bstate.max_layer)
+        bstate.layer = min(bstate.layer, min(32767, bstate.max_layer))
     applied = bstate.layer - before
 
     result = BondLayerResult(
@@ -356,7 +365,7 @@ def add_bond_layer(
                     pool_name = _resolve_bond_reward_pool(bond_id, buff.bb_str("pool"))
                     from arkbattle.autochess.shop import grant_equip_chess
 
-                    for _ in range(triggered * grant_cnt):
+                    for _ in range(min(20, triggered * grant_cnt)):
                         eq_id = _draw_weighted_pool_item(match, pool_name)
                         if eq_id:
                             grant_equip_chess(match, player, eq_id, from_pool=False)
@@ -392,9 +401,9 @@ def convert_temp_bond_layer(
         return 0
     converted = min(amount, bstate.temp_layer)
     bstate.temp_layer -= converted
-    bstate.layer += converted
+    bstate.layer = min(32767, bstate.layer + converted)
     if bstate.max_layer > 0:
-        bstate.layer = min(bstate.layer, bstate.max_layer)
+        bstate.layer = min(bstate.layer, min(32767, bstate.max_layer))
     return converted
 
 

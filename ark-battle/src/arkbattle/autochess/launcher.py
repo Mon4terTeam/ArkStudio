@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import math
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Collection, Mapping, Sequence
 
@@ -34,24 +35,145 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 
 
+_ALLOWED_CLIENT_OVERRIDE_SECTIONS: frozenset[str] = frozenset(
+    {
+        "effect_buffs",
+        "garrison_blackboards",
+        "garrison_defs",
+        "char_chess_garrisons",
+        "char_chess_bonds",
+        "diy_char_bonds",
+        "char_chess_upgrade_num",
+        "bond_overrides",
+        "effect_info_overrides",
+        "band_overrides",
+        "diy_char_garrisons",
+    }
+)
+
+
+def _sanitize_json_safe(value: Any, *, depth: int = 0) -> Any:
+    """Recursively validate that a remote override value contains only JSON-safe finite data."""
+    if depth > 8:
+        raise ValueError("远程覆盖配置嵌套层级过深")
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"远程覆盖配置包含非法浮点数值: {value}")
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_json_safe(item, depth=depth + 1) for item in value]
+    if isinstance(value, Mapping):
+        out: dict[str, Any] = {}
+        for k, v in value.items():
+            if not isinstance(k, str):
+                raise ValueError(f"远程覆盖配置键名必须为字符串: {type(k).__name__}")
+            out[k] = _sanitize_json_safe(v, depth=depth + 1)
+        return out
+    raise ValueError(f"远程覆盖配置包含不支持的类型: {type(value).__name__}")
+
+
+def validate_remote_client_overrides(raw: Any) -> dict[str, Any]:
+    """Strictly allowlist safe ActivityDB override sections & verify JSON-safe values."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        raise ValueError("远程 client_overrides 必须是 JSON 对象")
+    out: dict[str, Any] = {}
+    for sec_key, sec_val in raw.items():
+        if not isinstance(sec_key, str) or sec_key not in _ALLOWED_CLIENT_OVERRIDE_SECTIONS:
+            continue
+        if sec_val is None:
+            continue
+        if not isinstance(sec_val, Mapping):
+            raise ValueError(f"远程 client_overrides.{sec_key} 必须是 JSON 对象")
+        out[sec_key] = _sanitize_json_safe(sec_val, depth=1)
+    return out
+
+
+def resolve_remote_pre_lua(join_info: Mapping[str, Any]) -> tuple[str, bool]:
+    """Safely synthesize client pre_lua from remote ``join_info``.
+
+    Returns ``(pre_lua_str, has_raw_script)``:
+      - If ``client_overrides`` is present as a Mapping, base Lua is synthesized LOCALLY
+        from allowlisted ActivityDB overrides (ignoring raw ``pre_lua``); non-empty
+        ``extra_pre_lua`` is appended with ``has_raw_script = True``.
+      - Else if legacy ``pre_lua`` (or ``extra_pre_lua``) is non-empty, returns it with
+        ``has_raw_script = True`` so the caller's trust gate MUST approve it.
+      - Else returns ``("", False)``.
+    """
+    raw_extra = join_info.get("extra_pre_lua")
+    if raw_extra is not None and not isinstance(raw_extra, str):
+        raise ValueError("远程 extra_pre_lua 必须是字符串")
+    extra_lua = str(raw_extra or "")
+
+    if "client_overrides" in join_info and join_info["client_overrides"] is not None:
+        raw_ov = join_info["client_overrides"]
+        if not isinstance(raw_ov, Mapping):
+            raise ValueError("远程 client_overrides 必须是 JSON 对象")
+        safe_ov = validate_remote_client_overrides(raw_ov)
+        parts: list[str] = []
+        if safe_ov:
+            parts.append(build_client_override_lua(safe_ov))
+        has_raw = bool(extra_lua.strip())
+        if has_raw:
+            parts.append(extra_lua)
+        return "\n".join(parts), has_raw
+
+    if extra_lua.strip():
+        return extra_lua, True
+    raw_pre = join_info.get("pre_lua")
+    if isinstance(raw_pre, str) and raw_pre.strip():
+        return raw_pre, True
+    return "", False
+
+
+def _lua_quote_str(s: str) -> str:
+    """Quote a Python string as a valid Lua string literal without JSON ``\\uXXXX`` escapes."""
+    out: list[str] = ['"']
+    for ch in s:
+        code = ord(ch)
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif code < 0x20 or code == 0x7F:
+            out.append(f"\\{code:03d}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
 def _py_to_lua(value: Any) -> str:
     """Serialize a Python primitive/list/dict into a pure Lua literal (no cjson needed)."""
     if value is None:
         return "nil"
     if isinstance(value, bool):
         return "true" if value else "false"
-    if isinstance(value, (int, float)):
+    if isinstance(value, int):
+        return repr(value)
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"Lua 序列化不支持非有限浮点数: {value}")
         return repr(value)
     if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False)
+        return _lua_quote_str(value)
     if isinstance(value, (list, tuple)):
         return "{" + ", ".join(_py_to_lua(x) for x in value) + "}"
     if isinstance(value, Mapping):
         parts = []
         for k, v in value.items():
-            parts.append(f"[{json.dumps(str(k), ensure_ascii=False)}] = {_py_to_lua(v)}")
+            parts.append(f"[{_lua_quote_str(str(k))}] = {_py_to_lua(v)}")
         return "{" + ", ".join(parts) + "}"
-    return json.dumps(str(value), ensure_ascii=False)
+    return _lua_quote_str(str(value))
 
 
 def build_client_override_lua(client_overrides: Mapping[str, Any] | None) -> str:
@@ -265,6 +387,10 @@ local function __ac_apply_to_actdata(vdata)
             if bdata.activeParamList ~= nil and bdata.activeParamList.Count >= 1 then
               pcall(function() bdata.activeParamList[0] = tostring(kv.activeCount) end)
             end
+            applied.bonds = applied.bonds + 1
+          end
+          if kv.activeParam1 ~= nil and bdata.activeParamList ~= nil and bdata.activeParamList.Count >= 2 then
+            pcall(function() bdata.activeParamList[1] = tostring(kv.activeParam1) end)
             applied.bonds = applied.bonds + 1
           end
           if kv.maxLayer ~= nil then bdata.maxLayer = kv.maxLayer; applied.bonds = applied.bonds + 1 end
@@ -497,10 +623,13 @@ def build_sandbox_client_overrides(catalog: AutoChessCatalog) -> dict[str, Any]:
       - ``remove_bond_layer_cap``: lifts per-battle/per-round ``max_add_count_per_battle`` /
         ``max_add`` caps on all in-battle ``ADD_BOND`` garrisons (75+ garrisons) and any
         positive ``BondInfo.maxLayer``.
-      - ``bond_layer_multiplier``: scales ``bond_add_count`` on in-battle ``ADD_BOND``
-        garrisons to match server-side multiplier.
-      - ``bond_threshold_delta``: shifts ``BondInfo.activeCount`` & ``activeParamList[0]``.
-      - ``char_merge_count``: updates ``CharChessData.upgradeNum`` for 2-to-1 golden merge UI.
+      - ``bond_threshold_delta``: shifts ``BondInfo.activeCount`` & ``activeParamList``
+        (including ``activeParamList[1]`` for ``count_threshold_downward`` bonds).
+      - ``char_merge_count``: updates ``CharChessData.upgradeNum`` (2..6) for merge UI.
+      - ``bonus_hp``: updates ``BandData.totalHp`` so Unity HUD matches server HP.
+
+    Note: ``bond_layer_multiplier`` is applied authoritatively in ``bonds.py:add_bond_layer``
+    (single source of truth) and MUST NOT also multiply in-battle ``bond_add_count``.
     """
     sb = catalog.balance.sandbox
     if not sb.enabled:
@@ -520,19 +649,25 @@ def build_sandbox_client_overrides(catalog: AutoChessCatalog) -> dict[str, Any]:
                 if cap_key in gspec.blackboard and float(gspec.blackboard[cap_key]) > 0:
                     garrison_bb.setdefault(gid, {})[cap_key] = 9999.0
 
-    if sb.bond_layer_multiplier != 1.0:
-        mult = float(sb.bond_layer_multiplier)
-        for gid, gspec in catalog.garrisons.items():
-            if gspec.event_type != "IN_BATTLE" or gspec.effect_type != "ADD_BOND":
-                continue
-            if "bond_add_count" in gspec.blackboard and float(gspec.blackboard["bond_add_count"]) > 0:
-                scaled = max(1, int(round(float(gspec.blackboard["bond_add_count"]) * mult)))
-                garrison_bb.setdefault(gid, {})["bond_add_count"] = float(scaled)
-
     if sb.bond_threshold_delta != 0:
+        delta = int(sb.bond_threshold_delta)
         for bid, bspec in catalog.bonds.items():
-            if bspec.active_count > 0:
-                bond_ov.setdefault(bid, {})["activeCount"] = max(1, bspec.active_count + int(sb.bond_threshold_delta))
+            if bspec.active_condition_template == "count_threshold_downward":
+                low = int(bspec.active_param_list[0]) if len(bspec.active_param_list) >= 1 else bspec.active_count
+                high = int(bspec.active_param_list[1]) if len(bspec.active_param_list) >= 2 else (low + 1)
+                entry = bond_ov.setdefault(bid, {})
+                entry["activeCount"] = max(1, low + delta)
+                if len(bspec.active_param_list) >= 2:
+                    entry["activeParam1"] = max(2, high + delta)
+            elif bspec.active_count > 0:
+                bond_ov.setdefault(bid, {})["activeCount"] = max(1, bspec.active_count + delta)
+
+    if sb.bonus_hp != 0:
+        band_ov: dict[str, dict[str, Any]] = {}
+        for bid, bspec in catalog.bands.items():
+            band_ov[bid] = {"totalHp": max(1, bspec.total_hp + int(sb.bonus_hp))}
+        if band_ov:
+            out["band_overrides"] = band_ov
 
     if bond_ov:
         out["bond_overrides"] = bond_ov
@@ -540,11 +675,11 @@ def build_sandbox_client_overrides(catalog: AutoChessCatalog) -> dict[str, Any]:
         out["garrison_blackboards"] = garrison_bb
     if sb.char_merge_count is not None:
         upg_map: dict[str, int] = {}
+        target_merge = max(2, min(6, int(sb.char_merge_count)))
         for cid, cspec in catalog.char_chesses.items():
             if not cspec.is_golden and cspec.upgrade_num > 0:
-                eff = max(2, min(cspec.upgrade_num, int(sb.char_merge_count)))
-                if eff != cspec.upgrade_num:
-                    upg_map[cid] = eff
+                if target_merge != cspec.upgrade_num:
+                    upg_map[cid] = target_merge
         if upg_map:
             out["char_chess_upgrade_num"] = upg_map
     return out

@@ -37,7 +37,7 @@ export const ModesPage: React.FC = () => {
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-400" />
             <span>集成战略 · 黑流树海</span>
-            <span className="text-[10px] px-1.5 rounded bg-slate-800 text-slate-400">未开放</span>
+            <span className="text-[10px] px-1.5 rounded bg-slate-800 text-slate-400">规划中</span>
           </button>
         </div>
       </div>
@@ -53,7 +53,7 @@ export const ModesPage: React.FC = () => {
               </div>
               <div>
                 <h2 className="text-base font-semibold text-slate-100">集成战略 · 沉沦者的黑流树海</h2>
-                <div className="text-xs text-slate-400">暂未开放</div>
+                <div className="text-xs text-slate-400">规划中</div>
               </div>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">

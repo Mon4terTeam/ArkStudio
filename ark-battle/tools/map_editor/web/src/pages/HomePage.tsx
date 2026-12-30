@@ -5,7 +5,6 @@ import {
   Crown,
   FolderOpen,
   Map as MapIcon,
-  ShieldAlert,
   Sparkles,
   Users,
   Wrench,
@@ -23,12 +22,13 @@ interface HomePageProps {
 
 interface HomeStats {
   projects: SavedProjectSummary[];
+  projectTotal: number;
   wikiCount: number | null;
   opTotal: number | null;
   opCustom: number | null;
   enemyTotal: number | null;
   enemyCustom: number | null;
-  autochessRunning: boolean;
+  autochessPhase: "idle" | "lobby" | "remote_lobby" | "running";
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
@@ -39,12 +39,13 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
 
   const [stats, setStats] = useState<HomeStats>({
     projects: [],
+    projectTotal: 0,
     wikiCount: null,
     opTotal: null,
     opCustom: null,
     enemyTotal: null,
     enemyCustom: null,
-    autochessRunning: false,
+    autochessPhase: "idle",
   });
 
   useEffect(() => {
@@ -57,26 +58,33 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
       editorApi.fetchAutoChessStatus(),
     ]).then(([projRes, wikiRes, opRes, enRes, acRes]) => {
       if (cancelled) return;
-      const projects =
-        projRes.status === "fulfilled"
-          ? [...(projRes.value.projects || [])].sort((a, b) => (b.mtime || 0) - (a.mtime || 0)).slice(0, 6)
-          : [];
+      const allProjects =
+        projRes.status === "fulfilled" ? [...(projRes.value.projects || [])] : [];
+      const projects = [...allProjects]
+        .sort((a, b) => (b.mtime || 0) - (a.mtime || 0))
+        .slice(0, 6);
       const wikiCount = wikiRes.status === "fulfilled" ? wikiRes.value.total : null;
       const opTotal = opRes.status === "fulfilled" ? opRes.value.total : null;
       const opCustom = opRes.status === "fulfilled" ? (opRes.value.custom?.length ?? 0) : null;
       const enemyTotal = enRes.status === "fulfilled" ? enRes.value.length : null;
       const enemyCustom =
         enRes.status === "fulfilled" ? enRes.value.filter((e) => e.is_custom).length : null;
-      const autochessRunning = acRes.status === "fulfilled" ? Boolean(acRes.value.running) : false;
+      let autochessPhase: HomeStats["autochessPhase"] = "idle";
+      if (acRes.status === "fulfilled") {
+        if (acRes.value.running) autochessPhase = "running";
+        else if (acRes.value.phase === "lobby") autochessPhase = "lobby";
+        else if (acRes.value.phase === "remote_lobby") autochessPhase = "remote_lobby";
+      }
 
       setStats({
         projects,
+        projectTotal: allProjects.length,
         wikiCount,
         opTotal,
         opCustom,
         enemyTotal,
         enemyCustom,
-        autochessRunning,
+        autochessPhase,
       });
     });
     return () => {
@@ -130,7 +138,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
                   <div>
                     <h2 className="text-sm font-semibold text-slate-100">地图工坊</h2>
                     <div className="text-[11px] text-slate-400">
-                      {stats.projects.length > 0 ? `${stats.projects.length} 个本地项目` : "自定义关卡编辑器"}
+                      {stats.projectTotal > 0 ? `${stats.projectTotal} 个本地项目` : "自定义关卡编辑器"}
                     </div>
                   </div>
                 </div>
@@ -187,15 +195,27 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
                     <div className="text-[11px] text-slate-400">卫戍协议 · 集成战略</div>
                   </div>
                 </div>
-                {stats.autochessRunning && (
+                {stats.autochessPhase === "running" && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     对局运行中
                   </span>
                 )}
+                {stats.autochessPhase === "lobby" && (
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/40 text-sky-300 text-[11px] flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                    联机房间等待中
+                  </span>
+                )}
+                {stats.autochessPhase === "remote_lobby" && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    等待开局
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                游玩《卫戍协议·规程》单人对局，支持版本切换、盟约禁用、自选干员与沙盒模式。
+                游玩《卫戍协议·规程》单人与联机对局，支持版本切换、盟约禁用、扩展包与自定义规则。
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1c283d]">
@@ -230,7 +250,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
                     <h2 className="text-sm font-semibold text-slate-100">干员与敌人</h2>
                     <div className="text-[11px] text-slate-400">
                       {stats.opTotal !== null && stats.enemyTotal !== null
-                        ? `单位节点蓝图 · ${stats.opTotal} 干员（+${stats.opCustom ?? 0}自定义）· ${stats.enemyTotal} 敌人（+${stats.enemyCustom ?? 0}自定义）`
+                        ? `单位节点蓝图 · ${stats.opTotal} 干员${
+                            stats.opCustom && stats.opCustom > 0 ? `（+${stats.opCustom}自定义）` : ""
+                          } · ${stats.enemyTotal} 敌人${
+                            stats.enemyCustom && stats.enemyCustom > 0 ? `（+${stats.enemyCustom}自定义）` : ""
+                          }`
                         : "单位蓝图查看器与本地图鉴"}
                     </div>
                   </div>
@@ -322,32 +346,18 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
                       {p.width}×{p.height}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 flex items-center justify-between">
-                    <span className="truncate">{p.theme_id}</span>
-                    {p.mtime ? (
-                      <span>{new Date(p.mtime * 1000).toLocaleDateString()}</span>
-                    ) : null}
-                  </div>
+                  {(p.theme_name || p.mtime) && (
+                    <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                      <span className="truncate">{p.theme_name || ""}</span>
+                      {p.mtime ? (
+                        <span className="shrink-0">{new Date(p.mtime * 1000).toLocaleDateString()}</span>
+                      ) : null}
+                    </div>
+                  )}
                 </button>
               ))}
             </div>
           </section>
-        )}
-
-        {!setupReady && (
-          <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/35 flex items-center justify-between gap-3 text-xs text-amber-100">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>部分组件尚未配置完成，3D 预览与试玩前请先完成环境配置。</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate("setup")}
-              className="px-3 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shrink-0 cursor-pointer"
-            >
-              前往配置
-            </button>
-          </div>
         )}
       </div>
     </div>

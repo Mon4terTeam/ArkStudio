@@ -214,6 +214,7 @@ export interface ComponentHint {
 export interface SavedProjectSummary {
   name: string;
   theme_id: string;
+  theme_name?: string;
   width: number;
   height: number;
   stacked_mechanics?: string[];

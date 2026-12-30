@@ -1,11 +1,11 @@
 """Minimal Standalone AutoChess LAN Client Launcher (Windows / macOS / Linux).
 
-Connects to a remote ``AutoChessLanHost`` (``http://<server_ip>:<http_port>/join-info``),
+Connects to a remote ``AutoChessLanHost`` (``http://<host>:<http_port>/join-info``),
 prepares only the minimal local runtime pointing read-only at an existing Arknights
 installation, and spawns ``ArkStudioPlayer.exe`` directly into the multiplayer match!
 
-Designed to run inside an isolated folder (e.g. ``E:\\Games\\ArkTest\\lan-client`` on Windows)
-without modifying the official game folder or needing the full ArkStudio server/UI stack.
+Designed to run inside an isolated local folder without modifying the official game
+folder or needing the full ArkStudio server/UI stack.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pathlib import Path
 import socket
 import sys
 import time
+from urllib.parse import quote
 import urllib.request
 from typing import Any
 
@@ -27,13 +28,21 @@ def _normalize_base_url(url: str) -> str:
     return normalize_remote_base_url(url)
 
 
-def fetch_join_info(url: str) -> dict[str, Any]:
+def fetch_join_info(url: str, *, uid: str = "") -> dict[str, Any]:
+    from arkbattle.autochess.lan_server import MAX_JSON_RESP_BYTES, read_bounded_json_response
+
     base = _normalize_base_url(url)
-    with urllib.request.urlopen(base + "/join-info", timeout=15) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    target = f"{base}/join-info?uid={quote(uid, safe='')}" if uid else f"{base}/join-info"
+    with urllib.request.urlopen(target, timeout=15) as resp:
+        data = read_bounded_json_response(resp, MAX_JSON_RESP_BYTES)
+    if not isinstance(data, dict):
+        raise ValueError("远程服务端返回格式无效")
+    return data
 
 
 def _post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
+    from arkbattle.autochess.lan_server import MAX_JSON_RESP_BYTES, read_bounded_json_response
+
     req = urllib.request.Request(
         url,
         data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
@@ -41,12 +50,22 @@ def _post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        data = read_bounded_json_response(resp, MAX_JSON_RESP_BYTES)
+    if not isinstance(data, dict):
+        raise ValueError("远程服务端返回格式无效")
+    return data
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
     parser = argparse.ArgumentParser(description="Join a LAN Arknights AutoChess server")
-    parser.add_argument("--join-url", required=True, help="Server HTTP join-info URL (e.g. http://192.168.1.102:19101/join-info)")
+    parser.add_argument("--join-url", required=True, help="Server HTTP join-info URL (e.g. http://host:19101/join-info)")
     parser.add_argument("--uid", default="", help="Optional preferred player UID (auto-assigned by lobby if omitted)")
     parser.add_argument("--nick", default="", help="Player display nickname in lobby (default: computer hostname)")
     parser.add_argument("--band", default="", help="Optional band_id override when joining a lobby")
@@ -70,20 +89,36 @@ def main(argv: list[str] | None = None) -> int:
     if src_dir.is_dir() and str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
 
+    from arkbattle.autochess.lan_server import inspect_remote_pack_trust
+    from arkbattle.autochess.launcher import resolve_remote_pre_lua
+
     base_url = _normalize_base_url(args.join_url)
     info = fetch_join_info(args.join_url)
     if not info.get("ok"):
         raise SystemExit(f"Server returned error: {info}")
 
+    trusted_fingerprint = ""
+    initial_cli_trust_available = bool(args.trust_remote_packs)
+
     def _check_pack_trust(desc: dict[str, Any]) -> None:
-        rc = desc.get("room_config") or {}
-        pb = desc.get("pack_bundle") or {}
-        packs = pb.get("packs") or desc.get("pack_summaries") or rc.get("pack_summaries") or []
-        has_custom = bool(packs or pb.get("manifest_doc") or desc.get("manifest_doc") or pb.get("assets") or rc.get("pack_ids"))
-        if not has_custom or args.trust_remote_packs:
+        nonlocal trusted_fingerprint, initial_cli_trust_available
+        requires_trust, pack_fp, packs = inspect_remote_pack_trust(desc)
+        if not requires_trust:
             return
+        if trusted_fingerprint and trusted_fingerprint == pack_fp:
+            return
+        if not trusted_fingerprint and initial_cli_trust_available:
+            trusted_fingerprint = pack_fp
+            initial_cli_trust_available = False
+            return
+        changed = bool(trusted_fingerprint and trusted_fingerprint != pack_fp)
         print("\n" + "=" * 72, flush=True)
-        print("[安全警告 / SECURITY WARNING] 远程服务端挂载了扩展包！", flush=True)
+        if changed:
+            print("[安全警告 / SECURITY WARNING] 远程服务端扩展包或脚本清单已发生变动！", flush=True)
+            print(f"  之前已确认指纹: {trusted_fingerprint} -> 当前指纹: {pack_fp}", flush=True)
+        else:
+            print("[安全警告 / SECURITY WARNING] 远程服务端挂载了扩展包或自定义脚本！", flush=True)
+            print(f"  内容指纹: {pack_fp}", flush=True)
         print("当前扩展包未做任何安全沙箱限制，加载不可信来源的扩展包可能导致：", flush=True)
         print("  - 任意脚本/代码执行、游戏崩溃、本地数据损坏或其它危险情况。", flush=True)
         for p in packs:
@@ -91,11 +126,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  * {p.get('name') or p.get('id')} ({p.get('id')})", flush=True)
         print("=" * 72, flush=True)
         if not sys.stdin.isatty():
-            raise SystemExit("拒绝自动加载未确认的远端扩展包；如确认信任此服务端，请追加 --trust-remote-packs 参数。")
+            raise SystemExit("拒绝自动加载未确认或已变动的远端扩展包；如确认信任此服务端，请交互确认或检查扩展包变更。")
         ans = input("仅在完全信任该服务端时输入 yes 继续（其它任意输入取消）: ").strip().lower()
         if ans != "yes":
             raise SystemExit("已取消加入。")
-        args.trust_remote_packs = True
+        trusted_fingerprint = pack_fp
 
     _check_pack_trust(info)
 
@@ -155,7 +190,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             uid = "100002"
 
-    # Configure isolated state & dependencies BEFORE importing arkbattle
+    # Re-fetch per-player join-info (?uid=...) BEFORE final trust verification so any swap is caught!
+    try:
+        info = fetch_join_info(base_url, uid=uid)
+    except Exception:
+        pass
     _check_pack_trust(info)
     if args.state_dir:
         os.environ["ARKSTUDIO_STATE_ROOT"] = str(Path(args.state_dir).resolve())
@@ -171,13 +210,8 @@ def main(argv: list[str] | None = None) -> int:
     from arkbattle.wine_runner import PlayerLaunchSpec, WinePlayerRunner
 
     state_root = Path(args.state_dir).resolve() if args.state_dir else STATE
-    # Re-fetch per-player join-info (?uid=...) so our DIY slots get exact client Lua overrides
-    try:
-        with urllib.request.urlopen(f"{base_url}/join-info?uid={uid}", timeout=15) as resp:
-            info = json.loads(resp.read().decode("utf-8"))
-    except Exception:
-        pass
     custom_manifest_path = sync_remote_pack_bundle(base_url, info, state_root)
+    resolved_pre_lua, _has_raw_script = resolve_remote_pre_lua(info)
 
     operators = [] if args.no_preload_ops else list(info.get("preload_operators") or [])
     spec = BattleSpec(
@@ -202,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
             "preload_traps": list(info.get("preload_traps") or []),
             "preload_enemies": list(info.get("preload_enemies") or []),
         },
-        pre_lua=str(info.get("pre_lua") or ""),
+        pre_lua=resolved_pre_lua,
         seed=int(info.get("seed") or 42),
         skip_avg=True,
     )
@@ -229,10 +263,19 @@ def main(argv: list[str] | None = None) -> int:
         if not dst_player.is_file() or dst_player.stat().st_size != local_player.stat().st_size:
             import shutil
 
-            if dst_player.exists():
-                dst_player.unlink()
-            shutil.copy2(local_player, dst_player)
-            print(f"[LAN Client] Installed updated ArkStudioPlayer.exe ({local_player.stat().st_size} bytes)", flush=True)
+            try:
+                if dst_player.exists():
+                    dst_player.unlink()
+                shutil.copy2(local_player, dst_player)
+                print(
+                    f"[LAN Client] Installed updated ArkStudioPlayer.exe ({local_player.stat().st_size} bytes)",
+                    flush=True,
+                )
+            except PermissionError:
+                print(
+                    "[LAN Client] Warning: ArkStudioPlayer.exe 正在被占用，跳过覆盖，继续使用现有版本。",
+                    flush=True,
+                )
 
     unity_log = logs_dir / "unity-player.log"
     wine_log = logs_dir / "stderr.log"

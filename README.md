@@ -1,6 +1,6 @@
 # ArkStudio
 
-**ArkStudio** 是一套面向《明日方舟》PC 客户端的确定性 30Hz 战斗沙盒、纯 C++20 原生宿主引擎、自定义地图/干员/Boss 创作工具链、战斗机制逆向百科与干员蓝图可视化一体仓库（当前实测基线为 PC 国服 `2.8.01`，初始化时自动校验客户端兼容性）。
+**ArkStudio** 是一套面向《明日方舟》PC 客户端的确定性 30Hz 战斗沙盒、纯 C++20 原生宿主引擎、自定义地图/干员/Boss 创作工具链、卫戍协议单人与联机玩法平台、战斗机制逆向百科与干员蓝图可视化一体仓库（当前实测基线为 PC 国服 `2.8.01`，初始化时自动校验客户端兼容性）。
 
 > **资产边界声明**：本 Git 仓库仅包含自研源码、文档、AI 技能规范与轻量离线 Schema/索引，**不含任何《明日方舟》官方客户端文件、Unity 运行时二进制、官方美术贴图/Spine/音频或全量解包数据**。运行沙盒、地图编辑器 3D 预览与蓝图编译时，仅需用户本机拥有正版《明日方舟》PC 客户端目录（全程只读）。
 
@@ -33,12 +33,14 @@
 │   ├── bin/ark-battle            # Unix 命令行封装
 │   ├── native/                   # 纯 C++20 原生宿主（ArkStudioPlayer.exe：MinHook + IL2CPP 动态绑定 + QuickJS-NG + 零借壳 CustomMap）
 │   ├── src/
-│   │   ├── arkbattle/            # 30Hz 战斗沙盒 SDK、Windows 原生 / Linux·macOS Wine 运行器、自定义单位编译与 MCP Server
+│   │   ├── arkbattle/            # 30Hz 战斗沙盒 SDK、卫戍协议单人/多人联机服务端、扩展包装配器、Windows 原生 / Wine 运行器与 MCP Server
 │   │   └── arkstudio/            # 客户端校验、AB 规划部署、FlatBuffers 表解码、Rust LZ4AK 编解码与路径 SSOT
+│   ├── packs/                    # 统一扩展包（ark-pack-v1）：共享机制包与卫戍协议扩展包
 │   ├── tools/
 │   │   ├── fetch_unity_runtime.py# 纯 Python 零依赖提取并校验标准 Unity 2021.3.39f1 运行时 DLL（无需 7-Zip / 不执行 .exe）
 │   │   ├── fetch_historical_ab.py# 自动下载并 MD5 校验 43 个历史绝版场景/光照 .ab（供 14 套历史主题、7 个历史机关与历史皮肤使用）
-│   │   ├── extract_client_data.py# 直接从本地客户端提取 12 张核心配置表 JSON 与 buff_template_data BSON
+│   │   ├── extract_client_data.py# 直接从本地客户端提取 13 张核心配置表 JSON（含 activity_table.json）与 buff_template_data BSON
+│   │   ├── autochess_lan_client.py # 轻量命令行联机客户端（支持直连远程服务端与扩展包风险确认）
 │   │   ├── build_theme_packs.py  # 多进程一键从本地客户端 + 历史场景 AB 生成全量 121/121 官方主题包、_common_functional 与全量 829 套 skin_variants（默认按清单定向直提，支持 --rescan-skins 全量重扫）
 │   │   ├── build_portable_windows.py # 一键构建零前置依赖 Windows x64 便携 ZIP（内置 Python 3.12.7 嵌入式运行时 + 预装 wheels + 原生二进制 + 前端产物，用户无需装 Python/Node/Rust/MSVC）
 │   │   ├── map_editor/           # 交互式关卡编辑器（Python 后端 + React 前端 + Web Setup 配置页 + 13 个 AI 工具）
@@ -87,7 +89,7 @@
 | **地图编辑器前端静态产物** | 直接解压 GitHub Release 预编包（免装 Node.js） | `cd ark-battle/tools/map_editor/web && npm install && npm run build` | `ark-battle/tools/map_editor/web/dist/` |
 | **标准 Unity `2021.3.39f1` 运行时 DLL** | Web 配置页点击「一键自动配置」自动获取 | `python ark-battle/tools/fetch_unity_runtime.py` | `ark-battle/dependencies/unity-runtime/` |
 | **客户端登记、AB 索引与公共战斗环境** | Web 配置页点击「一键自动配置」自动完成 | `ark-battle setup --client "<游戏目录>" --nographics` | `ark-battle/state/`（含 `sources.json`、`game-versions.json`、`runtime/`） |
-| **官方配置表 JSON 与 `buff_template_data` BSON** | Web 配置页「一键自动配置」自动提取（12 张核心表 + BSON） | `python ark-battle/tools/extract_client_data.py --client "<游戏目录>"` | `ark-battle/state/client_data/`（路径自动发现，无需手动设环境变量） |
+| **官方配置表 JSON 与 `buff_template_data` BSON** | Web 配置页「一键自动配置」自动提取（13 张核心表 + BSON） | `python ark-battle/tools/extract_client_data.py --client "<游戏目录>"` | `ark-battle/state/client_data/`（路径自动发现，无需手动设环境变量） |
 | **地图编辑器官方图标缓存** | 运行时按需自动从客户端 AB 懒提取 | 批量预热：`python ark-battle/tools/map_editor/icon_cache.py --kinds enemies traps operators --workers 4` | `ark-battle/state/editor-cache/icons/` |
 | **历史绝版场景 `.ab`（27 个）** | Web 配置页「一键自动配置」中由 `build_theme_packs.py --all` 自动拉取并校验 | `python ark-battle/tools/fetch_historical_ab.py` | `ark-battle/state/historical_ab/` |
 | **全量自定义地图主题包、通用机关库与多皮肤图库（121/121 套）** | Web 配置页「一键自动配置」自动执行 4 阶段全量生成（历史场景 AB + 全部 121 套官方主题 + `_common_functional` + 全量 `skin_variants/` 并自动注入 `skin_user_decisions.json`）；导入官方关卡/危机合约无需主题包 | 全量 121 套 + 机关库 + 多皮肤：`python ark-battle/tools/build_theme_packs.py --all --client "<游戏目录>"`<br>按需单套：`python ark-battle/tools/build_theme_packs.py --themes act35side act21side`<br>仅通用机关 / 仅多皮肤扫描：`--functional-only` / `--skins-only` | `ark-battle/state/theme_packs/` |
@@ -108,6 +110,10 @@
 | `ARKSTUDIO_STATE_ROOT` | 可选：状态、缓存与编辑器工程存储目录 | 默认 `ark-battle/state` |
 | `ARKSTUDIO_DEPENDENCIES` | 可选：宿主程序与运行时依赖目录 | 默认 `ark-battle/dependencies` |
 | `ARK_WINE_BIN` / `ARK_DXMT_DIR` | 仅 Linux / macOS 可选：显式指定 Wine 与 DXMT 路径 | Windows 原生直接运行，完全不需要 Wine |
+| `ARK_AUTOCHESS_PUBLIC_BASE_URL` | 可选：卫戍协议联机服务端对外 HTTP(S) 根地址（用于公网/反代） | 默认使用本机局域网 IP 与端口 |
+| `ARK_AUTOCHESS_ADVERTISE_HOST` / `ARK_AUTOCHESS_ADVERTISE_TCP_PORT` | 可选：卫戍协议联机对外广播主机名与游戏 TCP 端口 | 默认自动探测局域网 IP 与本地监听端口 |
+
+> **远程扩展包安全提示**：加入他人托管的卫戍协议房间时，若服务端挂载了扩展包，ArkStudio 会在下载和加载前强制弹出安全确认窗口。当前扩展包未做安全沙箱限制，请仅在完全信任服务端或房主时确认加载。
 
 ---
 
@@ -186,7 +192,7 @@ ark-battle\.venv\Scripts\python.exe ark-battle\tools\extract_client_data.py --cl
 ark-battle\.venv\Scripts\python.exe ark-battle\tools\build_theme_packs.py --all --client $env:ARKSTUDIO_CLIENT_DIR
 ```
 
-#### B5. 构建并启动地图编辑器（Node.js ≥ 20）
+#### B5. 构建并启动 Web 平台（地图工坊 / 卫戍协议 / 图鉴 / Wiki，Node.js ≥ 20）
 
 ```powershell
 cd ark-battle\tools\map_editor\web
@@ -196,6 +202,13 @@ cd ..\..\..
 
 $env:PYTHONPATH = "$PWD\ark-battle\tools;$PWD\ark-battle\src"
 ark-battle\.venv\Scripts\python.exe -m map_editor.server --host 127.0.0.1 --port 8766
+```
+
+如需独立运行无界面卫戍协议联机服务端（支持局域网或公网/反代部署）：
+
+```bash
+PYTHONPATH=ark-battle/src ark-battle/.venv/bin/python -m arkbattle.autochess.lan_server \
+  --host 0.0.0.0 --port 19100 --http-port 19101 --mode mode_multi_abyss --players 2
 ```
 
 #### B6. CLI / MCP Server（供 AI Agent 调用）

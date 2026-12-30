@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -106,6 +107,70 @@ def _to_float(val: Any, default: float = 0.0) -> float:
         return float(val)
     except (TypeError, ValueError):
         return default
+
+
+def _safe_int(val: Any, default: int, lo: int, hi: int, field_name: str) -> int:
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        raise ValueError(f"规则参数「{field_name}」必须是整数，不能为布尔值")
+    if isinstance(val, str):
+        s = val.strip()
+        if not s:
+            return default
+        try:
+            num = int(s)
+        except ValueError:
+            try:
+                f = float(s)
+            except ValueError as exc:
+                raise ValueError(f"规则参数「{field_name}」格式无效，请输入有效整数") from exc
+            if not math.isfinite(f):
+                raise ValueError(f"规则参数「{field_name}」不能为 NaN 或无穷大")
+            if not f.is_integer():
+                raise ValueError(f"规则参数「{field_name}」必须是整数")
+            num = int(f)
+    elif isinstance(val, int):
+        num = val
+    elif isinstance(val, float):
+        if not math.isfinite(val):
+            raise ValueError(f"规则参数「{field_name}」不能为 NaN 或无穷大")
+        if not val.is_integer():
+            raise ValueError(f"规则参数「{field_name}」必须是整数")
+        num = int(val)
+    else:
+        raise ValueError(f"规则参数「{field_name}」格式无效，请输入有效整数")
+    return max(lo, min(hi, num))
+
+
+def _safe_int_opt(val: Any, lo: int, hi: int, field_name: str) -> int | None:
+    if val is None:
+        return None
+    if isinstance(val, str) and not val.strip():
+        return None
+    return _safe_int(val, lo, lo, hi, field_name)
+
+
+def _safe_float(val: Any, default: float, lo: float, hi: float, field_name: str) -> float:
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        raise ValueError(f"规则参数「{field_name}」必须是数值，不能为布尔值")
+    if isinstance(val, str):
+        s = val.strip()
+        if not s:
+            return default
+        try:
+            f = float(s)
+        except ValueError as exc:
+            raise ValueError(f"规则参数「{field_name}」格式无效，请输入有效数值") from exc
+    elif isinstance(val, (int, float)):
+        f = float(val)
+    else:
+        raise ValueError(f"规则参数「{field_name}」格式无效，请输入有效数值")
+    if not math.isfinite(f):
+        raise ValueError(f"规则参数「{field_name}」不能为 NaN 或无穷大")
+    return max(lo, min(hi, f))
 
 
 def _to_str_tuple(val: Any) -> tuple[str, ...]:
@@ -847,14 +912,14 @@ class ServerBalanceConfig:
 
 
 def discover_activity_table_path(explicit_path: str | Path | None = None) -> Path:
-    """Locate ``activity_table.json`` via explicit path, env var, or relative workspace walk."""
+    """Locate ``activity_table.json`` via explicit path, env var, runtime_paths, or workspace walk."""
     searched: list[Path] = []
     if explicit_path is not None:
         p = Path(explicit_path).expanduser().resolve()
         if p.is_file():
             return p
         raise AutoChessCatalogError(
-            f"Explicit activity_table.json path does not exist: {p}"
+            f"未找到指定的活动数据表（activity_table.json）：{p}"
         )
 
     env_path = os.environ.get("ARKBATTLE_ACTIVITY_TABLE")
@@ -863,6 +928,29 @@ def discover_activity_table_path(explicit_path: str | Path | None = None) -> Pat
         searched.append(p)
         if p.is_file():
             return p
+
+    try:
+        from arkstudio.core.runtime_paths import resolve_client_data_file
+
+        rt_cand = resolve_client_data_file("activity_table.json")
+        if rt_cand is not None and rt_cand.is_file():
+            return rt_cand
+    except Exception:
+        pass
+
+    env_cd_dir = os.environ.get("ARKSTUDIO_CLIENT_DATA_DIR", "").strip()
+    if env_cd_dir:
+        cand = Path(env_cd_dir).expanduser().resolve() / "activity_table.json"
+        searched.append(cand)
+        if cand.is_file():
+            return cand
+
+    env_state_root = os.environ.get("ARKSTUDIO_STATE_ROOT", "").strip()
+    if env_state_root:
+        cand = Path(env_state_root).expanduser().resolve() / "client_data" / "activity_table.json"
+        searched.append(cand)
+        if cand.is_file():
+            return cand
 
     rel_candidates = (
         Path("state/client_data/activity_table.json"),
@@ -889,11 +977,8 @@ def discover_activity_table_path(explicit_path: str | Path | None = None) -> Pat
             if cand.is_file():
                 return cand
 
-    searched_str = "\n  - ".join(str(p) for p in searched[:16])
     raise AutoChessCatalogError(
-        "Could not locate Arknights activity_table.json for AutoChess catalog.\n"
-        "Set ARKBATTLE_ACTIVITY_TABLE or pass activity_table_path explicitly.\n"
-        f"Searched paths (first 16):\n  - {searched_str}"
+        "未找到游戏活动数据表（activity_table.json），请先前往「环境配置」提取客户端数据。"
     )
 
 
@@ -1066,42 +1151,45 @@ def _load_server_balance(
     )
     band_random_exclude = frozenset(_to_str_tuple(raw.get("band_random_exclude_effect_ids")))
 
-    sb_raw = raw.get("sandbox_overrides", {}) if isinstance(raw.get("sandbox_overrides"), Mapping) else {}
+    sb_raw = raw.get("sandbox_overrides", {})
+    if sb_raw is None:
+        sb_raw = {}
+    elif not isinstance(sb_raw, Mapping):
+        raise ValueError("规则参数「sandbox_overrides」必须是 JSON 对象")
+
     raw_curve = sb_raw.get("round_gold_curve")
     parsed_curve: tuple[int, ...] = ()
-    if isinstance(raw_curve, (list, tuple)):
-        vals: list[int] = []
-        for x in raw_curve:
-            try:
-                vals.append(max(0, int(x)))
-            except (TypeError, ValueError):
-                continue
+    if raw_curve is not None:
+        if not isinstance(raw_curve, (list, tuple)):
+            raise ValueError("规则参数「round_gold_curve」必须是整数数组")
+        vals = [
+            _safe_int(x, 0, 0, 255, "round_gold_curve")
+            for x in list(raw_curve)[:30]
+        ]
         parsed_curve = tuple(vals)
-    raw_gold_ov = sb_raw.get("round_gold_override")
-    gold_ov = max(0, int(raw_gold_ov)) if raw_gold_ov is not None and str(raw_gold_ov).strip() != "" else None
-    raw_ref_ov = sb_raw.get("refresh_price_override")
-    ref_ov = max(0, min(20, int(raw_ref_ov))) if raw_ref_ov is not None and str(raw_ref_ov).strip() != "" else None
-    raw_merge_cnt = sb_raw.get("char_merge_count")
-    merge_cnt = max(2, min(6, int(raw_merge_cnt))) if raw_merge_cnt is not None and str(raw_merge_cnt).strip() != "" else None
+
+    gold_ov = _safe_int_opt(sb_raw.get("round_gold_override"), 0, 255, "round_gold_override")
+    ref_ov = _safe_int_opt(sb_raw.get("refresh_price_override"), 0, 20, "refresh_price_override")
+    merge_cnt = _safe_int_opt(sb_raw.get("char_merge_count"), 2, 6, "char_merge_count")
 
     sandbox = SandboxOverrides(
         enabled=bool(sb_raw.get("enabled", False)),
-        bonus_gold=int(sb_raw.get("bonus_gold", 0) or 0),
+        bonus_gold=_safe_int(sb_raw.get("bonus_gold"), 0, -50, 255, "bonus_gold"),
         round_gold_override=gold_ov,
         round_gold_curve=parsed_curve,
         coin_carry_over=bool(sb_raw.get("coin_carry_over", False)),
         infinite_refresh=bool(sb_raw.get("infinite_refresh", False)),
         refresh_price_override=ref_ov,
         free_upgrade=bool(sb_raw.get("free_upgrade", False)),
-        start_shop_level=max(1, min(6, int(sb_raw.get("start_shop_level", 1) or 1))),
+        start_shop_level=_safe_int(sb_raw.get("start_shop_level"), 1, 1, 6, "start_shop_level"),
         remove_bond_layer_cap=bool(sb_raw.get("remove_bond_layer_cap", False)),
-        bond_layer_multiplier=max(0.1, min(20.0, float(sb_raw.get("bond_layer_multiplier", 1.0) or 1.0))),
-        bond_threshold_delta=max(-3, min(3, int(sb_raw.get("bond_threshold_delta", 0) or 0))),
+        bond_layer_multiplier=_safe_float(sb_raw.get("bond_layer_multiplier"), 1.0, 0.1, 20.0, "bond_layer_multiplier"),
+        bond_threshold_delta=_safe_int(sb_raw.get("bond_threshold_delta"), 0, -3, 3, "bond_threshold_delta"),
         char_merge_count=merge_cnt,
-        extra_deploy_limit=max(-5, min(24, int(sb_raw.get("extra_deploy_limit", 0) or 0))),
-        bonus_hp=max(-24, min(500, int(sb_raw.get("bonus_hp", 0) or 0))),
+        extra_deploy_limit=_safe_int(sb_raw.get("extra_deploy_limit"), 0, -5, 24, "extra_deploy_limit"),
+        bonus_hp=_safe_int(sb_raw.get("bonus_hp"), 0, -24, 500, "bonus_hp"),
         god_mode_no_hp_loss=bool(sb_raw.get("god_mode_no_hp_loss", False)),
-        boss_hp_scale=max(0.05, min(20.0, float(sb_raw.get("boss_hp_scale", 1.0) or 1.0))),
+        boss_hp_scale=_safe_float(sb_raw.get("boss_hp_scale"), 1.0, 0.05, 20.0, "boss_hp_scale"),
     )
 
     return ServerBalanceConfig(

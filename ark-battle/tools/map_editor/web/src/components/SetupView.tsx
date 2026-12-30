@@ -13,7 +13,24 @@ import {
 import { editorApi, type SetupStatusResponse } from "../api/client";
 import { usePlatformRouter } from "../shell/router";
 
-export const SetupView: React.FC = () => {
+const SETUP_ACTION_LABELS: Record<string, string> = {
+  run_all: "一键配置",
+  extract_data: "提取游戏数据表",
+  fetch_unity: "下载 Unity 运行时",
+  setup_sandbox: "初始化战斗环境",
+  build_themes: "生成地图主题与皮肤素材",
+  build_lz4ak: "构建资源解码器",
+  build_player: "编译战斗程序",
+  save_client: "保存客户端目录",
+};
+
+const CLIENT_DEPENDENT_ACTIONS = new Set(["setup_sandbox", "extract_data", "build_themes"]);
+
+interface SetupViewProps {
+  onReadyChange?: (ready: boolean) => void;
+}
+
+export const SetupView: React.FC<SetupViewProps> = ({ onReadyChange }) => {
   const navigate = usePlatformRouter((s) => s.navigate);
   const [status, setStatus] = useState<SetupStatusResponse | null>(null);
   const [clientInput, setClientInput] = useState("");
@@ -43,6 +60,12 @@ export const SetupView: React.FC = () => {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (status && onReadyChange) {
+      onReadyChange(Boolean(status.ready));
+    }
+  }, [status, onReadyChange]);
 
   const isRunning = status?.job.state === "running";
 
@@ -189,15 +212,17 @@ export const SetupView: React.FC = () => {
               }
               className="flex-1 h-9 px-3 rounded-md bg-[#0a0f18] border border-[#2a3b55] focus:border-sky-500 outline-none text-xs text-slate-100 font-mono"
             />
-            <button
-              type="button"
-              disabled={isRunning || busyAction !== null || browsing}
-              onClick={() => void handleBrowse()}
-              className="h-9 px-3.5 rounded-md bg-[#1a273d] hover:bg-[#233450] disabled:opacity-45 border border-[#304564] text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-            >
-              {browsing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderOpen className="w-3.5 h-3.5" />}
-              <span>选择文件夹…</span>
-            </button>
+            {status?.platform !== "linux" && (
+              <button
+                type="button"
+                disabled={isRunning || busyAction !== null || browsing}
+                onClick={() => void handleBrowse()}
+                className="h-9 px-3.5 rounded-md bg-[#1a273d] hover:bg-[#233450] disabled:opacity-45 border border-[#304564] text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              >
+                {browsing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderOpen className="w-3.5 h-3.5" />}
+                <span>选择文件夹…</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={isRunning || busyAction !== null || !clientInput.trim()}
@@ -280,16 +305,21 @@ export const SetupView: React.FC = () => {
                 </div>
               </div>
 
-              {item.action !== "save_client" && (
-                <button
-                  type="button"
-                  disabled={isRunning || busyAction !== null}
-                  onClick={() => void triggerAction(item.action)}
-                  className="h-7 px-3 rounded bg-[#1a263a] hover:bg-[#243450] disabled:opacity-40 border border-[#2f4260] text-[11px] text-slate-200 cursor-pointer shrink-0"
-                >
-                  {item.ok ? "重新执行" : "执行此步"}
-                </button>
-              )}
+              {item.action !== "save_client" && (() => {
+                const needsValidClient =
+                  CLIENT_DEPENDENT_ACTIONS.has(item.action) && !status?.client_valid;
+                return (
+                  <button
+                    type="button"
+                    disabled={isRunning || busyAction !== null || needsValidClient}
+                    title={needsValidClient ? "请先保存有效的客户端目录" : undefined}
+                    onClick={() => void triggerAction(item.action)}
+                    className="h-7 px-3 rounded bg-[#1a263a] hover:bg-[#243450] disabled:opacity-40 disabled:cursor-not-allowed border border-[#2f4260] text-[11px] text-slate-200 cursor-pointer shrink-0"
+                  >
+                    {item.ok ? "重新执行" : "执行此步"}
+                  </button>
+                );
+              })()}
             </div>
           ))}
         </section>
@@ -300,7 +330,13 @@ export const SetupView: React.FC = () => {
             <div className="px-3.5 py-2 bg-[#101725] border-b border-[#223047] flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 text-slate-200 font-medium">
                 <Terminal className="w-3.5 h-3.5 text-sky-400" />
-                <span>执行日志：{status?.job.step || status?.job.action}</span>
+                <span>
+                  执行日志：
+                  {(() => {
+                    const raw = status?.job.step || status?.job.action || "";
+                    return SETUP_ACTION_LABELS[raw] || raw;
+                  })()}
+                </span>
               </div>
               <span
                 className={`text-[11px] ${

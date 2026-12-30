@@ -64,6 +64,7 @@ export const RosterPage: React.FC = () => {
   const [tab, setTab] = useState<RosterTab>("operators");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState<number>(120);
 
   // Operators state (loaded lazily when catalog tab is opened)
   const [operators, setOperators] = useState<OperatorCatalogEntry[]>([]);
@@ -215,6 +216,11 @@ export const RosterPage: React.FC = () => {
     };
   }, [selectedEnemy, enemyDetailLevel]);
 
+  // Reset pagination whenever tab, filter, or search changes
+  useEffect(() => {
+    setVisibleCount(120);
+  }, [tab, sourceFilter, search, profFilter, rarityFilter, enemyLevelFilter, enemyMotionFilter]);
+
   const filteredOps = useMemo(() => {
     const q = search.trim().toLowerCase();
     return operators.filter((op) => {
@@ -317,14 +323,10 @@ export const RosterPage: React.FC = () => {
         bpStatus.checked && !bpStatus.available ? (
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="max-w-lg rounded-xl bg-[#111826] border border-[#24334c] p-6 space-y-3 text-xs">
-              <div className="text-sm font-semibold text-slate-100">单位蓝图前端未就绪</div>
+              <div className="text-sm font-semibold text-slate-100">单位蓝图模块未安装</div>
               <p className="text-slate-400 leading-relaxed">
-                后端未能访问 <code className="text-sky-300">/blueprint/</code>
-                {bpStatus.error ? `（${bpStatus.error}）` : "（缺少 apps/operator-blueprint/dist 或后端进程未重启）"}。
+                单位蓝图模块未安装，可先使用本地图鉴查看干员与敌人信息。
               </p>
-              <pre className="p-2.5 rounded bg-[#090d16] border border-[#1d2a40] text-[11px] text-slate-300 overflow-x-auto">
-                cd apps/operator-blueprint &amp;&amp; npm run build
-              </pre>
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -442,9 +444,9 @@ export const RosterPage: React.FC = () => {
                 className="h-8 px-2 rounded-md bg-[#0b101a] border border-[#26354d] text-slate-200"
               >
                 <option value="">全部级别</option>
-                <option value="BOSS">领袖 (BOSS)</option>
-                <option value="ELITE">精英 (ELITE)</option>
-                <option value="NORMAL">普通 (NORMAL)</option>
+                <option value="BOSS">领袖</option>
+                <option value="ELITE">精英</option>
+                <option value="NORMAL">普通</option>
               </select>
               <select
                 value={enemyMotionFilter}
@@ -487,10 +489,10 @@ export const RosterPage: React.FC = () => {
             ) : (
               <div className="space-y-3">
                 <div className="text-[11px] text-slate-400">
-                  显示 {Math.min(filteredOps.length, 240)} / {filteredOps.length} 名干员
+                  显示 {Math.min(filteredOps.length, visibleCount)} / {filteredOps.length} 名干员
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                  {filteredOps.slice(0, 240).map((op) => {
+                  {filteredOps.slice(0, visibleCount).map((op) => {
                     const active = selectedOp?.id === op.id;
                     return (
                       <button
@@ -528,6 +530,17 @@ export const RosterPage: React.FC = () => {
                     );
                   })}
                 </div>
+                {filteredOps.length > visibleCount && (
+                  <div className="pt-2 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount((n) => n + 120)}
+                      className="px-4 py-1.5 rounded-md bg-[#182235] hover:bg-[#22314a] border border-[#2a3952] text-xs text-sky-300 cursor-pointer"
+                    >
+                      加载更多（剩余 {filteredOps.length - visibleCount} 名）
+                    </button>
+                  </div>
+                )}
               </div>
             )
           ) : enemyLoading ? (
@@ -542,10 +555,10 @@ export const RosterPage: React.FC = () => {
           ) : (
             <div className="space-y-3">
               <div className="text-[11px] text-slate-400">
-                显示 {Math.min(filteredEnemies.length, 240)} / {filteredEnemies.length} 个敌人
+                显示 {Math.min(filteredEnemies.length, visibleCount)} / {filteredEnemies.length} 个敌人
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                {filteredEnemies.slice(0, 240).map((en) => {
+                {filteredEnemies.slice(0, visibleCount).map((en) => {
                   const active = selectedEnemy?.id === en.id;
                   return (
                     <button
@@ -596,6 +609,17 @@ export const RosterPage: React.FC = () => {
                   );
                 })}
               </div>
+              {filteredEnemies.length > visibleCount && (
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((n) => n + 120)}
+                    className="px-4 py-1.5 rounded-md bg-[#182235] hover:bg-[#22314a] border border-[#2a3952] text-xs text-sky-300 cursor-pointer"
+                  >
+                    加载更多（剩余 {filteredEnemies.length - visibleCount} 个）
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -645,10 +669,10 @@ export const RosterPage: React.FC = () => {
                   </button>
                 )}
 
-                {selectedOp.manifest_path && (
-                  <div className="p-2.5 rounded-lg bg-[#0a0f18] border border-amber-500/30 text-[11px] space-y-1">
-                    <div className="text-amber-300 font-medium">自定义清单来源</div>
-                    <div className="font-mono text-slate-400 break-all">{selectedOp.manifest_path}</div>
+                {selectedOp.is_custom && selectedOp.source_manifest_name && (
+                  <div className="p-2.5 rounded-lg bg-[#0a0f18] border border-amber-500/30 text-[11px] flex items-center justify-between gap-2">
+                    <span className="text-amber-300 font-medium shrink-0">自制来源</span>
+                    <span className="text-slate-300 truncate">{selectedOp.source_manifest_name}</span>
                   </div>
                 )}
 
@@ -775,6 +799,13 @@ export const RosterPage: React.FC = () => {
                   <Network className="w-3.5 h-3.5" />
                   <span>查看该领袖节点蓝图</span>
                 </button>
+              )}
+
+              {selectedEnemy.is_custom && selectedEnemy.source_manifest_name && (
+                <div className="p-2.5 rounded-lg bg-[#0a0f18] border border-amber-500/30 text-[11px] flex items-center justify-between gap-2">
+                  <span className="text-amber-300 font-medium shrink-0">自制来源</span>
+                  <span className="text-slate-300 truncate">{selectedEnemy.source_manifest_name}</span>
+                </div>
               )}
 
               {selectedEnemy.description && (

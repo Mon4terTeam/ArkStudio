@@ -37,13 +37,29 @@ function formatHashRoute(section: PlatformSection, sub?: string): string {
   return `#/${section}/${encodedSub}`;
 }
 
+function stripSetupQueryParam(targetHash?: string): void {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("setup")) return;
+  url.searchParams.delete("setup");
+  if (targetHash !== undefined) {
+    url.hash = targetHash;
+  }
+  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+}
+
 function resolveInitialRoute(): RouteTarget {
   const params = new URLSearchParams(window.location.search);
-  if (params.get("setup") === "1") {
-    return { section: "setup" };
-  }
-  if (window.location.hash && window.location.hash !== "#" && window.location.hash !== "#/") {
+  const hasHash = Boolean(
+    window.location.hash && window.location.hash !== "#" && window.location.hash !== "#/"
+  );
+  const hadSetup = params.get("setup") === "1";
+  if (hasHash) {
+    if (hadSetup) stripSetupQueryParam();
     return parseHashRoute(window.location.hash);
+  }
+  if (hadSetup) {
+    stripSetupQueryParam("#/setup");
+    return { section: "setup" };
   }
   // Preserve direct ?skin=tactical / ?skin=classic entry into the Map Editor
   if (params.has("skin")) {
@@ -70,6 +86,7 @@ export const usePlatformRouter = create<PlatformRouterState>((set) => ({
   pendingProjectName: null,
   navigate: (section, sub) => {
     const nextHash = formatHashRoute(section, sub);
+    stripSetupQueryParam(nextHash);
     if (window.location.hash !== nextHash) {
       window.location.hash = nextHash;
     }
@@ -77,6 +94,7 @@ export const usePlatformRouter = create<PlatformRouterState>((set) => ({
   },
   openMapProject: (projectName) => {
     const nextHash = formatHashRoute("map");
+    stripSetupQueryParam(nextHash);
     if (window.location.hash !== nextHash) {
       window.location.hash = nextHash;
     }

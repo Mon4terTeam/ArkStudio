@@ -18,6 +18,11 @@ export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
   readOnly = false,
 }) => {
   const [showGallery, setShowGallery] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const markImageFailed = (id: string) => {
+    setFailedImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
 
   const currentIdx = useMemo(
     () => Math.max(0, stages.findIndex((s) => s.stage_id === stageId)),
@@ -44,9 +49,6 @@ export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
           <MapIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
           <span className="text-xs font-medium text-slate-100 truncate">
             {currentStage.name}
-            <span className="ml-1 font-mono text-[10px] text-slate-400">
-              ({currentStage.stage_id.replace("act3autochess_", "")})
-            </span>
           </span>
         </div>
 
@@ -86,11 +88,19 @@ export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
 
       {/* Static Official 3D Map Preview */}
       <div className="relative rounded-md overflow-hidden border border-[#24344d] bg-[#080c14] aspect-[4/3]">
-        <img
-          src={imgUrl}
-          alt={currentStage.name}
-          className="w-full h-full object-cover object-center"
-        />
+        {failedImages[currentStage.stage_id] ? (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#0a101b] text-slate-500">
+            <MapIcon className="w-7 h-7 text-slate-600" />
+            <span className="text-[11px]">暂无地图预览</span>
+          </div>
+        ) : (
+          <img
+            src={imgUrl}
+            alt={currentStage.name}
+            onError={() => markImageFailed(currentStage.stage_id)}
+            className="w-full h-full object-cover object-center"
+          />
+        )}
         {preview?.feature_tags && preview.feature_tags.length > 0 && (
           <div className="absolute bottom-1.5 left-1.5 right-1.5 flex flex-wrap items-center gap-1 pointer-events-none">
             {preview.feature_tags.map((tag) => (
@@ -125,20 +135,25 @@ export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
                 }`}
               >
                 <div className="aspect-[4/3] bg-[#080c14] overflow-hidden">
-                  <img
-                    src={`${MAP_IMG_BASE}${st.stage_id}.webp`}
-                    alt={st.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover object-center"
-                  />
+                  {failedImages[st.stage_id] ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[#0a101b] text-slate-600">
+                      <MapIcon className="w-5 h-5" />
+                      <span className="text-[10px]">暂无预览</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={`${MAP_IMG_BASE}${st.stage_id}.webp`}
+                      alt={st.name}
+                      loading="lazy"
+                      onError={() => markImageFailed(st.stage_id)}
+                      className="w-full h-full object-cover object-center"
+                    />
+                  )}
                 </div>
                 <div className="px-2 py-1.5 space-y-0.5">
                   <div className="flex items-center justify-between gap-1 text-[11px]">
                     <span className={`font-medium truncate ${active ? "text-sky-200" : "text-slate-200"}`}>
                       {st.name}
-                    </span>
-                    <span className="font-mono text-[10px] text-slate-500 shrink-0">
-                      {st.stage_id.replace("act3autochess_", "")}
                     </span>
                   </div>
                   {st.preview?.feature_summary && (

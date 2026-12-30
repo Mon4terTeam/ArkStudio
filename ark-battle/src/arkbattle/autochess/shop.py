@@ -94,7 +94,7 @@ def _effective_char_upgrade_num(catalog: Any, spec: Any) -> int:
         return 0
     sb = catalog.balance.sandbox
     if sb.enabled and sb.char_merge_count is not None:
-        return max(2, min(int(spec.upgrade_num), int(sb.char_merge_count)))
+        return max(2, min(6, int(sb.char_merge_count)))
     return int(spec.upgrade_num)
 
 

@@ -22,6 +22,7 @@ import threading
 import time
 from typing import Any
 import urllib.error
+from urllib.parse import quote
 import urllib.request
 
 from map_editor._paths import DEFAULT_MERGED_MANIFESTS_DIR, DEFAULT_PLAY_RUNTIME_DIR, REPO_ROOT, ensure_sys_paths
@@ -30,12 +31,16 @@ ensure_sys_paths()
 
 from arkbattle.autochess.catalog import AutoChessCatalog, AutoChessCatalogError  # noqa: E402
 from arkbattle.autochess.lan_server import (  # noqa: E402
+    MAX_JSON_RESP_BYTES,
     AutoChessLanHost,
     AutoChessLanLobby,
+    build_pack_bundle_payload,
+    inspect_remote_pack_trust,
     normalize_remote_base_url,
+    read_bounded_json_response,
     sync_remote_pack_bundle,
 )
-from arkbattle.autochess.launcher import build_autochess_battle_spec  # noqa: E402
+from arkbattle.autochess.launcher import build_autochess_battle_spec, resolve_remote_pre_lua  # noqa: E402
 from arkbattle.autochess.server import AutoChessServerConfig, AutoChessServerThread  # noqa: E402
 from arkbattle.client_tables import STATE, load_level_data  # noqa: E402
 from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackRegistry  # noqa: E402
@@ -235,6 +240,69 @@ def _build_stage_preview(level_id: str) -> dict[str, Any] | None:
     }
 
 
+_REMOTE_ERROR_MESSAGES: dict[str, str] = {
+    "lobby_full": "房间已满（最多 4 人）",
+    "match_already_started": "该房间已经开始对局",
+    "member_not_found": "你已被房主移出房间",
+    "payload_too_large": "提交的配置数据过大",
+    "not_found": "远程服务端接口不存在，请检查房间地址",
+    "not_started": "远程对局尚未开始",
+    "asset_not_found": "远程扩展包资源缺失",
+}
+
+
+class PackTrustRequiredError(ValueError):
+    """Structured exception emitted as HTTP 403 when untrusted remote packs/scripts need user confirmation."""
+
+    def __init__(
+        self,
+        *,
+        room_address: str,
+        pack_summaries: list[dict[str, Any]],
+        pack_fingerprint: str,
+        message: str = "该远程服务端挂载了未做安全沙箱限制的扩展包，请确认风险后再继续。",
+    ) -> None:
+        super().__init__(message)
+        self.message = message
+        self.room_address = room_address
+        self.pack_summaries = pack_summaries
+        self.pack_fingerprint = pack_fingerprint
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "ok": False,
+            "error_code": "PACK_TRUST_REQUIRED",
+            "error": self.message,
+            "room_address": self.room_address,
+            "pack_summaries": self.pack_summaries,
+            "pack_fingerprint": self.pack_fingerprint,
+        }
+
+
+def _translate_remote_error(code_or_msg: Any) -> str:
+    raw = str(code_or_msg or "").strip()
+    if not raw:
+        return "远程服务端返回未知错误"
+    return _REMOTE_ERROR_MESSAGES.get(raw, raw)
+
+
+def _format_remote_net_error(exc: Exception) -> str:
+    if isinstance(exc, urllib.error.URLError):
+        reason = exc.reason
+        if isinstance(reason, socket.timeout) or isinstance(reason, TimeoutError):
+            return "连接远程房间超时，请检查网络或确认房间已开放"
+        if isinstance(reason, ConnectionRefusedError):
+            return "远程房间拒绝连接，请确认房主已开放房间且端口可达"
+        if isinstance(reason, socket.gaierror):
+            return "无法解析远程服务端域名，请检查房间地址"
+        return "无法连接到远程房间，请检查地址与网络连通性"
+    if isinstance(exc, (socket.timeout, TimeoutError)):
+        return "连接远程房间超时，请检查网络或确认房间已开放"
+    if isinstance(exc, json.JSONDecodeError):
+        return "远程服务端返回的数据格式无效"
+    return "无法连接到远程房间，请检查地址与网络连通性"
+
+
 def _resolve_display(display_override: str | None = None) -> str | None:
     if sys.platform in ("darwin", "win32"):
         return "native"
@@ -268,6 +336,12 @@ class AutoChessWebManager:
         self._remote_thread: threading.Thread | None = None
         self._pending_remote_start: dict[str, Any] | None = None
         self._meta: dict[str, Any] = {}
+
+    def invalidate_catalog_cache(self) -> None:
+        with self._lock:
+            self._catalogs.clear()
+            self._stage_previews.clear()
+            self._default_version_id = None
 
     def get_catalog(self, version_id: str | None = None) -> AutoChessCatalog:
         with self._lock:
@@ -615,16 +689,20 @@ class AutoChessWebManager:
                     ),
                 }
                 if lan is not None:
-                    join_url = (
-                        f"http://{lan.advertise_host}:{lan.http_port}/join-info"
-                        if lan.http_port is not None
-                        else None
-                    )
-                    status_url = (
-                        f"http://{lan.advertise_host}:{lan.http_port}/status"
-                        if lan.http_port is not None
-                        else None
-                    )
+                    if lan.public_base_url:
+                        join_url = f"{lan.public_base_url}/join-info"
+                        status_url = f"{lan.public_base_url}/status"
+                    else:
+                        join_url = (
+                            f"http://{lan.advertise_host}:{lan.http_port}/join-info"
+                            if lan.http_port is not None
+                            else None
+                        )
+                        status_url = (
+                            f"http://{lan.advertise_host}:{lan.http_port}/status"
+                            if lan.http_port is not None
+                            else None
+                        )
                     lan_snap = {
                         "enabled": True,
                         "dedicated_only": bool(self._meta.get("dedicated_only")),
@@ -734,32 +812,40 @@ class AutoChessWebManager:
         pack_ids = [str(x).strip() for x in raw_pack_ids if str(x).strip()] if isinstance(raw_pack_ids, list) else []
         raw_ep_rules = body.get("ep_rules")
         ep_rules = dict(raw_ep_rules) if isinstance(raw_ep_rules, Mapping) and raw_ep_rules else None
+        raw_rules = body.get("rule_overrides")
+        has_inline_rules = isinstance(raw_rules, list) and any(isinstance(r, Mapping) for r in raw_rules)
+        raw_client_ov = body.get("client_overrides")
+        has_inline_client_ov = isinstance(raw_client_ov, Mapping) and bool(raw_client_ov)
 
         pack_summaries: list[dict[str, Any]] = []
         catalog_overrides: dict[str, Any] = {}
+        pack_bundle_preview: dict[str, Any] | None = None
+        extra_pre_lua_preview = ""
         if pack_ids or ep_rules:
             assembled = LaunchAssembler(PackRegistry.default()).assemble(
                 AssemblyRequest(
                     mode="autochess",
                     pack_refs=pack_ids,
                     inline_ep_rules=ep_rules,
-                    validate_assets=False,
+                    out_dir=DEFAULT_MERGED_MANIFESTS_DIR,
+                    validate_assets=True,
                 )
             )
-            if assembled.ok:
-                catalog_overrides = copy.deepcopy(dict(assembled.autochess_catalog_overrides or {}))
-                for p in getattr(assembled.mount_plan, "packs", ()):
-                    pid = str(getattr(p, "id", "") or "")
-                    if not pid or pid.startswith("__inline_"):
-                        continue
-                    pack_summaries.append(
-                        {
-                            "id": pid,
-                            "name": str(getattr(p, "name", "") or pid),
-                            "version": str(getattr(p, "version", "") or "1.0.0"),
-                            "description": str(getattr(p, "description", "") or ""),
-                        }
-                    )
+            if not assembled.ok:
+                raise ValueError("; ".join(assembled.error_messages))
+            catalog_overrides = copy.deepcopy(dict(assembled.autochess_catalog_overrides or {}))
+            pack_bundle_preview, _ = build_pack_bundle_payload(assembled)
+            extra_pre_lua_preview = str(assembled.extra_pre_lua or "")
+            pack_summaries = [
+                {
+                    "id": str(p.get("id") or ""),
+                    "name": str(p.get("name") or p.get("id") or ""),
+                    "version": str(p.get("version") or "1.0.0"),
+                    "description": str(p.get("description") or ""),
+                }
+                for p in (pack_bundle_preview.get("packs") or ())
+                if isinstance(p, Mapping) and p.get("id")
+            ]
 
         cat = self.get_catalog(version_id=version_id)
         if catalog_overrides:
@@ -777,7 +863,7 @@ class AutoChessWebManager:
         raw_sb = body.get("sandbox_overrides")
         sandbox_overrides = dict(raw_sb) if isinstance(raw_sb, Mapping) else {"enabled": False}
 
-        return {
+        snap_cfg: dict[str, Any] = {
             "version_id": cat.version_id,
             "mode_id": mode_id,
             "stage_id": stage_id,
@@ -795,7 +881,13 @@ class AutoChessWebManager:
             "ep_rules": ep_rules,
             "sandbox_overrides": sandbox_overrides,
             "catalog_overrides": catalog_overrides,
+            "has_custom_overrides": bool(has_inline_rules or has_inline_client_ov),
         }
+        if pack_bundle_preview is not None:
+            snap_cfg["pack_bundle_preview"] = pack_bundle_preview
+        if extra_pre_lua_preview:
+            snap_cfg["extra_pre_lua"] = extra_pre_lua_preview
+        return snap_cfg
 
     @staticmethod
     def _clean_diy_list(raw_diy: Any) -> list[dict[str, Any]]:
@@ -928,19 +1020,25 @@ class AutoChessWebManager:
     def _remote_get_json(url: str, timeout: float = 8.0) -> dict[str, Any]:
         try:
             with urllib.request.urlopen(url, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+                data = read_bounded_json_response(resp, MAX_JSON_RESP_BYTES)
         except urllib.error.HTTPError as exc:
+            err_msg = ""
             try:
-                err_obj = json.loads(exc.read().decode("utf-8"))
-                raise ValueError(f"远程房间返回错误: {err_obj.get('error') or exc.code}") from exc
-            except ValueError:
-                raise
+                err_obj = read_bounded_json_response(exc, 65536)
+                if isinstance(err_obj, Mapping) and err_obj.get("error"):
+                    err_msg = _translate_remote_error(err_obj.get("error"))
             except Exception:
-                raise ValueError(f"远程房间请求失败 (HTTP {exc.code})") from exc
+                pass
+            if err_msg:
+                raise ValueError(f"远程房间返回错误：{err_msg}") from exc
+            raise ValueError(f"远程房间请求失败（HTTP {exc.code}）") from exc
+        except ValueError:
+            raise
         except Exception as exc:
-            raise ValueError(f"无法连接远程房间 ({url}): {exc}") from exc
+            raise ValueError(_format_remote_net_error(exc)) from exc
         if not isinstance(data, dict) or not data.get("ok"):
-            raise ValueError(f"远程房间返回异常: {data}")
+            err_detail = _translate_remote_error(data.get("error")) if isinstance(data, Mapping) else "响应格式无效"
+            raise ValueError(f"远程房间返回异常：{err_detail}")
         return data
 
     @staticmethod
@@ -953,89 +1051,30 @@ class AutoChessWebManager:
         )
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+                data = read_bounded_json_response(resp, MAX_JSON_RESP_BYTES)
         except urllib.error.HTTPError as exc:
+            err_msg = ""
             try:
-                err_obj = json.loads(exc.read().decode("utf-8"))
-                raise ValueError(f"加入失败: {err_obj.get('error') or exc.code}") from exc
-            except ValueError:
-                raise
+                err_obj = read_bounded_json_response(exc, 65536)
+                if isinstance(err_obj, Mapping) and err_obj.get("error"):
+                    err_msg = _translate_remote_error(err_obj.get("error"))
             except Exception:
-                raise ValueError(f"远程房间请求失败 (HTTP {exc.code})") from exc
+                pass
+            if err_msg:
+                raise ValueError(f"操作失败：{err_msg}") from exc
+            raise ValueError(f"远程房间请求失败（HTTP {exc.code}）") from exc
+        except ValueError:
+            raise
         except Exception as exc:
-            raise ValueError(f"无法连接远程房间 ({url}): {exc}") from exc
+            raise ValueError(_format_remote_net_error(exc)) from exc
         if not isinstance(data, dict):
-            raise ValueError(f"远程房间返回格式无效: {data}")
+            raise ValueError("远程房间返回格式无效")
         return data
 
     @staticmethod
     def _inspect_pack_trust(info: Mapping[str, Any]) -> tuple[bool, str, list[dict[str, Any]]]:
-        """Determine whether remote room/match delivers custom packs or scripts requiring explicit user trust.
-
-        Returns ``(requires_trust, pack_fingerprint, pack_summaries)``.
-        """
-        room_cfg = info.get("room_config") if isinstance(info.get("room_config"), Mapping) else {}
-        pack_bundle = info.get("pack_bundle") if isinstance(info.get("pack_bundle"), Mapping) else {}
-
-        packs: list[dict[str, Any]] = []
-        seen_ids: set[str] = set()
-        for src in (
-            pack_bundle.get("packs"),
-            info.get("pack_summaries"),
-            room_cfg.get("pack_summaries"),
-        ):
-            if isinstance(src, list):
-                for item in src:
-                    if not isinstance(item, Mapping):
-                        continue
-                    pid = str(item.get("id") or "").strip()
-                    if not pid or pid in seen_ids:
-                        continue
-                    seen_ids.add(pid)
-                    packs.append(
-                        {
-                            "id": pid,
-                            "name": str(item.get("name") or pid),
-                            "version": str(item.get("version") or "1.0.0"),
-                            "description": str(item.get("description") or ""),
-                        }
-                    )
-
-        raw_pack_ids = room_cfg.get("pack_ids")
-        if isinstance(raw_pack_ids, list):
-            for raw_pid in raw_pack_ids:
-                pid = str(raw_pid or "").strip()
-                if pid and pid not in seen_ids:
-                    seen_ids.add(pid)
-                    packs.append({"id": pid, "name": pid, "version": "", "description": ""})
-
-        has_manifest = bool(
-            isinstance(pack_bundle.get("manifest_doc"), Mapping) and pack_bundle.get("manifest_doc")
-        ) or bool(isinstance(info.get("manifest_doc"), Mapping) and info.get("manifest_doc"))
-        assets = pack_bundle.get("assets") if isinstance(pack_bundle.get("assets"), list) else []
-        has_ep_rules = bool(isinstance(room_cfg.get("ep_rules"), Mapping) and room_cfg.get("ep_rules"))
-        has_cat_ov = bool(
-            isinstance(room_cfg.get("catalog_overrides"), Mapping) and room_cfg.get("catalog_overrides")
-        )
-        # Note: standard DIY/version patches also produce pre_lua; check for explicit packs/manifests/assets/ep_rules.
-        requires_trust = bool(packs or has_manifest or assets or has_ep_rules or has_cat_ov)
-        if not requires_trust:
-            return False, "", []
-
-        fp_obj = {
-            "pack_ids": sorted(p["id"] for p in packs),
-            "asset_shas": sorted(
-                str(a.get("sha256") or a.get("key") or "")
-                for a in assets
-                if isinstance(a, Mapping)
-            ),
-            "has_manifest": has_manifest,
-            "ep_rules": room_cfg.get("ep_rules") if has_ep_rules else None,
-        }
-        fp = hashlib.sha256(
-            json.dumps(fp_obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        ).hexdigest()[:16]
-        return True, fp, packs
+        """Delegate to shared canonical trust inspector in ``lan_server.py``."""
+        return inspect_remote_pack_trust(info)
 
     def inspect_remote(self, address: str) -> dict[str, Any]:
         """Connect to a remote room/server address and return synced room_config, roster, and pack catalog overlays."""
@@ -1090,10 +1129,11 @@ class AutoChessWebManager:
         if not headless and not eff_display:
             raise ValueError("未检测到可用图形显示 (DISPLAY 未设置)，无法打开游玩窗口")
 
-        # Sync any host pack assets (SHA-256 verified) + materialize local C++ manifest
+        # Sync any host pack assets (SHA-256 verified) + materialize sanitized local C++ manifest
         custom_manifest_path = sync_remote_pack_bundle(base_url, join_info, STATE)
         pack_bundle = join_info.get("pack_bundle")
         asset_count = len(pack_bundle.get("assets") or ()) if isinstance(pack_bundle, Mapping) else 0
+        resolved_pre_lua, _has_raw_script = resolve_remote_pre_lua(join_info)
 
         spec = BattleSpec(
             stage=str(join_info["level_id"]),
@@ -1117,7 +1157,7 @@ class AutoChessWebManager:
                 "preload_traps": list(join_info.get("preload_traps") or ()),
                 "preload_enemies": list(join_info.get("preload_enemies") or ()),
             },
-            pre_lua=str(join_info.get("pre_lua") or ""),
+            pre_lua=resolved_pre_lua,
             seed=int(join_info.get("seed") or 42),
             skip_avg=True,
         )
@@ -1183,14 +1223,14 @@ class AutoChessWebManager:
 
         info = self._remote_get_json(f"{base_url}/join-info")
         requires_trust, pack_fp, pack_list = self._inspect_pack_trust(info)
-        if requires_trust and not trust_remote_packs:
-            raise ValueError(
-                "PACK_TRUST_REQUIRED: 该远程服务端挂载了未做安全沙箱限制的扩展包，必须经用户显式确认风险后方可加入并下载。"
-            )
-        trusted_pack_ids: set[str] = (
-            {str(p["id"]) for p in pack_list if p.get("id")} if trust_remote_packs else set()
-        )
         room_address = str(info.get("room_address") or base_url.removeprefix("http://").removeprefix("https://"))
+        if requires_trust and (not trust_remote_packs or not trusted_pack_fp or trusted_pack_fp != pack_fp):
+            raise PackTrustRequiredError(
+                room_address=room_address,
+                pack_summaries=pack_list,
+                pack_fingerprint=pack_fp,
+            )
+        eff_trusted_fp = trusted_pack_fp if (trust_remote_packs and trusted_pack_fp) else ""
 
         with self._lock:
             self.stop()
@@ -1206,11 +1246,12 @@ class AutoChessWebManager:
                     },
                 )
                 if not joined.get("ok"):
-                    raise ValueError(f"加入远程房间失败: {joined.get('error') or 'unknown'}")
+                    raise ValueError(f"加入远程房间失败：{_translate_remote_error(joined.get('error'))}")
 
                 uid = str(joined["uid"])
                 wire_index = int(joined.get("wire_index") or 2)
                 token = str(joined.get("token") or "")
+                encoded_uid = quote(uid, safe="")
                 stop_evt = threading.Event()
                 self._remote_stop_evt = stop_evt
                 self._remote = {
@@ -1222,13 +1263,15 @@ class AutoChessWebManager:
                     "token": token,
                     "nick_name": str(joined.get("nick_name") or nick_name),
                     "band_id": str(joined.get("band_id") or band_id),
+                    "diy_selections": copy.deepcopy(diy_selections),
+                    "squad_overrides": copy.deepcopy(squad_overrides),
                     "tcp_address": None,
                     "synced_packs": pack_list,
                     "synced_asset_count": 0,
                     "requires_pack_trust": requires_trust,
                     "pack_fingerprint": pack_fp,
                     "trust_remote_packs": trust_remote_packs,
-                    "trusted_pack_fingerprint": trusted_pack_fp or (pack_fp if trust_remote_packs else ""),
+                    "trusted_pack_fingerprint": eff_trusted_fp,
                     "room_config": dict(info.get("room_config") or {}),
                     "members": list(info.get("members") or ()),
                     "max_players": int(info.get("max_players") or 4),
@@ -1237,51 +1280,83 @@ class AutoChessWebManager:
 
                 def _watch_lobby() -> None:
                     last_hb = time.time()
+                    consec_err = 0
                     while not stop_evt.is_set():
                         stop_evt.wait(1.0)
                         if stop_evt.is_set():
                             return
                         if time.time() - last_hb >= 3.0:
                             try:
-                                self._remote_post_json(
+                                hb = self._remote_post_json(
                                     f"{base_url}/lobby/heartbeat",
                                     {"uid": uid, "token": token},
                                     timeout=4.0,
                                 )
+                                if hb.get("ok") is False and hb.get("error") == "member_not_found":
+                                    with self._lock:
+                                        if self._remote is not None and not stop_evt.is_set():
+                                            self._remote["state"] = "error"
+                                            self._remote["error"] = "你已被房主移出房间"
+                                    return
                             except Exception:
                                 pass
                             last_hb = time.time()
                         try:
-                            cur = self._remote_get_json(f"{base_url}/join-info?uid={uid}", timeout=5.0)
-                        except Exception as exc:
+                            cur = self._remote_get_json(f"{base_url}/join-info?uid={encoded_uid}", timeout=5.0)
+                            consec_err = 0
+                        except Exception:
+                            consec_err += 1
+                            if consec_err < 4:
+                                continue
                             with self._lock:
                                 if self._remote is not None and not stop_evt.is_set():
                                     self._remote["state"] = "error"
-                                    self._remote["error"] = f"与远程服务端失去连接：{exc}"
+                                    self._remote["error"] = "与远程服务端断开连接，房间可能已关闭"
                             return
 
                         cur_req_trust, cur_fp, cur_packs = self._inspect_pack_trust(cur)
 
                         if cur.get("phase") == "lobby":
+                            cur_members = list(cur.get("members") or ())
+                            member_uids = {
+                                str(m.get("uid"))
+                                for m in cur_members
+                                if isinstance(m, Mapping) and m.get("uid") is not None
+                            }
+                            if uid not in member_uids:
+                                with self._lock:
+                                    if self._remote is not None and not stop_evt.is_set():
+                                        self._remote["state"] = "error"
+                                        self._remote["error"] = "你已被房主移出房间"
+                                return
                             with self._lock:
                                 if self._remote is not None and not stop_evt.is_set():
                                     self._remote["room_config"] = dict(cur.get("room_config") or {})
-                                    self._remote["members"] = list(cur.get("members") or ())
+                                    self._remote["members"] = cur_members
                                     self._remote["synced_packs"] = cur_packs
                                     self._remote["requires_pack_trust"] = cur_req_trust
                                     self._remote["pack_fingerprint"] = cur_fp
                             continue
 
                         if cur.get("phase") == "started" and cur.get("tcp_address"):
+                            started_uids = {
+                                str(p.get("uid"))
+                                for p in (cur.get("players") or ())
+                                if isinstance(p, Mapping) and p.get("uid") is not None
+                            }
+                            if uid not in started_uids:
+                                with self._lock:
+                                    if self._remote is not None and not stop_evt.is_set():
+                                        self._remote["state"] = "error"
+                                        self._remote["error"] = "你不在本局玩家名单中（可能已被移出房间）"
+                                return
+
                             # Security gate BEFORE downloading any pack assets or launching player:
-                            # If server added/changed packs that were not explicitly trusted by the user, pause & require confirmation!
-                            cur_pack_ids = {str(p["id"]) for p in cur_packs if p.get("id")}
-                            needs_reconfirm = False
-                            if cur_req_trust:
-                                if not trust_remote_packs:
-                                    needs_reconfirm = True
-                                elif not cur_pack_ids.issubset(trusted_pack_ids):
-                                    needs_reconfirm = True
+                            # Compare canonical full-payload fingerprint strictly against user-approved fingerprint!
+                            needs_reconfirm = bool(
+                                cur_req_trust
+                                and (not trust_remote_packs or not eff_trusted_fp or cur_fp != eff_trusted_fp)
+                            )
                             if needs_reconfirm:
                                 with self._lock:
                                     if self._remote is None or stop_evt.is_set():
@@ -1323,16 +1398,24 @@ class AutoChessWebManager:
 
             # Joining an already-started room directly (e.g. reconnect or standalone dedicated server)
             players = info.get("players") or []
-            offline = [str(p["uid"]) for p in players if not p.get("online")]
-            uid = offline[0] if offline else (str(players[1]["uid"]) if len(players) >= 2 else "100002")
+            offline_players = [
+                p for p in players if isinstance(p, Mapping) and not p.get("online") and p.get("uid") is not None
+            ]
+            if not offline_players:
+                raise ValueError("该房间席位已满，暂无空闲位置")
+            matched_p = offline_players[0]
+            uid = str(matched_p["uid"])
+            real_wire_index = int(matched_p.get("wire_index") or (int(matched_p.get("index") or 0) + 1))
             try:
-                info = self._remote_get_json(f"{base_url}/join-info?uid={uid}")
+                info = self._remote_get_json(f"{base_url}/join-info?uid={quote(uid, safe='')}")
             except Exception:
                 pass
             req_t2, fp2, packs2 = self._inspect_pack_trust(info)
-            if req_t2 and not trust_remote_packs:
-                raise ValueError(
-                    "PACK_TRUST_REQUIRED: 该远程服务端挂载了未做安全沙箱限制的扩展包，必须经用户显式确认风险后方可加入并下载。"
+            if req_t2 and (not trust_remote_packs or not trusted_pack_fp or trusted_pack_fp != fp2):
+                raise PackTrustRequiredError(
+                    room_address=room_address,
+                    pack_summaries=packs2,
+                    pack_fingerprint=fp2,
                 )
             handle, mf_path, asset_cnt = self._spawn_remote_player(
                 base_url,
@@ -1348,10 +1431,12 @@ class AutoChessWebManager:
                 "base_url": base_url,
                 "room_address": room_address,
                 "uid": uid,
-                "wire_index": 2,
+                "wire_index": real_wire_index,
                 "token": "",
                 "nick_name": nick_name,
                 "band_id": band_id,
+                "diy_selections": copy.deepcopy(diy_selections),
+                "squad_overrides": copy.deepcopy(squad_overrides),
                 "tcp_address": str(info.get("tcp_address") or ""),
                 "synced_packs": packs2,
                 "synced_asset_count": asset_cnt,
@@ -1438,11 +1523,13 @@ class AutoChessWebManager:
             if pending is None or rem is None or rem.get("state") != "awaiting_pack_trust":
                 raise ValueError("当前没有等待确认扩展包的远程对局")
             req_fp = str(body.get("trusted_pack_fingerprint") or "").strip()
-            if req_fp and pending.get("pack_fingerprint") and req_fp != pending["pack_fingerprint"]:
-                raise ValueError("服务端扩展包清单已再次变动，请重新确认后再继续")
+            expected_fp = str(pending.get("pack_fingerprint") or "").strip()
+            if not req_fp or req_fp != expected_fp:
+                raise ValueError("服务端扩展包清单已变动或缺少有效指纹，请重新确认后再继续")
             self._pending_remote_start = None
             stop_evt = self._remote_stop_evt
             rem["trust_remote_packs"] = True
+            rem["trusted_pack_fingerprint"] = req_fp
             rem["state"] = "syncing"
 
         t = threading.Thread(
@@ -1470,11 +1557,15 @@ class AutoChessWebManager:
             rem = self._remote
             if rem is None or rem.get("state") != "waiting":
                 return self.status()
+            cleaned_diy = self._clean_diy_list(body.get("diy_selections"))
+            cleaned_sq = self._clean_squad_overrides(body.get("squad_overrides"))
+            rem["diy_selections"] = copy.deepcopy(cleaned_diy)
+            rem["squad_overrides"] = copy.deepcopy(cleaned_sq)
             payload: dict[str, Any] = {
                 "uid": rem["uid"],
                 "token": rem["token"],
-                "diy_selections": self._clean_diy_list(body.get("diy_selections")),
-                "squad_overrides": self._clean_squad_overrides(body.get("squad_overrides")),
+                "diy_selections": cleaned_diy,
+                "squad_overrides": cleaned_sq,
             }
             if body.get("nick_name"):
                 payload["nick_name"] = str(body["nick_name"]).strip()
@@ -1998,7 +2089,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/lobby/open":
         try:
             res = _ensure_manager(state).open_lobby(body)
-        except (ValueError, AutoChessCatalogError, OSError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2006,7 +2097,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/lobby/update":
         try:
             res = _ensure_manager(state).update_lobby(body)
-        except (ValueError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2020,7 +2111,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
             _release_preview_worker(state)
         try:
             res = _ensure_manager(state).start_lobby(body)
-        except (ValueError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2028,7 +2119,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/remote/inspect":
         try:
             res = _ensure_manager(state).inspect_remote(str(body.get("address") or ""))
-        except (ValueError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2037,7 +2128,10 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
         _release_preview_worker(state)
         try:
             res = _ensure_manager(state).join_remote(body)
-        except (ValueError, AutoChessCatalogError) as exc:
+        except PackTrustRequiredError as exc:
+            handler._send_json(exc.to_payload(), HTTPStatus.FORBIDDEN)
+            return True
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2045,7 +2139,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/remote/update":
         try:
             res = _ensure_manager(state).update_remote_loadout(body)
-        except (ValueError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2053,7 +2147,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/remote/confirm-packs":
         try:
             res = _ensure_manager(state).confirm_remote_packs(body)
-        except (ValueError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2066,7 +2160,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
             _release_preview_worker(state)
         try:
             res = _ensure_manager(state).launch(body)
-        except (ValueError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)

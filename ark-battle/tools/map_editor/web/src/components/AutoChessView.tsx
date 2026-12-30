@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Ban,
@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  ApiError,
   editorApi,
   type AutoChessBandItem,
   type AutoChessBanPlanResponse,
@@ -41,7 +42,18 @@ import {
   type PackSummaryItem,
 } from "../api/client";
 import { AutoChessMapPreview } from "./AutoChessMapPreview";
+import { usePlatformRouter } from "../shell/router";
 import { useSessionStore } from "../store/sessionStore";
+
+const MATCH_STATE_LABELS: Record<string, string> = {
+  LOADING: "加载中",
+  PREPARE: "准备阶段",
+  SP_PREPARE: "机变阶段",
+  BATTLE: "战斗阶段",
+  HELP_BATTLE: "联防支援",
+  BOSS_BATTLE: "领袖战",
+  END: "对局结束",
+};
 
 function stripRichTags(text: string): string {
   return (text || "")
@@ -189,6 +201,132 @@ function serializeCustomRulesJson(c: CustomRulesConfig): string {
   return JSON.stringify(out, null, 2);
 }
 
+function hasNonDefaultCustomRule(c: CustomRulesConfig): boolean {
+  return (
+    c.bonus_gold !== DEFAULT_CUSTOM_RULES.bonus_gold ||
+    c.round_gold_override !== DEFAULT_CUSTOM_RULES.round_gold_override ||
+    (c.round_gold_curve !== null && c.round_gold_curve.length > 0) ||
+    c.coin_carry_over !== DEFAULT_CUSTOM_RULES.coin_carry_over ||
+    c.infinite_refresh !== DEFAULT_CUSTOM_RULES.infinite_refresh ||
+    c.refresh_price_override !== DEFAULT_CUSTOM_RULES.refresh_price_override ||
+    c.free_upgrade !== DEFAULT_CUSTOM_RULES.free_upgrade ||
+    c.start_shop_level !== DEFAULT_CUSTOM_RULES.start_shop_level ||
+    c.remove_bond_layer_cap !== DEFAULT_CUSTOM_RULES.remove_bond_layer_cap ||
+    c.bond_layer_multiplier !== DEFAULT_CUSTOM_RULES.bond_layer_multiplier ||
+    c.bond_threshold_delta !== DEFAULT_CUSTOM_RULES.bond_threshold_delta ||
+    c.char_merge_count !== DEFAULT_CUSTOM_RULES.char_merge_count ||
+    c.extra_deploy_limit !== DEFAULT_CUSTOM_RULES.extra_deploy_limit ||
+    c.bonus_hp !== DEFAULT_CUSTOM_RULES.bonus_hp ||
+    c.god_mode_no_hp_loss !== DEFAULT_CUSTOM_RULES.god_mode_no_hp_loss ||
+    c.boss_hp_scale !== DEFAULT_CUSTOM_RULES.boss_hp_scale
+  );
+}
+
+interface NumericRuleInputProps {
+  value: number | null;
+  fallback?: number;
+  nullable?: boolean;
+  integer?: boolean;
+  min: number;
+  max: number;
+  placeholder?: string;
+  disabled?: boolean;
+  onCommit: (val: number | null) => void;
+}
+
+const NumericRuleInput: React.FC<NumericRuleInputProps> = ({
+  value,
+  fallback = 0,
+  nullable = false,
+  integer = true,
+  min,
+  max,
+  placeholder,
+  disabled = false,
+  onCommit,
+}) => {
+  const [draft, setDraft] = useState<string>(value === null ? "" : String(value));
+  const [focused, setFocused] = useState(false);
+  const dirtyRef = useRef(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(value === null ? "" : String(value));
+    }
+  }, [value, focused]);
+
+  const clamp = (n: number) => {
+    const rounded = integer ? Math.round(n) : n;
+    return Math.max(min, Math.min(max, rounded));
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    const pattern = integer ? /^-?\d*$/ : /^-?\d*\.?\d*$/;
+    if (!pattern.test(raw)) return;
+    dirtyRef.current = true;
+    setDraft(raw);
+    if (raw === "") {
+      if (nullable) onCommit(null);
+      return;
+    }
+    if (raw === "-" || raw === "." || raw === "-." || raw.endsWith(".")) {
+      return;
+    }
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= min && n <= max) {
+      onCommit(integer ? Math.round(n) : n);
+    }
+  };
+
+  const handleBlur = () => {
+    setFocused(false);
+    if (!dirtyRef.current) {
+      setDraft(value === null ? "" : String(value));
+      return;
+    }
+    dirtyRef.current = false;
+    const trimmed = draft.trim();
+    if (trimmed === "" || trimmed === "-" || trimmed === "." || trimmed === "-.") {
+      if (nullable) {
+        onCommit(null);
+        setDraft("");
+      } else {
+        const fb = clamp(fallback);
+        onCommit(fb);
+        setDraft(String(fb));
+      }
+      return;
+    }
+    const n = Number(trimmed);
+    if (!Number.isFinite(n)) {
+      const next = value !== null ? value : nullable ? null : clamp(fallback);
+      setDraft(next === null ? "" : String(next));
+      return;
+    }
+    const clamped = clamp(n);
+    onCommit(clamped);
+    setDraft(String(clamped));
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode={integer ? "numeric" : "decimal"}
+      disabled={disabled}
+      placeholder={placeholder}
+      value={draft}
+      onFocus={() => {
+        setFocused(true);
+        dirtyRef.current = false;
+      }}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-45"
+    />
+  );
+};
+
 const TIER_ROMAN: Record<number, string> = {
   1: "Ⅰ",
   2: "Ⅱ",
@@ -200,6 +338,7 @@ const TIER_ROMAN: Record<number, string> = {
 
 export const AutoChessView: React.FC = () => {
   const showToast = useSessionStore((s) => s.showToast);
+  const navigate = usePlatformRouter((s) => s.navigate);
 
   const [catalog, setCatalog] = useState<AutoChessCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -279,16 +418,51 @@ export const AutoChessView: React.FC = () => {
   const [customRules, setCustomRules] = useState<CustomRulesConfig>({ ...DEFAULT_CUSTOM_RULES });
   const [rulesJsonMode, setRulesJsonMode] = useState(false);
   const [rulesJsonText, setRulesJsonText] = useState(() => serializeCustomRulesJson(DEFAULT_CUSTOM_RULES));
+  const [rulesJsonDirty, setRulesJsonDirty] = useState(false);
   const [rulesJsonError, setRulesJsonError] = useState<string | null>(null);
 
   const patchCustomRules = useCallback((patch: Partial<CustomRulesConfig>) => {
     setCustomRules((prev) => {
       const next = normalizeCustomRules({ ...prev, ...patch });
       setRulesJsonText(serializeCustomRulesJson(next));
+      setRulesJsonDirty(false);
       setRulesJsonError(null);
       return next;
     });
   }, []);
+
+  const editCustomRule = useCallback((patch: Partial<CustomRulesConfig>) => {
+    setCustomRules((prev) => {
+      const next = normalizeCustomRules({ ...prev, ...patch, enabled: true });
+      setRulesJsonText(serializeCustomRulesJson(next));
+      setRulesJsonDirty(false);
+      setRulesJsonError(null);
+      return next;
+    });
+  }, []);
+
+  const parseRulesJson = useCallback(
+    (
+      rawText: string,
+      wasEnabled: boolean,
+      autoEnableIfNonDefault: boolean
+    ): { ok: true; rules: CustomRulesConfig } | { ok: false; error: string } => {
+      try {
+        const parsed = JSON.parse(rawText || "{}");
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+          return { ok: false, error: "必须是 JSON 对象" };
+        }
+        const next = normalizeCustomRules(parsed as Record<string, unknown>);
+        if (autoEnableIfNonDefault && !wasEnabled && !next.enabled && hasNonDefaultCustomRule(next)) {
+          next.enabled = true;
+        }
+        return { ok: true, rules: next };
+      } catch (e) {
+        return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+    []
+  );
 
   // Unified Pack selection (`ark-pack-v1`)
   const [availablePacks, setAvailablePacks] = useState<PackSummaryItem[]>([]);
@@ -305,9 +479,20 @@ export const AutoChessView: React.FC = () => {
   const [status, setStatus] = useState<AutoChessStatusResponse | null>(null);
   const [launching, setLaunching] = useState(false);
   const [stopping, setStopping] = useState(false);
+  const [showAuditLog, setShowAuditLog] = useState(false);
+
+  // Hydration & lifecycle guards
+  const hydratedPhaseRef = useRef<"none" | "lobby" | "remote_lobby">("none");
+  const prevHostSyncKeyRef = useRef<string>("");
+  const prevRemoteSyncKeyRef = useRef<string>("");
+  const leavingRef = useRef(false);
+  const wasRunningRef = useRef(false);
+  const manualStoppingRef = useRef(false);
+  const catalogReqSeqRef = useRef(0);
 
   const loadCatalog = useCallback(
     async (requestedVersion?: string, requestedPackIds?: string[], silent = false) => {
+      const seq = ++catalogReqSeqRef.current;
       if (!silent) {
         if (requestedVersion) {
           setVersionSwitching(true);
@@ -321,8 +506,9 @@ export const AutoChessView: React.FC = () => {
           requestedVersion || undefined,
           requestedPackIds && requestedPackIds.length > 0 ? requestedPackIds : undefined
         );
+        if (seq !== catalogReqSeqRef.current) return;
         setCatalog(cat);
-        setVersionId(cat.version_id);
+        setVersionId((prev) => (requestedVersion ? cat.version_id : prev || cat.version_id));
         setModeId((prev) =>
           cat.modes.some((m) => m.mode_id === prev)
             ? prev
@@ -337,11 +523,11 @@ export const AutoChessView: React.FC = () => {
           cat.bands.length > 0 && !cat.bands.some((b) => b.band_id === prev) ? cat.bands[0].band_id : prev
         );
       } catch (e) {
-        if (!silent) {
+        if (seq === catalogReqSeqRef.current && !silent) {
           setError(e instanceof Error ? e.message : String(e));
         }
       } finally {
-        if (!silent) {
+        if (seq === catalogReqSeqRef.current) {
           setLoading(false);
           setVersionSwitching(false);
         }
@@ -358,14 +544,99 @@ export const AutoChessView: React.FC = () => {
     showToast(`已切换规则版本：${picked?.label || nextVer}`, "info");
   };
 
+  const hydrateFromStatus = useCallback((st: AutoChessStatusResponse) => {
+    if (st.phase === "lobby" && st.lobby) {
+      if (hydratedPhaseRef.current !== "lobby") {
+        hydratedPhaseRef.current = "lobby";
+        prevHostSyncKeyRef.current = "";
+        setPlayRole("host");
+        setDedicatedOnly(!st.lobby.include_host_seat);
+        const rc = st.lobby.room_config;
+        if (rc?.version_id) {
+          setVersionId(rc.version_id);
+          void loadCatalog(rc.version_id, Array.isArray(rc.pack_ids) ? rc.pack_ids : undefined, true);
+        }
+        if (rc?.mode_id || st.lobby.mode_id) setModeId(rc?.mode_id || st.lobby.mode_id);
+        if (rc?.stage_id || st.lobby.stage_id) setStageId(rc?.stage_id || st.lobby.stage_id);
+        if (rc?.boss_id !== undefined) setBossId(rc.boss_id || "");
+        if (rc?.hidden_boss_id !== undefined) setHiddenBossId(rc.hidden_boss_id || "");
+        if (Array.isArray(rc?.enemy_types)) setSelectedEnemyTypes(rc.enemy_types);
+        if (typeof rc?.seed === "number") setSeed(rc.seed);
+        if (typeof rc?.default_potential_rank === "number") {
+          setDefaultPotentialRank(rc.default_potential_rank);
+        }
+        if (rc?.ban_mode) setBanMode(rc.ban_mode);
+        if (typeof rc?.ban_seed === "number") setBanSeed(rc.ban_seed);
+        if (rc?.ban_group_choice === 0 || rc?.ban_group_choice === 1) {
+          setBanGroupChoice(rc.ban_group_choice);
+        }
+        if (rc?.ban_mode === "custom" && Array.isArray(rc?.banned_bond_ids)) {
+          setCustomBannedBonds(rc.banned_bond_ids);
+          setCustomBanInitialized(true);
+        }
+        if (Array.isArray(rc?.pack_ids)) setSelectedPackIds(rc.pack_ids);
+        if (rc?.ep_rules?.scope === "all" || rc?.ep_rules?.scope === "enemies") {
+          setConcurrentEpScope(rc.ep_rules.scope);
+        }
+        if (rc?.sandbox_overrides) {
+          const nr = normalizeCustomRules(rc.sandbox_overrides);
+          setCustomRules(nr);
+          setRulesJsonText(serializeCustomRulesJson(nr));
+          setRulesJsonDirty(false);
+          setRulesJsonError(null);
+        }
+        const hostMember = st.lobby.members.find((m) => m.is_host);
+        if (hostMember) {
+          if (hostMember.nick_name) setHostNickName(hostMember.nick_name);
+          if (hostMember.band_id) setBandId(hostMember.band_id);
+          if (Array.isArray(hostMember.diy_selections)) setDiySelections(hostMember.diy_selections);
+          if (hostMember.squad_overrides && typeof hostMember.squad_overrides === "object") {
+            setSquadOverrides(hostMember.squad_overrides);
+          }
+        }
+      }
+      return;
+    }
+
+    if (st.phase === "remote_lobby" && st.remote) {
+      if (hydratedPhaseRef.current !== "remote_lobby") {
+        hydratedPhaseRef.current = "remote_lobby";
+        prevRemoteSyncKeyRef.current = "";
+        setPlayRole("join");
+        if (st.remote.room_address) setRemoteAddress(st.remote.room_address);
+        if (st.remote.nick_name) setJoinNickName(st.remote.nick_name);
+        if (st.remote.band_id) setBandId(st.remote.band_id);
+        if (Array.isArray(st.remote.diy_selections)) setDiySelections(st.remote.diy_selections);
+        if (st.remote.squad_overrides && typeof st.remote.squad_overrides === "object") {
+          setSquadOverrides(st.remote.squad_overrides);
+        }
+      }
+      return;
+    }
+
+    if (!st.running && st.phase !== "lobby" && st.phase !== "remote_lobby") {
+      hydratedPhaseRef.current = "none";
+      prevHostSyncKeyRef.current = "";
+      prevRemoteSyncKeyRef.current = "";
+    }
+  }, [loadCatalog]);
+
   const pollStatus = useCallback(async () => {
     try {
       const st = await editorApi.fetchAutoChessStatus();
+      if (leavingRef.current) return;
+      hydrateFromStatus(st);
+      if (wasRunningRef.current && !st.running && !manualStoppingRef.current) {
+        if (st.exit_code !== null && st.exit_code !== 0) {
+          showToast(`游戏窗口异常退出（退出码 ${st.exit_code}）`, "warn");
+        }
+      }
+      wasRunningRef.current = Boolean(st.running);
       setStatus(st);
     } catch {
       /* ignore transient poll error */
     }
-  }, []);
+  }, [hydrateFromStatus, showToast]);
 
   const loadAvailablePacks = useCallback(async () => {
     try {
@@ -411,13 +682,18 @@ export const AutoChessView: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [packSelectionKey]);
 
+  const shouldPollStatus =
+    Boolean(status?.running) ||
+    status?.phase === "lobby" ||
+    (status?.phase === "remote_lobby" && status.remote?.state !== "error");
+
   useEffect(() => {
-    if (!status?.running && status?.phase !== "lobby" && status?.phase !== "remote_lobby") return;
+    if (!shouldPollStatus) return;
     const timer = window.setInterval(() => {
       void pollStatus();
     }, 1200);
     return () => window.clearInterval(timer);
-  }, [status?.running, status?.phase, pollStatus]);
+  }, [shouldPollStatus, pollStatus]);
 
   // Keep playRole aligned when returning to page with an active lobby or remote session
   useEffect(() => {
@@ -447,7 +723,7 @@ export const AutoChessView: React.FC = () => {
   const awaitingTrustFp =
     status?.remote?.state === "awaiting_pack_trust" ? status.remote.pack_fingerprint || "changed" : "";
   useEffect(() => {
-    if (!awaitingTrustFp || !status?.remote) return;
+    if (!awaitingTrustFp || !status?.remote || leavingRef.current) return;
     setPackWarningModal((prev) => {
       if (prev && prev.mode === "mid_lobby" && prev.fingerprint === awaitingTrustFp) return prev;
       setPackRiskAck(false);
@@ -509,6 +785,23 @@ export const AutoChessView: React.FC = () => {
     }
     return m;
   }, [catalog?.bonds]);
+
+  const bandMap = useMemo(() => {
+    const m = new Map<string, AutoChessBandItem>();
+    for (const b of catalog?.bands ?? []) {
+      m.set(b.band_id, b);
+    }
+    return m;
+  }, [catalog?.bands]);
+
+  const getVersionLabel = useCallback(
+    (vid?: string | null) => {
+      const target = vid || catalog?.version_id || "";
+      const found = catalog?.versions?.find((v) => v.version_id === target);
+      return found?.label || target;
+    },
+    [catalog?.versions, catalog?.version_id]
+  );
 
   const selectedMode = useMemo(
     () => catalog?.modes.find((m) => m.mode_id === modeId),
@@ -814,26 +1107,72 @@ export const AutoChessView: React.FC = () => {
     const nextRules = normalizeCustomRules(preset.sandbox_overrides);
     setCustomRules(nextRules);
     setRulesJsonText(serializeCustomRulesJson(nextRules));
+    setRulesJsonDirty(false);
     setRulesJsonError(null);
-    setRuleOverridesText(JSON.stringify(preset.rule_overrides || [], null, 2));
-    setClientOverridesText(JSON.stringify(preset.client_overrides || {}, null, 2));
+    const isVanilla =
+      !nextRules.enabled &&
+      (!preset.rule_overrides || preset.rule_overrides.length === 0) &&
+      (!preset.client_overrides || Object.keys(preset.client_overrides).length === 0);
+    if (!isVanilla) {
+      if (preset.rule_overrides && preset.rule_overrides.length > 0) {
+        setRuleOverridesText(JSON.stringify(preset.rule_overrides, null, 2));
+      }
+      if (preset.client_overrides && Object.keys(preset.client_overrides).length > 0) {
+        setClientOverridesText(JSON.stringify(preset.client_overrides, null, 2));
+      }
+    }
     showToast(`已切换规则：${preset.name}`, "ok");
   };
 
   const handleApplyRulesJson = () => {
-    try {
-      const parsed = JSON.parse(rulesJsonText || "{}");
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        throw new Error("必须是 JSON 对象");
+    const res = parseRulesJson(rulesJsonText, customRules.enabled, rulesJsonDirty);
+    if (!res.ok) {
+      setRulesJsonError(res.error);
+      return;
+    }
+    setCustomRules(res.rules);
+    setRulesJsonText(serializeCustomRulesJson(res.rules));
+    setRulesJsonDirty(false);
+    setRulesJsonError(null);
+    showToast("已应用规则 JSON", "ok");
+  };
+
+  const handleToggleRulesMode = () => {
+    if (!rulesJsonMode) {
+      setRulesJsonText(serializeCustomRulesJson(customRules));
+      setRulesJsonDirty(false);
+      setRulesJsonError(null);
+      setRulesJsonMode(true);
+      return;
+    }
+    const res = parseRulesJson(rulesJsonText, customRules.enabled, rulesJsonDirty);
+    if (!res.ok) {
+      setRulesJsonError(res.error);
+      return;
+    }
+    setCustomRules(res.rules);
+    setRulesJsonText(serializeCustomRulesJson(res.rules));
+    setRulesJsonDirty(false);
+    setRulesJsonError(null);
+    setRulesJsonMode(false);
+  };
+
+  const handleToggleRulesEnabled = (checked: boolean) => {
+    if (rulesJsonMode) {
+      const res = parseRulesJson(rulesJsonText, customRules.enabled, false);
+      if (!res.ok) {
+        setRulesJsonError(res.error);
+        showToast(`自定义规则 JSON 解析失败：${res.error}`, "err");
+        return;
       }
-      const next = normalizeCustomRules(parsed as Record<string, unknown>);
+      const next: CustomRulesConfig = { ...res.rules, enabled: checked };
       setCustomRules(next);
       setRulesJsonText(serializeCustomRulesJson(next));
+      setRulesJsonDirty(false);
       setRulesJsonError(null);
-      showToast("已应用规则 JSON", "ok");
-    } catch (e) {
-      setRulesJsonError(e instanceof Error ? e.message : String(e));
+      return;
     }
+    patchCustomRules({ enabled: checked });
   };
 
   const bannedCoreCount = useMemo(
@@ -857,7 +1196,26 @@ export const AutoChessView: React.FC = () => {
     [diySelections, diyCandidateMap, isBondListBanned]
   );
 
-  const buildLaunchPayload = () => {
+  const buildLaunchPayload = (opts?: { silent?: boolean }) => {
+    let effectiveCustomRules = customRules;
+    if (rulesJsonMode || rulesJsonDirty) {
+      const parsedCustom = parseRulesJson(rulesJsonText, customRules.enabled, rulesJsonDirty);
+      if (!parsedCustom.ok) {
+        if (!opts?.silent) {
+          setRulesJsonError(parsedCustom.error);
+          showToast(`自定义规则 JSON 解析失败：${parsedCustom.error}`, "err");
+        }
+        return null;
+      }
+      effectiveCustomRules = parsedCustom.rules;
+      if (!opts?.silent) {
+        setCustomRules(parsedCustom.rules);
+        setRulesJsonText(serializeCustomRulesJson(parsedCustom.rules));
+        setRulesJsonDirty(false);
+        setRulesJsonError(null);
+      }
+    }
+
     let parsedRules: Record<string, unknown>[] = [];
     let parsedClient: Record<string, unknown> = {};
     try {
@@ -865,7 +1223,9 @@ export const AutoChessView: React.FC = () => {
       if (!Array.isArray(r)) throw new Error("服务端规则覆盖必须是 JSON 数组");
       parsedRules = r as Record<string, unknown>[];
     } catch (e) {
-      showToast(`服务端规则 JSON 解析失败：${e instanceof Error ? e.message : String(e)}`, "err");
+      if (!opts?.silent) {
+        showToast(`服务端规则 JSON 解析失败：${e instanceof Error ? e.message : String(e)}`, "err");
+      }
       return null;
     }
     try {
@@ -875,7 +1235,9 @@ export const AutoChessView: React.FC = () => {
       }
       parsedClient = c as Record<string, unknown>;
     } catch (e) {
-      showToast(`客户端覆盖 JSON 解析失败：${e instanceof Error ? e.message : String(e)}`, "err");
+      if (!opts?.silent) {
+        showToast(`客户端覆盖 JSON 解析失败：${e instanceof Error ? e.message : String(e)}`, "err");
+      }
       return null;
     }
 
@@ -885,7 +1247,9 @@ export const AutoChessView: React.FC = () => {
         : Array.from(effectiveBannedBonds).filter((b) => bondMap.get(b)?.bannable);
 
     if (packMountPlan && !packMountPlan.ok) {
-      showToast(packMountPlan.errors[0]?.message || "扩展包存在依赖或冲突问题", "err");
+      if (!opts?.silent) {
+        showToast(packMountPlan.errors[0]?.message || "扩展包存在依赖或冲突问题", "err");
+      }
       return null;
     }
 
@@ -913,7 +1277,7 @@ export const AutoChessView: React.FC = () => {
         ? { scope: concurrentEpScope }
         : undefined,
       sandbox_overrides: {
-        ...customRules,
+        ...effectiveCustomRules,
       },
       rule_overrides: parsedRules,
       client_overrides: parsedClient,
@@ -926,6 +1290,7 @@ export const AutoChessView: React.FC = () => {
     setLaunching(true);
     try {
       const res = await editorApi.launchAutoChess(payload);
+      wasRunningRef.current = Boolean(res.running);
       setStatus(res);
       showToast("对局启动中", "ok");
     } catch (e) {
@@ -941,6 +1306,9 @@ export const AutoChessView: React.FC = () => {
     setLaunching(true);
     try {
       const res = await editorApi.openAutoChessLobby(payload);
+      hydratedPhaseRef.current = "lobby";
+      prevHostSyncKeyRef.current = "";
+      wasRunningRef.current = Boolean(res.running);
       setStatus(res);
       showToast("房间已创建", "ok");
     } catch (e) {
@@ -952,7 +1320,8 @@ export const AutoChessView: React.FC = () => {
 
   // Auto-push host config edits to waiting lobby so joining teammates see live updates
   const hostLobbySyncKey = useMemo(() => {
-    if (status?.phase !== "lobby") return "";
+    if (status?.phase !== "lobby" || !catalog) return "";
+    if (banMode === "standard" && (!banPlan || banPlan.seed !== banSeed)) return "";
     return JSON.stringify({
       versionId,
       modeId,
@@ -976,6 +1345,8 @@ export const AutoChessView: React.FC = () => {
     });
   }, [
     status?.phase,
+    catalog,
+    banPlan,
     versionId,
     modeId,
     stageId,
@@ -998,9 +1369,18 @@ export const AutoChessView: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (!hostLobbySyncKey || status?.phase !== "lobby") return;
+    if (!hostLobbySyncKey || status?.phase !== "lobby") {
+      if (status?.phase !== "lobby") prevHostSyncKeyRef.current = "";
+      return;
+    }
+    if (!prevHostSyncKeyRef.current) {
+      prevHostSyncKeyRef.current = hostLobbySyncKey;
+      return;
+    }
+    if (prevHostSyncKeyRef.current === hostLobbySyncKey) return;
+    prevHostSyncKeyRef.current = hostLobbySyncKey;
     const timer = window.setTimeout(() => {
-      const payload = buildLaunchPayload();
+      const payload = buildLaunchPayload({ silent: true });
       if (!payload) return;
       void editorApi.updateAutoChessLobby(payload).catch(() => {
         /* ignore transient lobby update */
@@ -1013,7 +1393,7 @@ export const AutoChessView: React.FC = () => {
   const handleInspectRemote = async (addrOverride?: string) => {
     const addr = (addrOverride ?? remoteAddress).trim();
     if (!addr) {
-      showToast("请先输入房主提供的房间地址（例如 192.168.1.102:19101）", "err");
+      showToast("请先输入房主提供的房间地址（例如 host:19101 或 https://example.com）", "err");
       return;
     }
     try {
@@ -1037,6 +1417,32 @@ export const AutoChessView: React.FC = () => {
     }
   };
 
+  const openPackTrustModalFromError = (err: unknown, fallbackAddr: string): boolean => {
+    if (err instanceof ApiError && err.errorCode === "PACK_TRUST_REQUIRED") {
+      const data = err.data || {};
+      const packs = Array.isArray(data.pack_summaries)
+        ? (data.pack_summaries as AutoChessRemotePackSummary[])
+        : (remoteInspect?.pack_summaries ?? []);
+      const fingerprint =
+        typeof data.pack_fingerprint === "string"
+          ? data.pack_fingerprint
+          : (remoteInspect?.pack_fingerprint ?? "");
+      const roomAddress =
+        typeof data.room_address === "string" && data.room_address
+          ? data.room_address
+          : remoteInspect?.room_address || fallbackAddr;
+      setPackRiskAck(false);
+      setPackWarningModal({
+        mode: "pre_join",
+        roomAddress,
+        packs,
+        fingerprint,
+      });
+      return true;
+    }
+    return false;
+  };
+
   const executeJoinRemote = async (
     addr: string,
     nick: string,
@@ -1055,10 +1461,21 @@ export const AutoChessView: React.FC = () => {
         trust_remote_packs: trustRemotePacks,
         trusted_pack_fingerprint: trustedFingerprint || undefined,
       });
+      hydratedPhaseRef.current = res.phase === "remote_lobby" ? "remote_lobby" : "none";
+      prevRemoteSyncKeyRef.current = "";
+      wasRunningRef.current = Boolean(res.running);
       setStatus(res);
-      showToast("已加入远程房间大厅，等待开局", "ok");
+      if (res.running) {
+        showToast("已连接对局，正在启动游戏", "ok");
+      } else {
+        showToast("已加入远程房间大厅，等待开局", "ok");
+      }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      if (openPackTrustModalFromError(e, addr)) {
+        return;
+      }
+      const rawMsg = e instanceof Error ? e.message : String(e);
+      const msg = rawMsg.replace(/^PACK_TRUST_REQUIRED:\s*/, "");
       setRemoteInspectError(msg);
       showToast(`加入房间失败：${msg}`, "err");
     } finally {
@@ -1100,7 +1517,12 @@ export const AutoChessView: React.FC = () => {
       setLaunching(false);
       await executeJoinRemote(addr, nick, false, "");
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      if (openPackTrustModalFromError(e, addr)) {
+        setLaunching(false);
+        return;
+      }
+      const rawMsg = e instanceof Error ? e.message : String(e);
+      const msg = rawMsg.replace(/^PACK_TRUST_REQUIRED:\s*/, "");
       setRemoteInspectError(msg);
       showToast(`连接房间失败：${msg}`, "err");
       setLaunching(false);
@@ -1123,6 +1545,7 @@ export const AutoChessView: React.FC = () => {
       const res = await editorApi.confirmRemoteAutoChessPacks({
         trusted_pack_fingerprint: modal.fingerprint,
       });
+      wasRunningRef.current = Boolean(res.running);
       setStatus(res);
       showToast("已确认扩展包风险，正在同步并启动游戏", "ok");
     } catch (e) {
@@ -1137,36 +1560,57 @@ export const AutoChessView: React.FC = () => {
     setPackWarningModal(null);
     setPackRiskAck(false);
     if (mode === "mid_lobby") {
-      await handleLeaveRemote();
+      leavingRef.current = true;
+      try {
+        await handleLeaveRemote();
+      } finally {
+        leavingRef.current = false;
+      }
     }
   };
 
   const handleLeaveRemote = async () => {
+    leavingRef.current = true;
+    manualStoppingRef.current = true;
     setStopping(true);
     try {
       const res = await editorApi.leaveRemoteAutoChessRoom();
+      hydratedPhaseRef.current = "none";
+      prevRemoteSyncKeyRef.current = "";
+      wasRunningRef.current = Boolean(res.running);
       setStatus(res);
       showToast("已退出远程联机房间", "info");
     } catch (e) {
       showToast(`退出失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
       setStopping(false);
+      leavingRef.current = false;
+      manualStoppingRef.current = false;
     }
   };
 
   // Auto-sync client's band/DIY/squad/nick while waiting in remote_lobby
   const remoteLoadoutSyncKey = useMemo(() => {
-    if (status?.phase !== "remote_lobby" || status.remote?.state !== "waiting") return "";
+    if (status?.phase !== "remote_lobby" || status.remote?.state !== "waiting" || !catalog) return "";
     return JSON.stringify({
       joinNickName,
       bandId,
       diy: validDiySelections,
       squadOverrides,
     });
-  }, [status?.phase, status?.remote?.state, joinNickName, bandId, validDiySelections, squadOverrides]);
+  }, [status?.phase, status?.remote?.state, catalog, joinNickName, bandId, validDiySelections, squadOverrides]);
 
   useEffect(() => {
-    if (!remoteLoadoutSyncKey || status?.phase !== "remote_lobby") return;
+    if (!remoteLoadoutSyncKey || status?.phase !== "remote_lobby") {
+      if (status?.phase !== "remote_lobby") prevRemoteSyncKeyRef.current = "";
+      return;
+    }
+    if (!prevRemoteSyncKeyRef.current) {
+      prevRemoteSyncKeyRef.current = remoteLoadoutSyncKey;
+      return;
+    }
+    if (prevRemoteSyncKeyRef.current === remoteLoadoutSyncKey) return;
+    prevRemoteSyncKeyRef.current = remoteLoadoutSyncKey;
     const timer = window.setTimeout(() => {
       void editorApi
         .updateRemoteAutoChessLoadout({
@@ -1189,6 +1633,9 @@ export const AutoChessView: React.FC = () => {
     setLaunching(true);
     try {
       const res = await editorApi.startAutoChessLobby(payload);
+      hydratedPhaseRef.current = "none";
+      prevHostSyncKeyRef.current = "";
+      wasRunningRef.current = Boolean(res.running);
       setStatus(res);
       const cnt = res.match?.player_count ?? 1;
       showToast(`已按当前 ${cnt} 人开局，所有队友正在自动拉起游戏`, "ok");
@@ -1209,16 +1656,21 @@ export const AutoChessView: React.FC = () => {
   };
 
   const handleStop = async () => {
+    manualStoppingRef.current = true;
     setStopping(true);
     try {
       const wasLobby = status?.phase === "lobby";
       const res = await editorApi.stopAutoChess();
+      hydratedPhaseRef.current = "none";
+      prevHostSyncKeyRef.current = "";
+      wasRunningRef.current = Boolean(res.running);
       setStatus(res);
       showToast(wasLobby ? "已关闭联机房间" : "已停止卫戍协议对局与本地服务", "info");
     } catch (e) {
       showToast(`停止失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
       setStopping(false);
+      manualStoppingRef.current = false;
     }
   };
 
@@ -1235,13 +1687,22 @@ export const AutoChessView: React.FC = () => {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-[#0c1018] text-rose-300 p-6">
         <div className="text-sm font-medium">卫戍协议目录加载失败：{error || "未知错误"}</div>
-        <button
-          type="button"
-          onClick={() => void loadCatalog()}
-          className="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs cursor-pointer"
-        >
-          重试
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadCatalog()}
+            className="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs cursor-pointer"
+          >
+            重试
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("setup")}
+            className="px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer"
+          >
+            前往环境配置
+          </button>
+        </div>
       </div>
     );
   }
@@ -1259,7 +1720,7 @@ export const AutoChessView: React.FC = () => {
             <Crown className="w-5 h-5 text-amber-400" />
             <h1 className="text-lg font-semibold text-slate-100">卫戍协议 · 规程</h1>
             <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px]">
-              {catalog.version_id}
+              {getVersionLabel(catalog.version_id)}
             </span>
           </div>
 
@@ -1405,8 +1866,8 @@ export const AutoChessView: React.FC = () => {
                     <div className="font-semibold text-slate-100 truncate">
                       P{m.wire_index} · {m.nick_name}
                     </div>
-                    <div className="text-[10px] text-slate-400 font-mono truncate">
-                      {m.is_host ? "本机" : m.remote_ip || `UID ${m.uid}`}
+                    <div className="text-[10px] text-slate-400 truncate">
+                      {bandMap.get(m.band_id)?.name || "默认策略"}
                       {m.diy_count ? ` · 自选 ${m.diy_count}` : ""}
                     </div>
                   </div>
@@ -1467,9 +1928,19 @@ export const AutoChessView: React.FC = () => {
             </div>
 
             {status.remote.error && (
-              <div className="p-2.5 rounded-lg bg-rose-950/45 border border-rose-500/45 text-xs text-rose-200 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <span>{status.remote.error}</span>
+              <div className="p-2.5 rounded-lg bg-rose-950/45 border border-rose-500/45 text-xs text-rose-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <span>{status.remote.error}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={stopping}
+                  onClick={() => void handleLeaveRemote()}
+                  className="h-7 px-2.5 rounded bg-rose-600/85 hover:bg-rose-500 disabled:opacity-50 text-white text-[11px] font-medium shrink-0 cursor-pointer"
+                >
+                  返回重新输入
+                </button>
               </div>
             )}
 
@@ -1487,8 +1958,8 @@ export const AutoChessView: React.FC = () => {
                     <div className="font-semibold text-slate-100 truncate">
                       P{m.wire_index} · {m.nick_name}
                     </div>
-                    <div className="text-[10px] text-slate-400 font-mono truncate">
-                      {m.is_host ? "房主" : m.uid === status.remote?.uid ? "本机" : m.remote_ip || `UID ${m.uid}`}
+                    <div className="text-[10px] text-slate-400 truncate">
+                      {bandMap.get(m.band_id)?.name || "默认策略"}
                       {m.diy_count ? ` · 自选 ${m.diy_count}` : ""}
                     </div>
                   </div>
@@ -1518,10 +1989,8 @@ export const AutoChessView: React.FC = () => {
                 <span>
                   远程联机对局运行中 · P{status.remote.wire_index} {status.remote.nick_name}
                 </span>
-                <span className="text-slate-400 font-normal font-mono">
-                  (房间 {status.remote.room_address}
-                  {status.remote.tcp_address ? ` / TCP ${status.remote.tcp_address}` : ""}
-                  {status.pid ? ` / PID ${status.pid}` : ""})
+                <span className="text-slate-400 font-normal">
+                  房间 {status.remote.room_address}
                 </span>
               </div>
               <button
@@ -1562,12 +2031,18 @@ export const AutoChessView: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span>
-                  运行中 · {status.match.version_id || catalog.version_id} · {status.match.state} · 第{" "}
+                  运行中 · {getVersionLabel(status.match.version_id)} ·{" "}
+                  {MATCH_STATE_LABELS[status.match.state] || status.match.state} · 第{" "}
                   {status.match.round} / {status.match.max_rounds} 回合
                 </span>
                 <span className="text-slate-400 font-normal">
-                  ({status.server_address}
-                  {status.pid ? ` / PID ${status.pid}` : " / 独立服务端"})
+                  {status.lan?.enabled
+                    ? status.lan.room_address
+                      ? `房间 ${status.lan.room_address}`
+                      : status.lan.dedicated_only
+                        ? "独立联机服务端"
+                        : "多人联机房间"
+                    : "本地对局"}
                 </span>
               </div>
               <button
@@ -1591,8 +2066,10 @@ export const AutoChessView: React.FC = () => {
                       {status.lan.loading_ready_count}/{status.lan.player_count}）
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-300">
-                    <span>房间: {status.lan.room_address || status.lan.tcp_address}</span>
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                    <span>
+                      房间：{status.lan.room_address || "多人联机房间"}
+                    </span>
                     {status.lan.room_address && (
                       <button
                         type="button"
@@ -1697,12 +2174,24 @@ export const AutoChessView: React.FC = () => {
             )}
 
             {status.audit_tail.length > 0 && (
-              <div className="max-h-28 overflow-y-auto rounded bg-[#0a0f18] border border-[#1b273b] p-2 font-mono text-[11px] text-slate-400 space-y-0.5">
-                {status.audit_tail.slice(-8).map((ev, i) => (
-                  <div key={i} className="truncate">
-                    [{ev.ts.toFixed(1)}s] {ev.dir} #{ev.msg_id} R{ev.round} {ev.state}: {ev.summary}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowAuditLog((v) => !v)}
+                  className="text-[11px] text-slate-400 hover:text-slate-200 cursor-pointer"
+                >
+                  {showAuditLog ? "收起协议日志" : "查看协议日志"}
+                </button>
+                {showAuditLog && (
+                  <div className="max-h-28 overflow-y-auto rounded bg-[#0a0f18] border border-[#1b273b] p-2 font-mono text-[11px] text-slate-400 space-y-0.5">
+                    {status.audit_tail.slice(-8).map((ev, i) => (
+                      <div key={i} className="truncate">
+                        [{ev.ts.toFixed(1)}s] {ev.dir} #{ev.msg_id} R{ev.round}{" "}
+                        {MATCH_STATE_LABELS[ev.state] || ev.state}: {ev.summary}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             )}
           </div>
@@ -1713,9 +2202,16 @@ export const AutoChessView: React.FC = () => {
           {/* Left: Mode, Stage, Boss, Enemy Types, Potential, Sandbox & Overrides */}
           <div className="lg:col-span-5 space-y-4">
             <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-3">
-              <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-sky-400" />
-                <span>对局参数</span>
+              <div className="text-xs font-semibold text-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5">
+                  <Sliders className="w-3.5 h-3.5 text-sky-400" />
+                  <span>对局参数</span>
+                </span>
+                {status?.running && (
+                  <span className="text-[11px] font-normal text-amber-300/90">
+                    对局进行中，参数调整将在下一局生效
+                  </span>
+                )}
               </div>
 
               <div className="space-y-2.5 text-xs">
@@ -1765,8 +2261,8 @@ export const AutoChessView: React.FC = () => {
 
                     {playRole === "host" && (
                       <div className="space-y-2 pt-1.5 border-t border-[#1e2a3d]">
-                        <div className="flex items-center gap-2">
-                          <label className="flex-1 flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="flex-1 min-w-[150px] flex items-center gap-2">
                             <span className="text-[11px] text-slate-400 shrink-0">房主昵称</span>
                             <input
                               type="text"
@@ -1776,10 +2272,17 @@ export const AutoChessView: React.FC = () => {
                               className="flex-1 h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
                             />
                           </label>
-                          <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none shrink-0">
+                          <label
+                            className={`flex items-center gap-1.5 text-[11px] text-slate-300 select-none shrink-0 ${
+                              status?.phase === "lobby" || status?.running
+                                ? "opacity-50 cursor-not-allowed"
+                                : "cursor-pointer"
+                            }`}
+                          >
                             <input
                               type="checkbox"
                               checked={dedicatedOnly}
+                              disabled={status?.phase === "lobby" || Boolean(status?.running)}
                               onChange={(e) => setDedicatedOnly(e.target.checked)}
                               className="accent-sky-400"
                             />
@@ -1800,16 +2303,23 @@ export const AutoChessView: React.FC = () => {
                               disabled={status?.phase === "remote_lobby" || Boolean(status?.running)}
                               onChange={(e) => setRemoteAddress(e.target.value)}
                               onKeyDown={(e) => {
-                                if (e.key === "Enter") void handleInspectRemote();
+                                if (e.key === "Enter" && status?.phase !== "remote_lobby" && !status?.running) {
+                                  void handleInspectRemote();
+                                }
                               }}
-                              placeholder="IP:端口 或 https://域名/路径"
+                              placeholder="host:19101 或 https://example.com"
                               className="flex-1 h-8 px-2.5 rounded bg-[#0c111b] border border-emerald-500/40 text-slate-100 font-mono text-[11px] disabled:opacity-55"
                             />
                             <button
                               type="button"
-                              disabled={remoteInspecting || !remoteAddress.trim()}
+                              disabled={
+                                remoteInspecting ||
+                                !remoteAddress.trim() ||
+                                status?.phase === "remote_lobby" ||
+                                Boolean(status?.running)
+                              }
                               onClick={() => void handleInspectRemote()}
-                              className="h-8 px-2.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-45 border border-emerald-400/50 text-emerald-100 text-[11px] font-medium flex items-center gap-1 cursor-pointer shrink-0"
+                              className="h-8 px-2.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-45 disabled:cursor-not-allowed border border-emerald-400/50 text-emerald-100 text-[11px] font-medium flex items-center gap-1 cursor-pointer shrink-0"
                             >
                               {remoteInspecting ? (
                                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -1850,13 +2360,16 @@ export const AutoChessView: React.FC = () => {
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-emerald-200">房间配置（已同步）</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200">
-                            {effectiveRemoteConfig.version_id || catalog.version_id}
+                            {getVersionLabel(effectiveRemoteConfig.version_id)}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300">
                           <div>
                             <span className="text-slate-400">模式：</span>
-                            <span>终极模拟</span>
+                            <span>
+                              {catalog.modes.find((m) => m.mode_id === effectiveRemoteConfig.mode_id)?.name ||
+                                "多人联机"}
+                            </span>
                           </div>
                           <div>
                             <span className="text-slate-400">种子：</span>
@@ -1964,7 +2477,7 @@ export const AutoChessView: React.FC = () => {
                         >
                           {catalog.versions.map((v) => (
                             <option key={v.version_id} value={v.version_id}>
-                              {v.label} ({v.version_id})
+                              {v.label}
                             </option>
                           ))}
                         </select>
@@ -1980,7 +2493,7 @@ export const AutoChessView: React.FC = () => {
                       >
                         {catalog.stages.map((s) => (
                           <option key={s.stage_id} value={s.stage_id}>
-                            {s.name || s.stage_id} ({s.stage_id.replace("act3autochess_", "")})
+                            {s.name || s.stage_id}
                             {s.preview?.feature_summary ? ` · ${s.preview.feature_summary}` : ""}
                           </option>
                         ))}
@@ -2111,7 +2624,9 @@ export const AutoChessView: React.FC = () => {
                   <span>
                     盟约：可用 {effectiveActiveBonds.size} / 禁用 {bannedCoreCount}+{bannedSubCount}
                   </span>
-                  <span>自选：{validDiySelections.length}/4</span>
+                  <span>
+                    自选：{validDiySelections.length}/{diyLimit5 + diyLimit6}
+                  </span>
                   {customRules.enabled && (
                     <span className="text-amber-300">
                       规则覆盖：{summarizeCustomRules(customRules as unknown as Record<string, unknown>).length} 项
@@ -2129,13 +2644,13 @@ export const AutoChessView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRightTab("ban")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "ban"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                <Ban className="w-3.5 h-3.5" />
+                <Ban className="w-3.5 h-3.5 shrink-0" />
                 <span>盟约禁用</span>
                 <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800/90 text-slate-300">
                   {bannedCoreCount}+{bannedSubCount}
@@ -2145,26 +2660,26 @@ export const AutoChessView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRightTab("band")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "band"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                <Shield className="w-3.5 h-3.5" />
+                <Shield className="w-3.5 h-3.5 shrink-0" />
                 <span>开局策略</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setRightTab("diy")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "diy"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                <Users className="w-3.5 h-3.5" />
+                <Users className="w-3.5 h-3.5 shrink-0" />
                 <span>自选编队</span>
                 <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800/90 text-slate-300">
                   {validDiySelections.length}/{diyLimit5 + diyLimit6}
@@ -2174,13 +2689,13 @@ export const AutoChessView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRightTab("squad")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "squad"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                <Sliders className="w-3.5 h-3.5" />
+                <Sliders className="w-3.5 h-3.5 shrink-0" />
                 <span>预设调配</span>
                 {squadOverrideCount > 0 && (
                   <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/25 text-sky-200">
@@ -2316,7 +2831,7 @@ export const AutoChessView: React.FC = () => {
                 {banMode === "standard" && banPlan && banPlan.has_random_ban === false && (
                   <div className="space-y-3">
                     <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200/90 leading-relaxed">
-                      当前模式（{selectedMode?.name}）采用官方简化盟约池，仅固定关闭以下 {banPlan.mode_inactive.length} 个高阶盟约，不额外叠加随机 5+5 禁用。若需完整盟约池与标准 5+5 禁用，请切换到险境 / 绝境 / 终极模拟（或单人规程 5~20）。
+                      当前模式（{selectedMode?.name}）采用简化盟约池，仅固定关闭以下 {banPlan.mode_inactive.length} 个盟约，不额外叠加随机 5+5 禁用。
                     </div>
                     <div className="space-y-1.5">
                       <div className="text-xs text-slate-300 font-medium">本模式固定未开放盟约</div>
@@ -3017,7 +3532,7 @@ export const AutoChessView: React.FC = () => {
             {/* Packs, Sandbox Rules & Advanced JSON (Host / Solo only; in Join mode these are synced from Host) */}
             {!isJoinRole && (
               <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
               {/* Unified Pack Mount Picker (`ark-pack-v1`) */}
               <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -3032,7 +3547,7 @@ export const AutoChessView: React.FC = () => {
                   </div>
                   <button
                     type="button"
-                    title="重新扫描 packs 目录"
+                    title="刷新扩展包列表"
                     onClick={() => void loadAvailablePacks()}
                     className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
                   >
@@ -3155,13 +3670,7 @@ export const AutoChessView: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!rulesJsonMode) {
-                          setRulesJsonText(serializeCustomRulesJson(customRules));
-                          setRulesJsonError(null);
-                        }
-                        setRulesJsonMode((v) => !v);
-                      }}
+                      onClick={handleToggleRulesMode}
                       className={`h-6 px-2 rounded border text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
                         rulesJsonMode
                           ? "bg-sky-500/20 border-sky-400/60 text-sky-200"
@@ -3175,7 +3684,7 @@ export const AutoChessView: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={customRules.enabled}
-                        onChange={(e) => patchCustomRules({ enabled: e.target.checked })}
+                        onChange={(e) => handleToggleRulesEnabled(e.target.checked)}
                         className="accent-amber-500"
                       />
                       <span className={customRules.enabled ? "text-amber-300 font-medium" : "text-slate-400"}>
@@ -3188,17 +3697,27 @@ export const AutoChessView: React.FC = () => {
                 {/* Quick rule presets */}
                 {catalog.presets.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {catalog.presets.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        title={p.description}
-                        onClick={() => applyPreset(p)}
-                        className="px-2 py-0.5 rounded bg-[#0c111b] hover:bg-[#162033] border border-[#24324a] hover:border-amber-500/45 text-[11px] text-slate-300 hover:text-amber-200 cursor-pointer transition-colors"
-                      >
-                        {p.name}
-                      </button>
-                    ))}
+                    {catalog.presets.map((p) => {
+                      const isActivePreset =
+                        !rulesJsonDirty &&
+                        serializeCustomRulesJson(customRules) ===
+                          serializeCustomRulesJson(normalizeCustomRules(p.sandbox_overrides));
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          title={p.description}
+                          onClick={() => applyPreset(p)}
+                          className={`px-2 py-0.5 rounded border text-[11px] cursor-pointer transition-colors ${
+                            isActivePreset
+                              ? "bg-amber-500/20 border-amber-400/65 text-amber-200 font-medium"
+                              : "bg-[#0c111b] hover:bg-[#162033] border-[#24324a] hover:border-amber-500/45 text-slate-300 hover:text-amber-200"
+                          }`}
+                        >
+                          {p.name}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -3207,7 +3726,11 @@ export const AutoChessView: React.FC = () => {
                     <textarea
                       rows={11}
                       value={rulesJsonText}
-                      onChange={(e) => setRulesJsonText(e.target.value)}
+                      onChange={(e) => {
+                        setRulesJsonText(e.target.value);
+                        setRulesJsonDirty(true);
+                        setRulesJsonError(null);
+                      }}
                       spellCheck={false}
                       className="w-full p-2.5 rounded bg-[#090e17] border border-[#2a3952] font-mono text-[11px] text-slate-200 leading-relaxed"
                     />
@@ -3240,10 +3763,25 @@ export const AutoChessView: React.FC = () => {
                   </div>
                 ) : (
                   <div
-                    className={`space-y-3 text-xs ${
-                      customRules.enabled ? "" : "opacity-45 pointer-events-none"
+                    className={`space-y-3 text-xs transition-opacity ${
+                      customRules.enabled ? "" : "opacity-60"
                     }`}
                   >
+                    {customRules.round_gold_curve && customRules.round_gold_curve.length > 0 && (
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-amber-500/12 border border-amber-500/35 text-[11px] text-amber-200">
+                        <span className="truncate font-mono">
+                          资金曲线：[{customRules.round_gold_curve.join(", ")}]
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => patchCustomRules({ round_gold_curve: null })}
+                          className="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-100 text-[10px] shrink-0 cursor-pointer"
+                        >
+                          清除
+                        </button>
+                      </div>
+                    )}
+
                     {/* Economy & Shop */}
                     <div className="space-y-2">
                       <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
@@ -3252,66 +3790,54 @@ export const AutoChessView: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2">
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">每回合固定资金</span>
-                          <input
-                            type="number"
+                          <NumericRuleInput
+                            nullable
+                            integer
                             min={0}
                             max={500}
                             placeholder="原版 4→10"
-                            value={customRules.round_gold_override ?? ""}
-                            onChange={(e) =>
-                              patchCustomRules({
-                                round_gold_override:
-                                  e.target.value.trim() === "" ? null : Math.max(0, parseInt(e.target.value, 10) || 0),
+                            value={customRules.round_gold_override}
+                            onCommit={(v) =>
+                              editCustomRule({
+                                round_gold_override: v,
                                 round_gold_curve: null,
                               })
                             }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
                           />
                         </label>
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">每回合额外资金</span>
-                          <input
-                            type="number"
+                          <NumericRuleInput
+                            integer
                             min={-50}
                             max={500}
+                            fallback={0}
                             value={customRules.bonus_gold}
-                            onChange={(e) =>
-                              patchCustomRules({ bonus_gold: parseInt(e.target.value, 10) || 0 })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                            onCommit={(v) => editCustomRule({ bonus_gold: v ?? 0 })}
                           />
                         </label>
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">单次刷新费用</span>
-                          <input
-                            type="number"
+                          <NumericRuleInput
+                            nullable
+                            integer
                             min={0}
                             max={20}
                             placeholder="原版 1"
                             disabled={customRules.infinite_refresh}
-                            value={customRules.refresh_price_override ?? ""}
-                            onChange={(e) =>
-                              patchCustomRules({
-                                refresh_price_override:
-                                  e.target.value.trim() === "" ? null : Math.max(0, parseInt(e.target.value, 10) || 0),
-                              })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-45"
+                            value={customRules.refresh_price_override}
+                            onCommit={(v) => editCustomRule({ refresh_price_override: v })}
                           />
                         </label>
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">初始商店等级</span>
-                          <input
-                            type="number"
+                          <NumericRuleInput
+                            integer
                             min={1}
                             max={6}
+                            fallback={1}
                             value={customRules.start_shop_level}
-                            onChange={(e) =>
-                              patchCustomRules({
-                                start_shop_level: Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 1)),
-                              })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                            onCommit={(v) => editCustomRule({ start_shop_level: v ?? 1 })}
                           />
                         </label>
                       </div>
@@ -3320,7 +3846,7 @@ export const AutoChessView: React.FC = () => {
                           <input
                             type="checkbox"
                             checked={customRules.coin_carry_over}
-                            onChange={(e) => patchCustomRules({ coin_carry_over: e.target.checked })}
+                            onChange={(e) => editCustomRule({ coin_carry_over: e.target.checked })}
                             className="accent-amber-500"
                           />
                           <span>资金保留</span>
@@ -3329,7 +3855,7 @@ export const AutoChessView: React.FC = () => {
                           <input
                             type="checkbox"
                             checked={customRules.infinite_refresh}
-                            onChange={(e) => patchCustomRules({ infinite_refresh: e.target.checked })}
+                            onChange={(e) => editCustomRule({ infinite_refresh: e.target.checked })}
                             className="accent-amber-500"
                           />
                           <span>免费刷新</span>
@@ -3338,7 +3864,7 @@ export const AutoChessView: React.FC = () => {
                           <input
                             type="checkbox"
                             checked={customRules.free_upgrade}
-                            onChange={(e) => patchCustomRules({ free_upgrade: e.target.checked })}
+                            onChange={(e) => editCustomRule({ free_upgrade: e.target.checked })}
                             className="accent-amber-500"
                           />
                           <span>免费升本</span>
@@ -3354,18 +3880,13 @@ export const AutoChessView: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2">
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">叠层倍率</span>
-                          <input
-                            type="number"
-                            step={0.5}
-                            min={0.5}
+                          <NumericRuleInput
+                            integer={false}
+                            min={0.1}
                             max={20}
+                            fallback={1}
                             value={customRules.bond_layer_multiplier}
-                            onChange={(e) =>
-                              patchCustomRules({
-                                bond_layer_multiplier: Math.max(0.1, parseFloat(e.target.value) || 1),
-                              })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                            onCommit={(v) => editCustomRule({ bond_layer_multiplier: v ?? 1 })}
                           />
                         </label>
                         <label className="block space-y-1">
@@ -3373,7 +3894,7 @@ export const AutoChessView: React.FC = () => {
                           <select
                             value={customRules.bond_threshold_delta}
                             onChange={(e) =>
-                              patchCustomRules({ bond_threshold_delta: parseInt(e.target.value, 10) || 0 })
+                              editCustomRule({ bond_threshold_delta: parseInt(e.target.value, 10) || 0 })
                             }
                             className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
                           >
@@ -3388,7 +3909,7 @@ export const AutoChessView: React.FC = () => {
                           <select
                             value={customRules.char_merge_count ?? ""}
                             onChange={(e) =>
-                              patchCustomRules({
+                              editCustomRule({
                                 char_merge_count:
                                   e.target.value === "" ? null : parseInt(e.target.value, 10),
                               })
@@ -3401,15 +3922,13 @@ export const AutoChessView: React.FC = () => {
                         </label>
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">额外上阵人数</span>
-                          <input
-                            type="number"
-                            min={-3}
-                            max={20}
+                          <NumericRuleInput
+                            integer
+                            min={-5}
+                            max={24}
+                            fallback={0}
                             value={customRules.extra_deploy_limit}
-                            onChange={(e) =>
-                              patchCustomRules({ extra_deploy_limit: parseInt(e.target.value, 10) || 0 })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                            onCommit={(v) => editCustomRule({ extra_deploy_limit: v ?? 0 })}
                           />
                         </label>
                       </div>
@@ -3417,7 +3936,7 @@ export const AutoChessView: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={customRules.remove_bond_layer_cap}
-                          onChange={(e) => patchCustomRules({ remove_bond_layer_cap: e.target.checked })}
+                          onChange={(e) => editCustomRule({ remove_bond_layer_cap: e.target.checked })}
                           className="accent-amber-500"
                         />
                         <span>取消盟约叠层上限</span>
@@ -3432,31 +3951,24 @@ export const AutoChessView: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2">
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">初始额外耐久</span>
-                          <input
-                            type="number"
-                            min={-20}
+                          <NumericRuleInput
+                            integer
+                            min={-24}
                             max={500}
+                            fallback={0}
                             value={customRules.bonus_hp}
-                            onChange={(e) =>
-                              patchCustomRules({ bonus_hp: parseInt(e.target.value, 10) || 0 })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                            onCommit={(v) => editCustomRule({ bonus_hp: v ?? 0 })}
                           />
                         </label>
                         <label className="block space-y-1">
                           <span className="text-[11px] text-slate-400">Boss 血量倍率</span>
-                          <input
-                            type="number"
-                            step={0.1}
-                            min={0.1}
-                            max={10}
+                          <NumericRuleInput
+                            integer={false}
+                            min={0.05}
+                            max={20}
+                            fallback={1}
                             value={customRules.boss_hp_scale}
-                            onChange={(e) =>
-                              patchCustomRules({
-                                boss_hp_scale: Math.max(0.05, parseFloat(e.target.value) || 1),
-                              })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                            onCommit={(v) => editCustomRule({ boss_hp_scale: v ?? 1 })}
                           />
                         </label>
                       </div>
@@ -3464,7 +3976,7 @@ export const AutoChessView: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={customRules.god_mode_no_hp_loss}
-                          onChange={(e) => patchCustomRules({ god_mode_no_hp_loss: e.target.checked })}
+                          onChange={(e) => editCustomRule({ god_mode_no_hp_loss: e.target.checked })}
                           className="accent-amber-500"
                         />
                         <span>战败不扣耐久</span>
@@ -3542,7 +4054,7 @@ export const AutoChessView: React.FC = () => {
                 </div>
                 <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-100/90">
                   <li>
-                    <strong>扩展包当前未做安全沙箱限制</strong>，可能包含 Lua / JS 脚本、原生配置覆写及二进制文件。
+                    <strong>扩展包当前未做安全沙箱限制</strong>，可能包含 Lua / JS 脚本、游戏配置修改及二进制文件。
                   </li>
                   <li>
                     加载不可信来源的扩展包<strong>可能导致任意代码执行、程序崩溃、数据损坏或其他危险情况</strong>。

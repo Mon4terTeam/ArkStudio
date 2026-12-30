@@ -105,6 +105,14 @@ class _SetupJobManager:
 
 _JOB_MGR = _SetupJobManager()
 
+REQUIRED_CLIENT_DATA_FILES: tuple[str, ...] = (
+    "stage_table.json",
+    "character_table.json",
+    "enemy_handbook_table.json",
+    "buff_template_data",
+    "activity_table.json",
+)
+
 
 def _is_valid_client_dir(path: Path | None) -> bool:
     if path is None or not path.is_dir():
@@ -199,13 +207,22 @@ def collect_setup_status() -> dict[str, Any]:
     unity_ok, unity_dir = _is_unity_runtime_ready()
     sandbox_ok, sandbox_detail = _is_sandbox_ready()
     client_data_dir = resolve_client_data_dir()
-    client_data_ok = (
-        client_data_dir is not None
-        and (client_data_dir / "stage_table.json").is_file()
-        and (client_data_dir / "character_table.json").is_file()
-        and (client_data_dir / "enemy_handbook_table.json").is_file()
-        and (client_data_dir / "buff_template_data").is_file()
-        and (client_data_dir / "activity_table.json").is_file()
+    missing_data_files = (
+        [fname for fname in REQUIRED_CLIENT_DATA_FILES if not (client_data_dir / fname).is_file()]
+        if client_data_dir is not None
+        else list(REQUIRED_CLIENT_DATA_FILES)
+    )
+    client_data_ok = len(missing_data_files) == 0
+    if client_data_ok:
+        client_data_detail = "已就绪"
+    elif client_data_dir is not None and len(missing_data_files) < len(REQUIRED_CLIENT_DATA_FILES):
+        client_data_detail = f"数据表不完整（缺少 {len(missing_data_files)} 项），请重新提取客户端数据"
+    else:
+        client_data_detail = "等待从客户端提取（干员、关卡、技能与活动玩法数据）"
+    lz4ak_lib_name = (
+        "lz4ak_native.dll"
+        if sys.platform == "win32"
+        else ("liblz4ak_native.dylib" if sys.platform == "darwin" else "liblz4ak_native.so")
     )
     themes_ok, themes_count, themes_total, cf_ok, skins_ok, themes_dir = _is_theme_packs_ready()
     cf_mark = "✓" if cf_ok else "✗"
@@ -232,7 +249,7 @@ def collect_setup_status() -> dict[str, Any]:
             "required": True,
             "ok": lz4ak_ok,
             "path": str(lz4ak_path) if lz4ak_path else str(DEPENDENCIES / "lz4ak-native"),
-            "detail": "已就绪" if lz4ak_ok else "缺少 lz4ak_native.dll",
+            "detail": "已就绪" if lz4ak_ok else f"缺少 {lz4ak_lib_name}",
             "action": "build_lz4ak",
         },
         {
@@ -268,7 +285,7 @@ def collect_setup_status() -> dict[str, Any]:
             "required": True,
             "ok": client_data_ok,
             "path": str(client_data_dir) if client_data_dir else str(state_root() / "client_data"),
-            "detail": "已就绪" if client_data_ok else "等待从客户端提取（干员、关卡、技能等）",
+            "detail": client_data_detail,
             "action": "extract_data",
         },
         {
@@ -293,12 +310,11 @@ def collect_setup_status() -> dict[str, Any]:
         if c["running"]:
             c["ok"] = False
             c["detail"] = "正在执行，请等待下方日志完成…"
-        elif c["failed"]:
-            c["ok"] = False
+        elif c["failed"] and not c["ok"]:
             c["detail"] = "执行失败，请查看下方日志"
 
     required_ok = all(c["ok"] for c in checks if c["required"])
-    ready_now = bool(required_ok and not job_running and job_snap["state"] != "error")
+    ready_now = bool(required_ok and not job_running)
     plat = "windows" if sys.platform == "win32" else ("macos" if sys.platform == "darwin" else "linux")
     return {
         "ok": True,
@@ -333,7 +349,7 @@ def _stream_cmd(cmd: list[str], *, cwd: Path, env: dict[str, str] | None, log: A
         log(line)
     rc = proc.wait()
     if rc != 0:
-        raise RuntimeError(f"命令执行失败（exit={rc}）：{' '.join(cmd[:3])}")
+        raise RuntimeError(f"步骤执行失败（退出码 {rc}），请查看下方日志")
 
 
 def _py_env() -> dict[str, str]:
@@ -423,6 +439,9 @@ def _invalidate_editor_caches(state: EditorState | None) -> None:
     pa = getattr(state, "preview_assets", None)
     if pa is not None and hasattr(pa, "invalidate_all"):
         pa.invalidate_all()
+    ac_mgr = getattr(state, "autochess_manager", None)
+    if ac_mgr is not None and hasattr(ac_mgr, "invalidate_catalog_cache"):
+        ac_mgr.invalidate_catalog_cache()
 
 
 def _step_build_themes(client_dir: Path, log: Any, state: EditorState | None = None) -> None:
@@ -515,7 +534,11 @@ def handle_setup_post(
                 "cancelled": False,
                 "path": str(cand),
                 "valid": valid,
-                "error": "" if valid else "所选目录未找到 Arknights.exe 或 GameAssembly.dll，请确认选到游戏根目录。",
+                "error": (
+                    ""
+                    if valid
+                    else "所选目录未找到 Arknights.exe、GameAssembly.dll 或 global-metadata.dat，请确认选到游戏根目录。"
+                ),
                 "status": collect_setup_status(),
             }
         )
@@ -606,11 +629,8 @@ def handle_setup_post(
                 _step_setup_sandbox(client_path, log)
                 _invalidate_editor_caches(state)
             cd_dir = resolve_client_data_dir()
-            if (
-                cd_dir is None
-                or not (cd_dir / "character_table.json").is_file()
-                or not (cd_dir / "buff_template_data").is_file()
-                or not (cd_dir / "activity_table.json").is_file()
+            if cd_dir is None or any(
+                not (cd_dir / fname).is_file() for fname in REQUIRED_CLIENT_DATA_FILES
             ):
                 set_step("[5/6] 提取游戏数据表", "client_data")
                 _step_extract_data(client_path, log)

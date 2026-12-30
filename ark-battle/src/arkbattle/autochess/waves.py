@@ -268,7 +268,10 @@ def start_prep_round(match: AutoChessMatch, round_num: int) -> RoundWavePlan:
             if player.win_streak >= th:
                 streak_bonus = bonus
 
-        player.gold = preserved + base_gold + player.next_round_bonus_gold + sandbox_bonus + streak_bonus
+        player.gold = max(
+            0,
+            min(255, preserved + base_gold + player.next_round_bonus_gold + sandbox_bonus + streak_bonus),
+        )
         player.combat_earned_gold = 0
         player.next_round_bonus_gold = 0
 
@@ -756,7 +759,9 @@ def init_boss_lockstep(
     max_hp = base_hp * alive_cnt if alive_cnt > 1 else base_hp
     sb = match.catalog.balance.sandbox
     if sb.enabled and sb.boss_hp_scale != 1.0:
-        max_hp = max(1, int(round(max_hp * sb.boss_hp_scale)))
+        max_hp = min(2_147_483_647, max(1, int(round(max_hp * sb.boss_hp_scale))))
+    else:
+        max_hp = min(2_147_483_647, max(1, max_hp))
     normal_battle_sec = 120
     steps_per_sec = max(1, round(1000 / max(1, step_duration_ms)))
     saved_team_hp = getattr(match, "last_boss_team_hp", None)

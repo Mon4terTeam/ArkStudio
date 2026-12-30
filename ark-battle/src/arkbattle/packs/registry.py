@@ -76,6 +76,8 @@ class PackRegistry:
             if any(part.startswith(".") or part in _SKIP_DIR_NAMES for part in rel_parts[:-1]):
                 continue
             name = p.name
+            if name.startswith("."):
+                continue
             if name == "pack.json" or name.endswith(".pack.json"):
                 explicit_packs.append(p.resolve())
             elif name.endswith(".manifest.json"):

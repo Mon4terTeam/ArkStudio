@@ -44,6 +44,7 @@ export const App: React.FC = () => {
   const viewMode = useWorkspaceStore((s) => s.viewMode);
   const toast = useSessionStore((s) => s.toast);
   const [setupReady, setSetupReady] = useState<boolean>(true);
+  const [setupChecked, setSetupChecked] = useState<boolean>(false);
   const [bootstrapped, setBootstrapped] = useState<boolean>(false);
 
   // Sync top-level router with browser hash navigation
@@ -57,11 +58,16 @@ export const App: React.FC = () => {
   useEffect(() => {
     void editorApi
       .getSetupStatus()
-      .then((res) => setSetupReady(Boolean(res.ready)))
+      .then((res) => {
+        setSetupReady(Boolean(res.ready));
+        setSetupChecked(true);
+      })
       .catch(() => {
         /* ignore optional setup probe error */
       });
   }, [section]);
+
+  const effectiveSetupReady = !setupChecked || setupReady;
 
   // Lazily bootstrap Map Editor catalogs & project only when entering Map Workshop
   useEffect(() => {
@@ -137,9 +143,9 @@ export const App: React.FC = () => {
   if (!inMapWorkshop) {
     return (
       <div className="h-screen w-screen bg-[#0b0f18] text-slate-200 flex flex-col overflow-hidden select-none">
-        <PlatformHeader setupReady={setupReady} />
+        <PlatformHeader setupReady={effectiveSetupReady} />
         {section === "home" ? (
-          <HomePage setupReady={setupReady} />
+          <HomePage setupReady={effectiveSetupReady} />
         ) : section === "modes" ? (
           <ModesPage />
         ) : section === "roster" ? (
@@ -147,7 +153,12 @@ export const App: React.FC = () => {
         ) : section === "wiki" ? (
           <WikiPage />
         ) : (
-          <SetupView />
+          <SetupView
+            onReadyChange={(r) => {
+              setSetupReady(r);
+              setSetupChecked(true);
+            }}
+          />
         )}
         {toastNode}
       </div>
@@ -182,7 +193,7 @@ export const App: React.FC = () => {
           type="button"
           onClick={() => navigate("home")}
           title="返回 ArkStudio 主页"
-          className="fixed bottom-0 left-0 z-40 h-14 w-[60px] text-[#a5a9ac] hover:bg-[#3a3c3f] hover:text-white text-xs flex flex-col items-center justify-center gap-1 cursor-pointer"
+          className="fixed bottom-0 left-0 z-40 h-14 w-[60px] bg-[#232527]/95 border-t border-r border-[#3a3c3f] text-[#a5a9ac] hover:bg-[#3a3c3f] hover:text-white text-xs flex flex-col items-center justify-center gap-1 cursor-pointer"
         >
           <img
             src={`${import.meta.env.BASE_URL}arkstudio-icon.png`}
@@ -205,7 +216,7 @@ export const App: React.FC = () => {
 
       {catalogError && (
         <div className="px-4 py-1.5 bg-rose-950/90 border-b border-rose-500/50 text-rose-100 text-xs flex items-center justify-between gap-2 shrink-0">
-          <span>素材/目录接口异常：{catalogError}</span>
+          <span>资源加载失败：{catalogError}</span>
           <button
             onClick={() => void bootstrap()}
             className="px-2 py-0.5 rounded bg-rose-800/80 hover:bg-rose-700 text-rose-50 text-[11px] cursor-pointer"
@@ -215,7 +226,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {!setupReady && (
+      {!effectiveSetupReady && (
         <div className="px-4 py-1.5 bg-amber-950/80 border-b border-amber-500/40 text-amber-100 text-xs flex items-center justify-between gap-2 shrink-0">
           <span>环境尚未配置完成，3D 预览与试玩需先完成配置。</span>
           <button

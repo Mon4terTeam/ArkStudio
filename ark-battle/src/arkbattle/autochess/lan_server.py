@@ -33,13 +33,14 @@ import re
 import secrets
 import signal
 import socket
+import sys
 import threading
 import time
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 import urllib.request
 
-from arkbattle.autochess.catalog import AutoChessCatalog
+from arkbattle.autochess.catalog import AutoChessCatalog, _deep_merge
 from arkbattle.autochess.effects import EffectRuleOverride
 from arkbattle.autochess.launcher import (
     build_client_override_lua,
@@ -47,6 +48,8 @@ from arkbattle.autochess.launcher import (
     collect_mode_wave_levels,
     collect_shop_preload_operators,
     collect_shop_preload_traps,
+    resolve_remote_pre_lua,
+    validate_remote_client_overrides,
 )
 from arkbattle.autochess.server import AutoChessServerConfig, AutoChessServerThread
 from arkbattle.custom_ops.manifest_io import (
@@ -59,8 +62,48 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_LAN_HTTP_PORT = 19101
 
+MAX_ASSET_COUNT = 256
+MAX_SINGLE_ASSET_BYTES = 64 * 1024 * 1024
+MAX_TOTAL_BUNDLE_BYTES = 256 * 1024 * 1024
+MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+MAX_JSON_RESP_BYTES = 16 * 1024 * 1024
+MAX_LOBBY_POST_BYTES = 262144
+
+_ASSET_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+_WIN_RESERVED_NAMES: frozenset[str] = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+)
+_ALLOWED_MANIFEST_KEYS: frozenset[str] = frozenset(
+    {
+        "schema",
+        "preload",
+        "external_assets",
+        "ranges",
+        "custom_elements",
+        "custom_effects",
+        "buffs",
+        "operators",
+        "tokens",
+        "traps",
+        "enemies",
+        "scripts",
+        "stage_mechanics",
+        "ep_rules",
+    }
+)
+_INTERNAL_ROOM_CFG_KEYS: frozenset[str] = frozenset({"pack_bundle_preview", "extra_pre_lua"})
 
 _KNOWN_ENDPOINT_SUFFIXES = (
+    "/api/join-info",
+    "/api/status",
     "/join-info",
     "/status",
     "/lobby/join",
@@ -69,19 +112,262 @@ _KNOWN_ENDPOINT_SUFFIXES = (
 )
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Block HTTP redirects during remote pack asset downloads to prevent cross-origin SSRF."""
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        raise ValueError(f"安全限制：远程资源下载不允许重定向 (HTTP {code})")
+
+
+class _ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 32
+
+
+def read_bounded_json_response(resp: Any, max_bytes: int = MAX_JSON_RESP_BYTES) -> Any:
+    """Read and parse a JSON HTTP response enforcing a strict upper byte bound."""
+    raw = resp.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError(f"远程响应体超过大小限制 ({max_bytes // (1024 * 1024)} MB)")
+    return json.loads(raw.decode("utf-8"))
+
+
+def _validate_asset_key(key: Any) -> str:
+    clean = str(key or "").strip()
+    if not clean or ".." in clean or not _ASSET_KEY_RE.match(clean):
+        raise ValueError(f"非法的远程资源文件名：{key!r}")
+    stem = clean.split(".", 1)[0].upper()
+    if stem in _WIN_RESERVED_NAMES:
+        raise ValueError(f"非法的系统保留文件名：{key!r}")
+    return clean
+
+
+def _strip_internal_room_config(room_cfg: Mapping[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(room_cfg, Mapping):
+        return {}
+    return {
+        str(k): copy.deepcopy(v)
+        for k, v in room_cfg.items()
+        if str(k) not in _INTERNAL_ROOM_CFG_KEYS
+    }
+
+
+def build_pack_bundle_payload(assembled: Any) -> tuple[dict[str, Any], dict[str, Path]]:
+    """Build portable pack bundle metadata + ``{asset_key: abs_path}`` from an ``AssembledLaunch``.
+
+    Shared by BOTH ``AutoChessLanHost._prepare_pack_bundle`` and lobby ``room_config`` previews so
+    ``pack_fingerprint`` is identical before and after match start.
+    """
+    assets_by_key: dict[str, Path] = {}
+    packs_meta: list[dict[str, Any]] = []
+    manifest_doc: dict[str, Any] | None = None
+    manifest_base_dir: Path | None = None
+    assets_list: list[dict[str, Any]] = []
+
+    if assembled is not None:
+        mp = getattr(assembled, "mount_plan", None)
+        if mp is not None:
+            for p in getattr(mp, "packs", ()):
+                pid = str(getattr(p, "id", "") or "")
+                if not pid or pid.startswith("__inline_"):
+                    continue
+                packs_meta.append(
+                    {
+                        "id": pid,
+                        "name": str(getattr(p, "name", "") or pid),
+                        "version": str(getattr(p, "version", "") or "1.0.0"),
+                        "description": str(getattr(p, "description", "") or ""),
+                        "kind": str(getattr(p, "kind", "") or ""),
+                    }
+                )
+        raw_doc = getattr(assembled, "merged_manifest_doc", None)
+        raw_path = getattr(assembled, "merged_manifest_path", None)
+        if isinstance(raw_doc, Mapping) and raw_doc:
+            manifest_doc = copy.deepcopy(dict(raw_doc))
+            if raw_path is not None:
+                manifest_base_dir = Path(raw_path).resolve().parent
+
+    if manifest_doc is not None:
+        seen_keys: set[str] = set()
+
+        def _bundle_asset(
+            _label: str,
+            raw_path_str: str,
+            setter: Any,
+            _sec: str,
+            _kind: str,
+            _uid: str,
+        ) -> None:
+            s = str(raw_path_str or "").strip()
+            if not s:
+                return
+            if is_foreign_wine_path(s):
+                raise FileNotFoundError(f"扩展包资源路径无效（无法打包外机路径）：{s}")
+            p = Path(s)
+            abs_p = (
+                p.resolve()
+                if p.is_absolute()
+                else ((manifest_base_dir / p).resolve() if manifest_base_dir is not None else p.resolve())
+            )
+            if not abs_p.is_file():
+                raise FileNotFoundError(f"扩展包引用的资源文件不存在：{s}")
+            data = abs_p.read_bytes()
+            sha = hashlib.sha256(data).hexdigest()
+            safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", abs_p.name)
+            safe_name = re.sub(r"\.\.+", "_", safe_name).lstrip(".") or "asset"
+            key = _validate_asset_key(f"{sha[:16]}_{safe_name}"[:128])
+            assets_by_key[key] = abs_p
+            setter(key)
+            if key not in seen_keys:
+                seen_keys.add(key)
+                assets_list.append(
+                    {
+                        "key": key,
+                        "filename": abs_p.name,
+                        "sha256": sha,
+                        "size": len(data),
+                        "url": f"/pack-assets/{key}",
+                    }
+                )
+
+        visit_manifest_asset_paths(manifest_doc, _bundle_asset)
+
+    return (
+        {
+            "packs": packs_meta,
+            "manifest_doc": manifest_doc,
+            "assets": assets_list,
+        },
+        assets_by_key,
+    )
+
+
+def inspect_remote_pack_trust(info: Mapping[str, Any]) -> tuple[bool, str, list[dict[str, Any]]]:
+    """Inspect remote ``join_info`` for any untrusted packs, manifests, overrides, or raw Lua.
+
+    Returns ``(requires_trust, pack_fingerprint, pack_summaries)`` where ``pack_fingerprint`` is a
+    canonical 16-hex SHA-256 over ALL untrusted payloads (packs, full manifest_doc, assets,
+    ep_rules, catalog_overrides, and raw Lua script hash).
+    """
+    room_cfg = info.get("room_config") if isinstance(info.get("room_config"), Mapping) else {}
+    pack_bundle = info.get("pack_bundle") if isinstance(info.get("pack_bundle"), Mapping) else {}
+
+    packs: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for src in (
+        pack_bundle.get("packs"),
+        info.get("pack_summaries"),
+        room_cfg.get("pack_summaries"),
+    ):
+        if isinstance(src, list):
+            for item in src:
+                if not isinstance(item, Mapping):
+                    continue
+                pid = str(item.get("id") or "").strip()
+                if not pid or pid in seen_ids:
+                    continue
+                seen_ids.add(pid)
+                packs.append(
+                    {
+                        "id": pid,
+                        "name": str(item.get("name") or pid),
+                        "version": str(item.get("version") or "1.0.0"),
+                        "description": str(item.get("description") or ""),
+                    }
+                )
+
+    for raw_pid_list in (info.get("pack_ids"), room_cfg.get("pack_ids")):
+        if isinstance(raw_pid_list, list):
+            for raw_pid in raw_pid_list:
+                pid = str(raw_pid or "").strip()
+                if pid and pid not in seen_ids:
+                    seen_ids.add(pid)
+                    packs.append({"id": pid, "name": pid, "version": "", "description": ""})
+
+    manifest_doc = pack_bundle.get("manifest_doc")
+    if not isinstance(manifest_doc, Mapping) or not manifest_doc:
+        top_mf = info.get("manifest_doc")
+        manifest_doc = top_mf if isinstance(top_mf, Mapping) and top_mf else None
+    has_manifest = bool(manifest_doc)
+
+    assets = pack_bundle.get("assets") if isinstance(pack_bundle.get("assets"), list) else []
+    has_ep_rules = bool(isinstance(room_cfg.get("ep_rules"), Mapping) and room_cfg.get("ep_rules"))
+    has_cat_ov = bool(
+        isinstance(room_cfg.get("catalog_overrides"), Mapping) and room_cfg.get("catalog_overrides")
+    )
+
+    raw_extra = info.get("extra_pre_lua")
+    extra_lua = str(raw_extra) if isinstance(raw_extra, str) else ""
+    has_structured_ov = "client_overrides" in info and isinstance(info.get("client_overrides"), Mapping)
+    raw_pre = info.get("pre_lua")
+    pre_lua_str = str(raw_pre) if isinstance(raw_pre, str) else ""
+
+    raw_script = ""
+    if has_structured_ov:
+        if extra_lua.strip():
+            raw_script = extra_lua
+    else:
+        if extra_lua.strip():
+            raw_script = extra_lua
+        elif pre_lua_str.strip():
+            raw_script = pre_lua_str
+    has_raw_script = bool(raw_script.strip())
+    raw_lua_sha256 = hashlib.sha256(raw_script.encode("utf-8")).hexdigest() if has_raw_script else ""
+
+    if has_raw_script and "__raw_lua__" not in seen_ids:
+        seen_ids.add("__raw_lua__")
+        packs.append(
+            {
+                "id": "__raw_lua__",
+                "name": "远端可执行 Lua 脚本",
+                "version": "",
+                "description": "服务端附加了自定义 Lua 脚本代码，将在客户端内直接执行。",
+            }
+        )
+
+    requires_trust = bool(packs or has_manifest or assets or has_ep_rules or has_cat_ov or has_raw_script)
+    if not requires_trust:
+        return False, "", []
+
+    asset_tuples = sorted(
+        (
+            str(a.get("key") or ""),
+            str(a.get("sha256") or "").lower(),
+            int(a.get("size") or 0)
+            if isinstance(a.get("size"), (int, float)) and not isinstance(a.get("size"), bool)
+            else 0,
+        )
+        for a in assets
+        if isinstance(a, Mapping)
+    )
+    fp_obj = {
+        "pack_ids": sorted(p["id"] for p in packs),
+        "manifest_doc": manifest_doc,
+        "assets": asset_tuples,
+        "ep_rules": room_cfg.get("ep_rules") if has_ep_rules else None,
+        "catalog_overrides": room_cfg.get("catalog_overrides") if has_cat_ov else None,
+        "raw_lua_sha256": raw_lua_sha256,
+    }
+    fp = hashlib.sha256(
+        json.dumps(fp_obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:16]
+    return True, fp, packs
+
+
 def normalize_remote_base_url(address: str, *, default_port: int = DEFAULT_LAN_HTTP_PORT) -> str:
     """Normalize a room / server address into a base HTTP(S) URL (preserving reverse-proxy paths).
 
     Accepts LAN IPs, public hostnames, explicit ports, and full reverse-proxied URLs:
-      - ``192.168.1.102`` -> ``http://192.168.1.102:19101``
-      - ``192.168.1.102:19101`` -> ``http://192.168.1.102:19101``
+      - ``host`` -> ``http://host:19101``
+      - ``host:19101`` -> ``http://host:19101``
       - ``play.example.com:19101`` -> ``http://play.example.com:19101``
-      - ``https://ark.example.com`` -> ``https://ark.example.com`` (keeps standard 443)
-      - ``https://ark.example.com/rooms/r1/join-info`` -> ``https://ark.example.com/rooms/r1``
+      - ``https://example.com`` -> ``https://example.com`` (keeps standard 443)
+      - ``https://example.com/room/join-info`` -> ``https://example.com/room``
     """
     raw = str(address or "").strip()
     if not raw:
-        raise ValueError("请输入服务端 / 房间地址（例如 192.168.1.102:19101 或 https://example.com/room）")
+        raise ValueError("请输入服务端 / 房间地址（例如 host:19101 或 https://example.com/room）")
     has_explicit_scheme = "://" in raw
     url_str = raw if has_explicit_scheme else ("http://" + raw)
     parsed = urlparse(url_str)
@@ -91,10 +377,14 @@ def normalize_remote_base_url(address: str, *, default_port: int = DEFAULT_LAN_H
     host = parsed.hostname
     if not host:
         raise ValueError(f"无法解析服务端地址: {address}")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("端口格式无效，请检查房间地址") from exc
     host_fmt = f"[{host}]" if (":" in host and not host.startswith("[")) else host
 
-    if parsed.port is not None:
-        netloc = f"{host_fmt}:{parsed.port}"
+    if port is not None:
+        netloc = f"{host_fmt}:{port}"
     elif has_explicit_scheme:
         # Respect standard 80/443 when the user pasted an explicit http(s):// URL (e.g., reverse proxy)
         netloc = host_fmt
@@ -118,9 +408,11 @@ def sync_remote_pack_bundle(
     join_info: Mapping[str, Any],
     state_root: Path,
 ) -> Path | None:
-    """Download any missing host pack assets (SHA-256 verified) and materialize a local manifest.
+    """Download any missing host pack assets (SHA-256 verified) and materialize a sanitized local manifest.
 
-    Returns the local ``custom_manifest_path`` if the host attached a C++ manifest, else ``None``.
+    Enforces strict SSRF protection (ignores remote ``url``, blocks HTTP redirects), asset key
+    validation, single/total size caps, mandatory SHA-256 verification, unbundled path rejection,
+    and C++ manifest allowlist sanitization.
     """
     pack_bundle = join_info.get("pack_bundle")
     manifest_doc: Any = None
@@ -128,64 +420,151 @@ def sync_remote_pack_bundle(
     if isinstance(pack_bundle, Mapping):
         manifest_doc = pack_bundle.get("manifest_doc")
         raw_assets = pack_bundle.get("assets")
-        if isinstance(raw_assets, list):
-            asset_entries = [a for a in raw_assets if isinstance(a, Mapping)]
+        if raw_assets is not None:
+            if not isinstance(raw_assets, list):
+                raise ValueError("远程扩展包 assets 字段格式无效")
+            for a in raw_assets:
+                if not isinstance(a, Mapping):
+                    raise ValueError("远程扩展包 assets 条目格式无效")
+                asset_entries.append(a)
     if manifest_doc is None:
         manifest_doc = join_info.get("manifest_doc")
 
     if not isinstance(manifest_doc, Mapping) or not manifest_doc:
         return None
 
+    if len(asset_entries) > MAX_ASSET_COUNT:
+        raise ValueError(f"远程扩展包资源数量超过上限 ({MAX_ASSET_COUNT})")
+
     remote_root = (Path(state_root).resolve() / "remote-packs").resolve()
-    assets_dir = remote_root / "assets"
+    assets_dir = (remote_root / "assets").resolve()
     assets_dir.mkdir(parents=True, exist_ok=True)
 
+    opener = urllib.request.build_opener(_NoRedirectHandler())
     downloaded_map: dict[str, Path] = {}
     clean_base = base_url.rstrip("/")
+    total_bytes = 0
+
     for item in asset_entries:
-        key = str(item.get("key") or "").strip()
+        key = _validate_asset_key(item.get("key") or "")
         expected_sha = str(item.get("sha256") or "").strip().lower()
-        rel_url = str(item.get("url") or f"/pack-assets/{key}").strip()
-        if not key or "/" in key or "\\" in key or ".." in key:
-            continue
+        if not _SHA256_HEX_RE.match(expected_sha):
+            raise ValueError(f"远程资源缺少有效的 SHA-256 校验值：{key}")
+        raw_decl_size = item.get("size")
+        if raw_decl_size is not None:
+            if isinstance(raw_decl_size, bool) or not isinstance(raw_decl_size, (int, float)):
+                raise ValueError(f"远程资源声明的大小字段无效：{key}")
+            if int(raw_decl_size) < 0 or int(raw_decl_size) > MAX_SINGLE_ASSET_BYTES:
+                raise ValueError(
+                    f"远程资源大小超过单文件上限 ({MAX_SINGLE_ASSET_BYTES // (1024 * 1024)} MB)：{key}"
+                )
+
         dst = (assets_dir / key).resolve()
+        if not dst.is_relative_to(assets_dir):
+            raise ValueError(f"非法的远程资源写入路径：{key}")
+
         need_dl = True
-        if dst.is_file() and expected_sha:
-            cur_sha = hashlib.sha256(dst.read_bytes()).hexdigest().lower()
-            if cur_sha == expected_sha:
-                need_dl = False
+        asset_size = 0
+        if dst.is_file():
+            existing_size = dst.stat().st_size
+            if existing_size <= MAX_SINGLE_ASSET_BYTES:
+                h_cur = hashlib.sha256()
+                with dst.open("rb") as efh:
+                    while True:
+                        buf = efh.read(65536)
+                        if not buf:
+                            break
+                        h_cur.update(buf)
+                if h_cur.hexdigest().lower() == expected_sha:
+                    need_dl = False
+                    asset_size = existing_size
+
         if need_dl:
-            url = rel_url if rel_url.startswith("http://") or rel_url.startswith("https://") else f"{clean_base}{rel_url}"
-            with urllib.request.urlopen(url, timeout=30) as resp:
-                data = resp.read()
-            if expected_sha:
-                got_sha = hashlib.sha256(data).hexdigest().lower()
+            # Always ignore remote item["url"] to prevent SSRF; construct pinned same-origin URL
+            url = f"{clean_base}/pack-assets/{quote(key, safe='')}"
+            tmp_path = assets_dir / f".{key}.{os.getpid()}.{threading.get_ident()}.tmp"
+            h_dl = hashlib.sha256()
+            dl_size = 0
+            try:
+                with opener.open(url, timeout=30) as resp, tmp_path.open("wb") as tfh:
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        dl_size += len(chunk)
+                        if dl_size > MAX_SINGLE_ASSET_BYTES:
+                            raise ValueError(
+                                f"远程资源下载超过单文件大小上限 ({MAX_SINGLE_ASSET_BYTES // (1024 * 1024)} MB)：{key}"
+                            )
+                        if total_bytes + dl_size > MAX_TOTAL_BUNDLE_BYTES:
+                            raise ValueError(
+                                f"远程扩展包总大小超过上限 ({MAX_TOTAL_BUNDLE_BYTES // (1024 * 1024)} MB)"
+                            )
+                        h_dl.update(chunk)
+                        tfh.write(chunk)
+                got_sha = h_dl.hexdigest().lower()
                 if got_sha != expected_sha:
                     raise RuntimeError(
-                        f"Remote pack asset checksum mismatch for {key}: expected {expected_sha[:12]}, got {got_sha[:12]}"
+                        f"远程资源校验失败（{key}）：期望 {expected_sha[:12]}，实际 {got_sha[:12]}"
                     )
-            dst.write_bytes(data)
-            logger.info("Synced remote pack asset %s (%d bytes)", key, len(data))
+                os.replace(tmp_path, dst)
+                asset_size = dl_size
+                logger.info("Synced remote pack asset %s (%d bytes)", key, dl_size)
+            except BaseException:
+                tmp_path.unlink(missing_ok=True)
+                raise
+
+        total_bytes += asset_size
+        if total_bytes > MAX_TOTAL_BUNDLE_BYTES:
+            raise ValueError(
+                f"远程扩展包总大小超过上限 ({MAX_TOTAL_BUNDLE_BYTES // (1024 * 1024)} MB)"
+            )
         downloaded_map[key] = dst
 
-    def _rewrite_local(raw_path: str, _sec: str, _kind: str) -> str:
-        s = str(raw_path or "").strip()
-        if s in downloaded_map:
-            return downloaded_map[s].as_posix()
-        return s
+    # Sanitize top-level manifest keys (strip "pack", "file", etc.) and validate scripts section
+    sanitized_doc: dict[str, Any] = {}
+    for mk, mv in manifest_doc.items():
+        if isinstance(mk, str) and mk in _ALLOWED_MANIFEST_KEYS:
+            sanitized_doc[mk] = copy.deepcopy(mv)
 
-    local_doc = rewrite_manifest_paths(dict(manifest_doc), _rewrite_local)
-    raw_bytes = (json.dumps(local_doc, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    if "scripts" in sanitized_doc and sanitized_doc["scripts"] is not None:
+        raw_scripts = sanitized_doc["scripts"]
+        if not isinstance(raw_scripts, list):
+            raise ValueError("远程清单 scripts 字段必须是数组")
+        for s_entry in raw_scripts:
+            if not isinstance(s_entry, Mapping):
+                raise ValueError("远程清单 scripts 条目必须是对象")
+            if "source_file" in s_entry:
+                raise ValueError("安全限制：远程清单脚本不允许引用 source_file 本地文件路径")
+
+    def _rewrite_local(raw_path_str: str, _sec: str, _kind: str) -> str:
+        s = str(raw_path_str or "").strip()
+        if not s:
+            return s
+        if s not in downloaded_map:
+            raise ValueError(f"远程清单包含未随包下发的本地路径：{s}")
+        return f"assets/{s}"
+
+    local_doc = rewrite_manifest_paths(sanitized_doc, _rewrite_local)
+    raw_bytes = (json.dumps(local_doc, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    if len(raw_bytes) > MAX_MANIFEST_BYTES:
+        raise ValueError(f"远程清单体积超过上限 ({MAX_MANIFEST_BYTES // (1024 * 1024)} MB)")
     digest = hashlib.sha256(raw_bytes).hexdigest()[:12]
     out_path = remote_root / f"remote_manifest_{digest}.json"
     if not out_path.is_file() or out_path.read_bytes() != raw_bytes:
-        out_path.write_bytes(raw_bytes)
+        tmp_mf = remote_root / f".remote_manifest_{digest}.{os.getpid()}.{threading.get_ident()}.tmp"
+        try:
+            tmp_mf.write_bytes(raw_bytes)
+            os.replace(tmp_mf, out_path)
+        except BaseException:
+            tmp_mf.unlink(missing_ok=True)
+            raise
     return out_path
 
 
 def detect_lan_ip() -> str:
     """Return this machine's preferred LAN IPv4 address (falls back to 127.0.0.1)."""
-    for target in (("192.168.1.1", 80), ("10.0.0.1", 80), ("8.8.8.8", 80)):
+    for target in (("223.5.5.5", 80), ("8.8.8.8", 80), ("1.1.1.1", 80)):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             sock.connect(target)
@@ -196,6 +575,13 @@ def detect_lan_ip() -> str:
             pass
         finally:
             sock.close()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = str(info[4][0])
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
+                return ip
+    except OSError:
+        pass
     return "127.0.0.1"
 
 
@@ -274,7 +660,7 @@ class AutoChessLanHost:
             eff_rules = [*list(self.assembled.autochess_rule_overrides or ()), *eff_rules]
             eff_catalog_ov = dict(self.assembled.autochess_catalog_overrides or {})
             if self.assembled.autochess_client_overrides:
-                eff_client = {**dict(self.assembled.autochess_client_overrides), **eff_client}
+                eff_client = _deep_merge(dict(self.assembled.autochess_client_overrides), eff_client)
             if self.assembled.extra_pre_lua:
                 eff_extra_pre_lua = (
                     f"{self.assembled.extra_pre_lua}\n{eff_extra_pre_lua}"
@@ -339,6 +725,11 @@ class AutoChessLanHost:
         else:
             bands = tuple("band_amiya" for _ in range(p_cnt))
 
+        eff_server_token = (
+            secrets.token_hex(12)
+            if (not server_token or server_token == "lan_token")
+            else str(server_token)
+        )
         self.config = AutoChessServerConfig(
             version_id=self.catalog.version_id,
             mode_id=mode_id,
@@ -353,7 +744,7 @@ class AutoChessLanHost:
             nick_name=nicks[0],
             nick_names=nicks,
             scene_id=scene_id or f"lan_ac_{int(time.time())}",
-            server_token=server_token,
+            server_token=eff_server_token,
             skin_id=skin_id,
             enemy_types=enemy_types,
             balance_overrides=eff_balance or None,
@@ -372,7 +763,9 @@ class AutoChessLanHost:
         )
         self._eff_client_overrides = eff_client
         self._extra_pre_lua = eff_extra_pre_lua
-        self._room_config: dict[str, Any] = dict(room_config) if isinstance(room_config, Mapping) else {}
+        self._room_config: dict[str, Any] = _strip_internal_room_config(room_config)
+        if eff_catalog_ov and "catalog_overrides" not in self._room_config:
+            self._room_config["catalog_overrides"] = copy.deepcopy(eff_catalog_ov)
         self._pack_assets_by_key: dict[str, Path] = {}
         self._pack_bundle_payload: dict[str, Any] = self._prepare_pack_bundle()
         self._http_server: ThreadingHTTPServer | None = None
@@ -381,86 +774,14 @@ class AutoChessLanHost:
 
     def _prepare_pack_bundle(self) -> dict[str, Any]:
         """Collect portable C++ manifest + binary pack assets so clients lacking local packs auto-sync."""
-        self._pack_assets_by_key.clear()
-        packs_meta: list[dict[str, Any]] = []
-        manifest_doc: dict[str, Any] | None = None
-        manifest_base_dir: Path | None = None
-        assets_list: list[dict[str, Any]] = []
-
-        if self.assembled is not None:
-            mp = getattr(self.assembled, "mount_plan", None)
-            if mp is not None:
-                for p in getattr(mp, "packs", ()):
-                    pid = str(getattr(p, "id", "") or "")
-                    if not pid or pid.startswith("__inline_"):
-                        continue
-                    packs_meta.append(
-                        {
-                            "id": pid,
-                            "name": str(getattr(p, "name", "") or pid),
-                            "version": str(getattr(p, "version", "") or "1.0.0"),
-                            "description": str(getattr(p, "description", "") or ""),
-                            "kind": str(getattr(p, "kind", "") or ""),
-                        }
-                    )
-            raw_doc = getattr(self.assembled, "merged_manifest_doc", None)
-            raw_path = getattr(self.assembled, "merged_manifest_path", None)
-            if isinstance(raw_doc, Mapping) and raw_doc:
-                manifest_doc = copy.deepcopy(dict(raw_doc))
-                if raw_path is not None:
-                    manifest_base_dir = Path(raw_path).resolve().parent
-
-        if manifest_doc is not None:
-            seen_keys: set[str] = set()
-
-            def _bundle_asset(
-                _label: str,
-                raw_path: str,
-                setter: Any,
-                _sec: str,
-                _kind: str,
-                _uid: str,
-            ) -> None:
-                s = str(raw_path or "").strip()
-                if not s or is_foreign_wine_path(s):
-                    return
-                p = Path(s)
-                abs_p = (
-                    p.resolve()
-                    if p.is_absolute()
-                    else ((manifest_base_dir / p).resolve() if manifest_base_dir is not None else p.resolve())
-                )
-                if not abs_p.is_file():
-                    return
-                data = abs_p.read_bytes()
-                sha = hashlib.sha256(data).hexdigest()
-                safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", abs_p.name)
-                key = f"{sha[:16]}_{safe_name}"
-                self._pack_assets_by_key[key] = abs_p
-                setter(key)
-                if key not in seen_keys:
-                    seen_keys.add(key)
-                    assets_list.append(
-                        {
-                            "key": key,
-                            "filename": abs_p.name,
-                            "sha256": sha,
-                            "size": len(data),
-                            "url": f"/pack-assets/{key}",
-                        }
-                    )
-
-            visit_manifest_asset_paths(manifest_doc, _bundle_asset)
-
-        return {
-            "packs": packs_meta,
-            "manifest_doc": manifest_doc,
-            "assets": assets_list,
-        }
+        payload, assets_map = build_pack_bundle_payload(self.assembled)
+        self._pack_assets_by_key = assets_map
+        return payload
 
     def get_pack_asset_path(self, asset_key: str) -> Path | None:
-        clean = str(asset_key or "").strip()
-        if not clean or "/" in clean or "\\" in clean or ".." in clean:
+        try:
+            clean = _validate_asset_key(asset_key)
+        except ValueError:
             return None
         return self._pack_assets_by_key.get(clean)
 
@@ -525,20 +846,12 @@ class AutoChessLanHost:
         # Build client override Lua (resolving DIY slots for the requested player or all players)
         merged_client: dict[str, Any] = {}
         if self.catalog.default_client_overrides:
-            merged_client.update(copy.deepcopy(dict(self.catalog.default_client_overrides)))
+            merged_client = _deep_merge(merged_client, copy.deepcopy(dict(self.catalog.default_client_overrides)))
         sb_client_ov = build_sandbox_client_overrides(self.catalog)
         if sb_client_ov:
-            for k, v in sb_client_ov.items():
-                if isinstance(v, Mapping) and isinstance(merged_client.get(k), Mapping):
-                    merged_client[k] = {**dict(merged_client[k]), **dict(v)}
-                else:
-                    merged_client[k] = copy.deepcopy(v)
+            merged_client = _deep_merge(merged_client, copy.deepcopy(sb_client_ov))
         if self._eff_client_overrides:
-            for k, v in self._eff_client_overrides.items():
-                if isinstance(v, Mapping) and isinstance(merged_client.get(k), Mapping):
-                    merged_client[k] = {**dict(merged_client[k]), **dict(v)}
-                else:
-                    merged_client[k] = copy.deepcopy(v)
+            merged_client = _deep_merge(merged_client, copy.deepcopy(dict(self._eff_client_overrides)))
         p_idx = player_index if (player_index is not None and player_index in match.players) else 0
         p_obj = match.players.get(p_idx)
         diy_char_garrisons = merged_client.get("diy_char_garrisons")
@@ -621,22 +934,24 @@ class AutoChessLanHost:
             "preload_traps": trap_keys,
             "preload_enemies": list(self.catalog.dynamic_enemy_keys),
             "preload_operators": operators,
+            "client_overrides": merged_client,
+            "extra_pre_lua": self._extra_pre_lua,
             "pre_lua": "\n".join(pre_lua_parts),
             "manifest_doc": self._pack_bundle_payload.get("manifest_doc"),
             "pack_bundle": self._pack_bundle_payload,
             "pack_ids": list(self.pack_ids),
             "pack_summaries": list(self._pack_bundle_payload.get("packs") or ()),
             "banned_bond_ids": list(match.banned_bond_ids),
-            "room_config": dict(self._room_config),
-            "room_address": (
-                f"{self.advertise_host}:{self.http_port}"
-                if self.http_port is not None
-                else self.advertised_tcp_address
-            ),
+            "room_config": _strip_internal_room_config(self._room_config),
+            "room_address": self.public_room_address,
             "join_url": (
-                f"http://{self.advertise_host}:{self.http_port}/join-info"
-                if self.http_port is not None
-                else None
+                f"{self.public_base_url}/join-info"
+                if self.public_base_url
+                else (
+                    f"http://{self.advertise_host}:{self.http_port}/join-info"
+                    if self.http_port is not None
+                    else None
+                )
             ),
             "state": match.state.name,
             "round": match.round_num,
@@ -704,14 +1019,35 @@ class AutoChessLanHost:
             host_ref = self
 
             class _LanHttpHandler(BaseHTTPRequestHandler):
+                def setup(self) -> None:
+                    super().setup()
+                    self.request.settimeout(15.0)
+
                 def _send_json(self, obj: Any, status: int = HTTPStatus.OK) -> None:
                     raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-                    self.send_response(int(status))
-                    self.send_header("Content-Type", "application/json; charset=utf-8")
-                    self.send_header("Content-Length", str(len(raw)))
-                    self.send_header("Access-Control-Allow-Origin", "*")
-                    self.end_headers()
-                    self.wfile.write(raw)
+                    try:
+                        self.send_response(int(status))
+                        self.send_header("Content-Type", "application/json; charset=utf-8")
+                        self.send_header("Content-Length", str(len(raw)))
+                        self.send_header("Access-Control-Allow-Origin", "*")
+                        self.end_headers()
+                        if self.command != "HEAD":
+                            self.wfile.write(raw)
+                    except (BrokenPipeError, ConnectionResetError):
+                        pass
+
+                def do_OPTIONS(self) -> None:  # noqa: N802
+                    try:
+                        self.send_response(int(HTTPStatus.NO_CONTENT))
+                        self.send_header("Access-Control-Allow-Origin", "*")
+                        self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+                        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                        self.end_headers()
+                    except (BrokenPipeError, ConnectionResetError):
+                        pass
+
+                def do_HEAD(self) -> None:  # noqa: N802
+                    self.do_GET()
 
                 def do_GET(self) -> None:  # noqa: N802
                     parsed = urlparse(self.path)
@@ -728,20 +1064,29 @@ class AutoChessLanHost:
                         if ap is None or not ap.is_file():
                             self._send_json({"ok": False, "error": "asset_not_found"}, HTTPStatus.NOT_FOUND)
                             return
-                        raw = ap.read_bytes()
-                        self.send_response(int(HTTPStatus.OK))
-                        self.send_header("Content-Type", "application/octet-stream")
-                        self.send_header("Content-Length", str(len(raw)))
-                        self.send_header("Access-Control-Allow-Origin", "*")
-                        self.end_headers()
-                        self.wfile.write(raw)
+                        try:
+                            fsize = ap.stat().st_size
+                            self.send_response(int(HTTPStatus.OK))
+                            self.send_header("Content-Type", "application/octet-stream")
+                            self.send_header("Content-Length", str(fsize))
+                            self.send_header("Access-Control-Allow-Origin", "*")
+                            self.end_headers()
+                            if self.command != "HEAD":
+                                with ap.open("rb") as fh:
+                                    while True:
+                                        chunk = fh.read(65536)
+                                        if not chunk:
+                                            break
+                                        self.wfile.write(chunk)
+                        except (BrokenPipeError, ConnectionResetError):
+                            pass
                     else:
                         self._send_json({"ok": False, "error": "not_found"}, HTTPStatus.NOT_FOUND)
 
                 def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
                     logger.debug("LanHttp: " + format, *args)
 
-            srv = ThreadingHTTPServer((self.host, int(self.requested_http_port)), _LanHttpHandler)
+            srv = _ReusableThreadingHTTPServer((self.host, int(self.requested_http_port)), _LanHttpHandler)
             self._http_server = srv
             self.http_port = int(srv.server_address[1])
             self._http_thread = threading.Thread(
@@ -941,6 +1286,7 @@ class AutoChessLanLobby:
         nick_name: str = "",
         band_id: str = "",
         requested_uid: str = "",
+        token: str = "",
         remote_ip: str = "",
         diy_selections: list[dict[str, Any]] | None = None,
         squad_overrides: dict[str, dict[str, Any]] | None = None,
@@ -951,9 +1297,10 @@ class AutoChessLanLobby:
                 return {"ok": False, "error": "match_already_started"}
 
             req_uid = requested_uid.strip()
-            if req_uid:
+            req_tok = str(token or "").strip()
+            if req_uid and req_tok:
                 for idx, m in enumerate(self._members):
-                    if m.uid == req_uid and not m.is_host:
+                    if m.uid == req_uid and not m.is_host and secrets.compare_digest(m.token, req_tok):
                         m.last_seen = time.time()
                         if nick_name.strip():
                             m.nick_name = nick_name.strip()
@@ -996,7 +1343,7 @@ class AutoChessLanLobby:
                 band_id=clean_band,
                 is_host=False,
                 remote_ip=remote_ip,
-                token=secrets.token_hex(8),
+                token=secrets.token_hex(12),
                 joined_at=now,
                 last_seen=now,
                 diy_selections=list(diy_selections or ()),
@@ -1026,11 +1373,15 @@ class AutoChessLanLobby:
     ) -> dict[str, Any]:
         with self._lock:
             self._prune_stale_locked()
+            req_uid = str(uid or "").strip()
+            req_tok = str(token or "").strip()
+            if not req_uid or not req_tok:
+                return {"ok": False, "phase": self.phase, "error": "member_not_found"}
             now = time.time()
             for m in self._members:
-                if (token and m.token == token) or (uid and m.uid == uid):
+                if m.uid == req_uid and not m.is_host and secrets.compare_digest(m.token, req_tok):
                     m.last_seen = now
-                    if not m.is_host and self._lan_host is None:
+                    if self._lan_host is None:
                         if nick_name is not None and nick_name.strip():
                             m.nick_name = nick_name.strip()
                         if band_id is not None and band_id.strip():
@@ -1046,15 +1397,32 @@ class AutoChessLanLobby:
         with self._lock:
             if self._lan_host is not None:
                 return {"ok": True, "phase": "started"}
+            req_uid = str(uid or "").strip()
+            req_tok = str(token or "").strip()
+            if not req_uid or not req_tok:
+                return {"ok": False, "error": "member_not_found"}
             before = len(self._members)
             self._members = [
-                m for m in self._members
-                if m.is_host or not ((token and m.token == token) or (uid and m.uid == uid))
+                m
+                for m in self._members
+                if m.is_host or not (m.uid == req_uid and secrets.compare_digest(m.token, req_tok))
             ]
-            return {"ok": True, "removed": before - len(self._members)}
+            removed = before - len(self._members)
+            if removed == 0:
+                return {"ok": False, "error": "member_not_found"}
+            return {"ok": True, "removed": removed}
 
     def kick_member(self, uid: str) -> dict[str, Any]:
-        return self.leave_member(uid=uid)
+        """Host-local kick by UID (never exposed to unauthenticated HTTP callers)."""
+        with self._lock:
+            if self._lan_host is not None:
+                return {"ok": True, "phase": "started"}
+            req_uid = str(uid or "").strip()
+            before = len(self._members)
+            self._members = [
+                m for m in self._members if m.is_host or m.uid != req_uid
+            ]
+            return {"ok": True, "removed": before - len(self._members)}
 
     def attach_lan_host(self, lan_host: AutoChessLanHost) -> None:
         """Transition lobby seamlessly into active match on the same HTTP join-info port."""
@@ -1077,7 +1445,7 @@ class AutoChessLanLobby:
                 "status_url": self.status_url,
                 "mode_id": self.mode_id,
                 "stage_id": self.stage_id,
-                "room_config": copy.deepcopy(self._room_config),
+                "room_config": _strip_internal_room_config(self._room_config),
                 "max_players": self.MAX_PLAYERS,
                 "member_count": len(self._members),
                 "include_host_seat": self.include_host_seat,
@@ -1089,6 +1457,8 @@ class AutoChessLanLobby:
                         "nick_name": m.nick_name,
                         "band_id": m.band_id,
                         "diy_count": len(m.diy_selections),
+                        "diy_selections": copy.deepcopy(m.diy_selections),
+                        "squad_overrides": copy.deepcopy(m.squad_overrides),
                         "is_host": m.is_host,
                         "remote_ip": m.remote_ip,
                         "joined_at": m.joined_at,
@@ -1109,6 +1479,23 @@ class AutoChessLanLobby:
                 return info
             snap = self.build_lobby_snapshot()
             snap["players"] = snap["members"]
+            pb_preview = self._room_config.get("pack_bundle_preview")
+            if isinstance(pb_preview, Mapping):
+                pb_copy = copy.deepcopy(dict(pb_preview))
+                snap["pack_bundle"] = pb_copy
+                snap["manifest_doc"] = pb_copy.get("manifest_doc")
+                snap["pack_summaries"] = list(pb_copy.get("packs") or ())
+            else:
+                snap["pack_bundle"] = {
+                    "packs": list(snap["room_config"].get("pack_summaries") or ()),
+                    "manifest_doc": None,
+                    "assets": [],
+                }
+                snap["manifest_doc"] = None
+                snap["pack_summaries"] = list(snap["room_config"].get("pack_summaries") or ())
+            snap["pack_ids"] = list(snap["room_config"].get("pack_ids") or ())
+            snap["client_overrides"] = {}
+            snap["extra_pre_lua"] = str(self._room_config.get("extra_pre_lua") or "")
             return snap
 
     def build_status(self) -> dict[str, Any]:
@@ -1122,15 +1509,39 @@ class AutoChessLanLobby:
     def start(self) -> int:
         lobby_ref = self
 
+        class _PayloadTooLargeError(ValueError):
+            pass
+
         class _LobbyHttpHandler(BaseHTTPRequestHandler):
+            def setup(self) -> None:
+                super().setup()
+                self.request.settimeout(15.0)
+
             def _send_json(self, obj: Any, status: int = HTTPStatus.OK) -> None:
                 raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-                self.send_response(int(status))
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(raw)))
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.end_headers()
-                self.wfile.write(raw)
+                try:
+                    self.send_response(int(status))
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    if self.command != "HEAD":
+                        self.wfile.write(raw)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            def do_OPTIONS(self) -> None:  # noqa: N802
+                try:
+                    self.send_response(int(HTTPStatus.NO_CONTENT))
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+                    self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                    self.end_headers()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            def do_HEAD(self) -> None:  # noqa: N802
+                self.do_GET()
 
             def _read_json_body(self) -> dict[str, Any]:
                 try:
@@ -1139,7 +1550,9 @@ class AutoChessLanLobby:
                     n = 0
                 if n <= 0:
                     return {}
-                raw = self.rfile.read(min(n, 65536))
+                if n > MAX_LOBBY_POST_BYTES:
+                    raise _PayloadTooLargeError("payload_too_large")
+                raw = self.rfile.read(n)
                 try:
                     obj = json.loads(raw.decode("utf-8"))
                     return obj if isinstance(obj, dict) else {}
@@ -1165,19 +1578,32 @@ class AutoChessLanLobby:
                     if ap is None or not ap.is_file():
                         self._send_json({"ok": False, "error": "asset_not_found"}, HTTPStatus.NOT_FOUND)
                         return
-                    raw = ap.read_bytes()
-                    self.send_response(int(HTTPStatus.OK))
-                    self.send_header("Content-Type", "application/octet-stream")
-                    self.send_header("Content-Length", str(len(raw)))
-                    self.send_header("Access-Control-Allow-Origin", "*")
-                    self.end_headers()
-                    self.wfile.write(raw)
+                    try:
+                        fsize = ap.stat().st_size
+                        self.send_response(int(HTTPStatus.OK))
+                        self.send_header("Content-Type", "application/octet-stream")
+                        self.send_header("Content-Length", str(fsize))
+                        self.send_header("Access-Control-Allow-Origin", "*")
+                        self.end_headers()
+                        if self.command != "HEAD":
+                            with ap.open("rb") as fh:
+                                while True:
+                                    chunk = fh.read(65536)
+                                    if not chunk:
+                                        break
+                                    self.wfile.write(chunk)
+                    except (BrokenPipeError, ConnectionResetError):
+                        pass
                 else:
                     self._send_json({"ok": False, "error": "not_found"}, HTTPStatus.NOT_FOUND)
 
             def do_POST(self) -> None:  # noqa: N802
                 path = self.path.split("?", 1)[0]
-                body = self._read_json_body()
+                try:
+                    body = self._read_json_body()
+                except _PayloadTooLargeError:
+                    self._send_json({"ok": False, "error": "payload_too_large"}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+                    return
                 client_ip = str(self.client_address[0]) if self.client_address else ""
                 if path == "/lobby/join":
                     raw_diy = body.get("diy_selections")
@@ -1188,6 +1614,7 @@ class AutoChessLanLobby:
                         nick_name=str(body.get("nick_name") or ""),
                         band_id=str(body.get("band_id") or ""),
                         requested_uid=str(body.get("uid") or ""),
+                        token=str(body.get("token") or ""),
                         remote_ip=client_ip,
                         diy_selections=diy_list,
                         squad_overrides=sq_map,
@@ -1219,7 +1646,7 @@ class AutoChessLanLobby:
             def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
                 logger.debug("LanLobbyHttp: " + format, *args)
 
-        srv = ThreadingHTTPServer((self.host, self.requested_http_port), _LobbyHttpHandler)
+        srv = _ReusableThreadingHTTPServer((self.host, self.requested_http_port), _LobbyHttpHandler)
         self._http_server = srv
         self.http_port = int(srv.server_address[1])
         self._http_thread = threading.Thread(
@@ -1250,20 +1677,32 @@ class AutoChessLanLobby:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
     parser = argparse.ArgumentParser(description="Standalone Arknights AutoChess Dedicated LAN Server")
     parser.add_argument("--host", default="0.0.0.0", help="Bind IP (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=19100, help="AutoChess TCP game port (0 = ephemeral)")
     parser.add_argument("--http-port", type=int, default=19101, help="HTTP join-info/status port (-1 to disable)")
-    parser.add_argument("--advertise-host", default="", help="Override LAN IP advertised in /join-info")
+    parser.add_argument("--advertise-host", default="", help="Override LAN/public host advertised in /join-info")
+    parser.add_argument("--advertise-tcp-port", type=int, default=0, help="Override mapped public TCP port (0 = local port)")
+    parser.add_argument("--public-base-url", default="", help="Public/reverse-proxy base URL (e.g. https://example.com/room)")
     parser.add_argument("--version", default="", help="AutoChess version_id (default: latest)")
     parser.add_argument("--mode", default="mode_multi_abyss", help="AutoChess mode_id (default: mode_multi_abyss)")
     parser.add_argument("--stage", default="act3autochess_m01", help="AutoChess stage_id")
+    parser.add_argument("--boss", default="", help="Optional primary boss_id override")
+    parser.add_argument("--hidden-boss", default="", help="Optional hidden boss_id override")
     parser.add_argument("--players", type=int, default=2, help="Number of player slots (1-4)")
     parser.add_argument("--uids", default="", help="Comma-separated player UIDs (e.g. 100001,100002)")
     parser.add_argument("--nicks", default="", help="Comma-separated player nicknames")
     parser.add_argument("--bands", default="", help="Comma-separated player band_ids")
     parser.add_argument("--seed", type=int, default=0, help="Match RNG seed (0 = random)")
     parser.add_argument("--packs", default="", help="Comma-separated pack IDs to mount")
+    parser.add_argument("--sandbox-json", default="", help="Inline JSON or path to JSON file for sandbox_overrides")
     parser.add_argument("--no-ban", action="store_true", help="Disable bond banning")
     parser.add_argument("--no-preload-ops", action="store_true", help="Skip shop operator preload list (fast test)")
     parser.add_argument("--verbose", action="store_true", help="Enable DEBUG logging")
@@ -1280,26 +1719,45 @@ def main(argv: Sequence[str] | None = None) -> int:
     bands = [x.strip() for x in args.bands.split(",") if x.strip()] or None
     packs = [x.strip() for x in args.packs.split(",") if x.strip()]
 
+    balance_overrides: dict[str, Any] | None = None
+    raw_sb_json = str(args.sandbox_json or "").strip()
+    if raw_sb_json:
+        cand_path = Path(raw_sb_json[1:] if raw_sb_json.startswith("@") else raw_sb_json)
+        if cand_path.is_file():
+            sb_obj = json.loads(cand_path.read_text(encoding="utf-8"))
+        else:
+            sb_obj = json.loads(raw_sb_json)
+        if not isinstance(sb_obj, Mapping):
+            raise SystemExit("--sandbox-json 必须是 JSON 对象")
+        balance_overrides = {"sandbox_overrides": dict(sb_obj)}
+
     lan = AutoChessLanHost(
         host=args.host,
         port=args.port,
         http_port=None if args.http_port < 0 else args.http_port,
         advertise_host=args.advertise_host or None,
+        advertise_tcp_port=args.advertise_tcp_port if args.advertise_tcp_port > 0 else None,
+        public_base_url=args.public_base_url or None,
         version_id=args.version or None,
         mode_id=args.mode,
         stage_id=args.stage,
+        boss_id=args.boss.strip() or None,
+        hidden_boss_id=args.hidden_boss.strip() or None,
         seed=seed,
         player_count=args.players,
         player_uids=uids,
         nick_names=nicks,
         band_ids=bands,
         banned_bond_ids=[] if args.no_ban else None,
+        balance_overrides=balance_overrides,
         pack_ids=packs,
         preload_all_shop_operators=not args.no_preload_ops,
     )
     tcp_addr, http_port = lan.start()
     print(f"[AutoChess LAN Server] TCP={tcp_addr} mode={lan.config.mode_id} players={len(lan.config.player_uids or ())}", flush=True)
-    if http_port is not None:
+    if lan.public_base_url:
+        print(f"[AutoChess LAN Server] JoinInfo={lan.public_base_url}/join-info", flush=True)
+    elif http_port is not None:
         print(f"[AutoChess LAN Server] JoinInfo=http://{lan.advertise_host}:{http_port}/join-info", flush=True)
 
     stop_evt = threading.Event()

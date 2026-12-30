@@ -24,31 +24,72 @@ import type {
   PlayStatus,
 } from "../types/squad";
 
+export class ApiError extends Error {
+  status?: number;
+  errorCode?: string;
+  data?: Record<string, unknown>;
+
+  constructor(
+    message: string,
+    opts?: { status?: number; errorCode?: string; data?: Record<string, unknown> }
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = opts?.status;
+    this.errorCode = opts?.errorCode;
+    this.data = opts?.data;
+  }
+}
+
 async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let msg = `请求失败 (${res.status})`;
+    let errorCode: string | undefined;
+    let data: Record<string, unknown> | undefined;
     try {
       const j = await res.json();
-      if (j?.error) msg = String(j.error);
+      if (j && typeof j === "object") {
+        data = j as Record<string, unknown>;
+        if (typeof j.error === "string" && j.error) msg = j.error;
+        else if (j.error != null) msg = String(j.error);
+        if (typeof j.error_code === "string" && j.error_code) {
+          errorCode = j.error_code;
+        } else if (typeof j.code === "string" && j.code) {
+          errorCode = j.code;
+        } else if (msg.startsWith("PACK_TRUST_REQUIRED:")) {
+          errorCode = "PACK_TRUST_REQUIRED";
+          msg = msg.replace(/^PACK_TRUST_REQUIRED:\s*/, "");
+        }
+      }
     } catch {
       // non-JSON error body; preserve HTTP status message
     }
-    throw new Error(msg);
+    throw new ApiError(msg, { status: res.status, errorCode, data });
   }
   return (await res.json()) as T;
 }
 
 async function apiGet<T>(url: string): Promise<T> {
-  const res = await fetch(url, { cache: "no-store" });
+  let res: Response;
+  try {
+    res = await fetch(url, { cache: "no-store" });
+  } catch {
+    throw new Error("无法连接本地服务，请确认 ArkStudio 仍在运行");
+  }
   return parseJsonOrThrow<T>(res);
 }
 
 async function apiPost<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("无法连接本地服务，请确认 ArkStudio 仍在运行");
+  }
   return parseJsonOrThrow<T>(res);
 }
 
@@ -810,6 +851,7 @@ export interface AutoChessRemoteRoomConfig {
   pack_ids?: string[];
   pack_summaries?: AutoChessRemotePackSummary[];
   sandbox_overrides?: Record<string, unknown>;
+  ep_rules?: { scope?: "enemies" | "all" | "allies" | "none" };
 }
 
 export interface AutoChessLobbyMemberItem {
@@ -819,6 +861,8 @@ export interface AutoChessLobbyMemberItem {
   nick_name: string;
   band_id: string;
   diy_count?: number;
+  diy_selections?: AutoChessDiySelection[];
+  squad_overrides?: Record<string, { skill_index?: number; current_equip?: string; potential_rank?: number }>;
   is_host: boolean;
   remote_ip: string;
   joined_at: number;
@@ -866,6 +910,8 @@ export interface AutoChessRemoteClientState {
   wire_index: number;
   nick_name: string;
   band_id: string;
+  diy_selections?: AutoChessDiySelection[];
+  squad_overrides?: Record<string, { skill_index?: number; current_equip?: string; potential_rank?: number }>;
   tcp_address: string | null;
   synced_packs: AutoChessRemotePackSummary[];
   synced_asset_count: number;
@@ -876,6 +922,8 @@ export interface AutoChessRemoteClientState {
   max_players: number;
   error: string | null;
 }
+
+export type AutoChessRemoteStatus = AutoChessRemoteClientState;
 
 export interface AutoChessStatusResponse {
   ok: boolean;

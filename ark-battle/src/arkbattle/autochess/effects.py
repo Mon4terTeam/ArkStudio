@@ -536,7 +536,8 @@ def on_equip_attached(
 
         elif op == "equip_use_deploy":
             target_cap = buff.bb_int("count", 9)
-            player.max_deploy_cnt = max(player.max_deploy_cnt, target_cap)
+            delta = max(1, target_cap - match.catalog.const_data.max_battle_chess_cnt)
+            player.max_deploy_cnt = min(36, player.max_deploy_cnt + delta)
             should_consume_equip = True
             res.executed_ops.append(op)
 
