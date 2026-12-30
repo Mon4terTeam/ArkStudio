@@ -185,12 +185,22 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
                  orig_do_apply_modifier_, "Entity.DoApplyModifier");
     QueueBinding(runtime, HookId::EntitySetEpInternal, &HookSetEpInternal,
                  orig_set_ep_internal_, "Entity.SetEpInternal");
+    QueueBinding(runtime, HookId::EntitySetAllEpInternal, &HookSetAllEpInternal,
+                 orig_set_all_ep_internal_, "Entity.SetAllEpInternal");
+    QueueBinding(runtime, HookId::EntityGetEpRecoveryType, &HookEntityGetEpRecoveryType,
+                 orig_get_ep_recovery_type_, "Entity.get_epRecoveryType");
     QueueBinding(runtime, HookId::EpControllerOnTick, &HookEpControllerOnTick,
                  orig_ep_on_tick_, "Entity.EPController.OnTick");
+    QueueBinding(runtime, HookId::EpControllerReset, &HookEpControllerReset,
+                 orig_ep_reset_, "Entity.EPController.Reset");
+    QueueBinding(runtime, HookId::EpControllerOnFinish, &HookEpControllerOnFinish,
+                 orig_ep_on_finish_, "Entity.EPController.OnFinish");
     QueueBinding(runtime, HookId::EpControllerReduceCooldown, &HookEpControllerReduceCooldown,
                  orig_ep_reduce_cooldown_, "Entity.EPController.ReduceEpBreakCooldownDuration");
     QueueBinding(runtime, HookId::EpControllerGetAbnormalFlagMask, &HookEpControllerGetAbnormalFlagMask,
                  orig_ep_abnormal_flag_mask_, "Entity.EPController.get_abnormalFlagMask");
+    QueueBinding(runtime, HookId::BuffOnBeforeEpBreakFinish, &HookBuffOnBeforeEpBreakFinish,
+                 orig_buff_on_before_ep_break_finish_, "Buff.OnBeforeEPBreakFinish");
     QueueBinding(runtime, HookId::EntityUpdateEpRecovery, &HookEntityUpdateEpRecovery,
                  orig_update_ep_recovery_, "Entity._UpdateEpRecovery");
     QueueBinding(runtime, HookId::EntityOnAttributeDirty, &HookEntityOnAttributeDirty,
@@ -199,6 +209,9 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
                  orig_node_is_in_ep_break_, "Nodes.IsTargetInEPBreakRecovery.Execute");
     QueueBinding(runtime, HookId::NodeFilterEpBreakTypeExecute, &HookNodeFilterEpBreakTypeExecute,
                  orig_node_filter_ep_type_, "Nodes.FilterEPBreakRecoveryType.Execute");
+    QueueBinding(runtime, HookId::NodeAssignEpBreakRecoveryToBbExecute,
+                 &HookNodeAssignEpBreakRecoveryToBbExecute, orig_node_assign_ep_break_to_bb_,
+                 "Nodes.AssignEPBreakRecoveryToBB.Execute");
     QueueBinding(runtime, HookId::EntityGetMinEpRatio, &HookEntityGetMinEpRatio,
                  orig_get_min_ep_ratio_, "Entity.get_minEpRatio");
     QueueBinding(runtime, HookId::EntityGetEpIsFull, &HookEntityGetEpIsFull,
@@ -225,6 +238,8 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
                  orig_hud_ep_need_to_show_, "UIHudUnitEpSlider.get_needToShow");
     QueueBinding(runtime, HookId::HudUnitEpSliderUpdatePlugin, &HookHudUnitEpSliderUpdatePlugin,
                  orig_hud_ep_update_plugin_, "UIHudUnitEpSlider.UpdatePlugin");
+    QueueBinding(runtime, HookId::GiantBossInfoPanelUpdateEp, &HookGiantBossUpdateEp,
+                 orig_giant_boss_update_ep_, "UIEnemyGiantBossInfoPanel._UpdateEp");
     QueueBinding(runtime, HookId::AbilityStandardOnSpellStart, &HookAbilityStandardOnSpellStart,
                  orig_ability_on_spell_start_, "AbilityStandard.OnSpellStart");
     QueueBinding(runtime, HookId::BattleControllerCreateSkill, &HookCreateSkill,
@@ -349,6 +364,11 @@ bool BattleHookBus::InvokeOriginalIsEpFreeAll(il2cpp::Object* entity) const {
 bool BattleHookBus::InvokeOriginalIsInEpBreakRecovery(il2cpp::Object* entity) const {
     if (!entity || !orig_get_is_in_ep_break_) return false;
     return orig_get_is_in_ep_break_(entity, nullptr);
+}
+
+std::int32_t BattleHookBus::InvokeOriginalGetEpRecoveryType(il2cpp::Object* entity) const {
+    if (!entity || !orig_get_ep_recovery_type_) return 0;
+    return orig_get_ep_recovery_type_(entity, nullptr);
 }
 
 void BattleHookBus::NotifyElementBreak(il2cpp::Object* ep_controller, std::int32_t element_type,
@@ -1058,6 +1078,90 @@ bool BattleHookBus::HookSetEpInternal(il2cpp::Object* self, FP value, bool force
     return bus.orig_set_ep_internal_(self, value, force, cur_type, m);
 }
 
+bool BattleHookBus::HookSetAllEpInternal(il2cpp::Object* self, FP value, bool force,
+                                         const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (!bus.orig_set_all_ep_internal_) return false;
+    const bool applied = bus.orig_set_all_ep_internal_(self, value, force, m);
+    if (!bus.ep_system_active_ || !self || bus.listeners_.empty()) return applied;
+    bus.DispatchListeners("Entity.SetAllEpInternal.After", [&](IBattleHookListener* l) {
+        l->OnAfterSetAllEpInternal(self, value, force, applied);
+    });
+    return applied;
+}
+
+std::int32_t BattleHookBus::HookEntityGetEpRecoveryType(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    const std::int32_t base_val =
+        bus.orig_get_ep_recovery_type_ ? bus.orig_get_ep_recovery_type_(self, m) : 0;
+    if (!bus.ep_system_active_ || !self || bus.listeners_.empty()) return base_val;
+    if (auto overridden = bus.DispatchFirstNonNull<std::optional<std::int32_t>>(
+            "Entity.get_epRecoveryType", [&](IBattleHookListener* l) {
+                std::optional<std::int32_t> out;
+                l->OnOverrideEntityEpRecoveryType(self, base_val, out);
+                return out;
+            })) {
+        return *overridden;
+    }
+    return base_val;
+}
+
+void BattleHookBus::HookEpControllerReset(il2cpp::Object* self, il2cpp::Object* owner,
+                                          const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.orig_ep_reset_) {
+        bus.orig_ep_reset_(self, owner, m);
+    }
+    if (!bus.ep_system_active_ || !self || bus.listeners_.empty()) return;
+    bus.DispatchListeners("EPController.Reset", [&](IBattleHookListener* l) {
+        l->OnAfterEpControllerReset(self, owner);
+    });
+}
+
+void BattleHookBus::HookEpControllerOnFinish(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.ep_system_active_ && self && !bus.listeners_.empty()) {
+        bus.DispatchListeners("EPController.OnFinish.Before", [&](IBattleHookListener* l) {
+            l->OnBeforeEpControllerFinish(self);
+        });
+    }
+    if (bus.orig_ep_on_finish_) {
+        bus.orig_ep_on_finish_(self, m);
+    }
+}
+
+void BattleHookBus::HookBuffOnBeforeEpBreakFinish(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.ep_system_active_ && self && !bus.listeners_.empty()) {
+        if (bus.DispatchUntilHandled("Buff.OnBeforeEPBreakFinish", [&](IBattleHookListener* l) {
+                return l->OnOverrideBuffBeforeEpBreakFinish(self);
+            })) {
+            return;
+        }
+    }
+    if (bus.orig_buff_on_before_ep_break_finish_) {
+        bus.orig_buff_on_before_ep_break_finish_(self, m);
+    }
+}
+
+bool BattleHookBus::HookNodeAssignEpBreakRecoveryToBbExecute(il2cpp::Object* self, il2cpp::Object* bb,
+                                                             std::int32_t source_type,
+                                                             ContextSnapshot* snapshot,
+                                                             const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (!bus.orig_node_assign_ep_break_to_bb_) return false;
+    if (!bus.ep_system_active_ || !self || !snapshot || bus.listeners_.empty()) {
+        return bus.orig_node_assign_ep_break_to_bb_(self, bb, source_type, snapshot, m);
+    }
+    bool out_result = false;
+    if (bus.DispatchUntilHandled("Nodes.AssignEPBreakRecoveryToBB.Execute", [&](IBattleHookListener* l) {
+            return l->OnOverrideAssignEpBreakRecoveryToBbNode(self, bb, source_type, snapshot, out_result);
+        })) {
+        return out_result;
+    }
+    return bus.orig_node_assign_ep_break_to_bb_(self, bb, source_type, snapshot, m);
+}
+
 void BattleHookBus::HookEpControllerOnTick(il2cpp::Object* self, FP delta_time,
                                            const il2cpp::Method* m) {
     auto& bus = Instance();
@@ -1188,7 +1292,7 @@ FP BattleHookBus::HookEntityGetMinEpRatio(il2cpp::Object* self, const il2cpp::Me
 bool BattleHookBus::HookEntityGetEpIsFull(il2cpp::Object* self, const il2cpp::Method* m) {
     auto& bus = Instance();
     const bool base_val = bus.orig_get_ep_is_full_ ? bus.orig_get_ep_is_full_(self, m) : true;
-    if (!base_val || !bus.ep_system_active_ || !self) return base_val;
+    if (!bus.ep_system_active_ || !self) return base_val;
     if (auto overridden = bus.DispatchFirstNonNull<std::optional<bool>>(
             "Entity.get_epIsFull", [&](IBattleHookListener* l) {
                 std::optional<bool> out;
@@ -1673,6 +1777,22 @@ void BattleHookBus::HookHudUnitEpSliderUpdatePlugin(il2cpp::Object* self, const 
     }
     if (bus.orig_hud_ep_update_plugin_) {
         bus.orig_hud_ep_update_plugin_(self, m);
+    }
+}
+
+void BattleHookBus::HookGiantBossUpdateEp(il2cpp::Object* self, il2cpp::Object* owner_iface,
+                                          const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.ep_system_active_ && self) {
+        if (bus.DispatchUntilHandled(
+                "UIEnemyGiantBossInfoPanel._UpdateEp",
+                [&](IBattleHookListener* l) { return l->OnOverrideGiantBossUpdateEp(self, owner_iface); },
+                /*snapshot=*/true)) {
+            return;
+        }
+    }
+    if (bus.orig_giant_boss_update_ep_) {
+        bus.orig_giant_boss_update_ep_(self, owner_iface, m);
     }
 }
 

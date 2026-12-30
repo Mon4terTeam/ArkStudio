@@ -94,6 +94,7 @@ class AssembledLaunch:
         out = copy.copy(spec)
         if self.merged_manifest_path is not None:
             out.custom_manifest_path = self.merged_manifest_path
+            out.custom_manifest = None
         if self.rune_packages:
             existing_runes = list(out.rune_packages or [])
             out.rune_packages = normalize_rune_packages([*existing_runes, *self.rune_packages])

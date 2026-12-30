@@ -159,6 +159,19 @@ public:
     virtual bool OnOverrideEpReduceCooldown(il2cpp::Object* /*ep_controller*/, FP /*delta_seconds*/) {
         return false;
     }
+    virtual void OnAfterSetAllEpInternal(il2cpp::Object* /*entity*/, FP /*value*/, bool /*force*/,
+                                         bool /*applied*/) {}
+    virtual void OnOverrideEntityEpRecoveryType(il2cpp::Object* /*entity*/, std::int32_t /*base_type*/,
+                                                std::optional<std::int32_t>& /*out_type*/) {}
+    virtual void OnAfterEpControllerReset(il2cpp::Object* /*ep_controller*/, il2cpp::Object* /*owner*/) {}
+    virtual void OnBeforeEpControllerFinish(il2cpp::Object* /*ep_controller*/) {}
+    virtual bool OnOverrideBuffBeforeEpBreakFinish(il2cpp::Object* /*buff*/) { return false; }
+    virtual bool OnOverrideAssignEpBreakRecoveryToBbNode(il2cpp::Object* /*node*/, il2cpp::Object* /*bb*/,
+                                                         std::int32_t /*source_type*/,
+                                                         ContextSnapshot* /*snapshot*/,
+                                                         bool& /*out_result*/) {
+        return false;
+    }
     virtual void OnAfterEpReduceCooldown(il2cpp::Object* /*ep_controller*/, FP /*delta_seconds*/) {}
     virtual void OnOverrideEpAbnormalFlagMask(il2cpp::Object* /*ep_controller*/,
                                               std::optional<std::int64_t>& /*out_mask*/) {}
@@ -212,6 +225,9 @@ public:
     virtual void OnOverrideHudEpSliderNeedToShow(il2cpp::Object* /*slider*/, bool /*base_value*/,
                                                  std::optional<bool>& /*out_value*/) {}
     virtual bool OnOverrideHudEpSliderUpdatePlugin(il2cpp::Object* /*slider*/) {
+        return false;
+    }
+    virtual bool OnOverrideGiantBossUpdateEp(il2cpp::Object* /*panel*/, il2cpp::Object* /*owner_iface*/) {
         return false;
     }
 
@@ -285,6 +301,7 @@ public:
                                      std::int32_t cur_type) const;
     bool InvokeOriginalIsEpFreeAll(il2cpp::Object* entity) const;
     bool InvokeOriginalIsInEpBreakRecovery(il2cpp::Object* entity) const;
+    std::int32_t InvokeOriginalGetEpRecoveryType(il2cpp::Object* entity) const;
     void NotifyElementBreak(il2cpp::Object* ep_controller, std::int32_t element_type,
                             bool was_in_break_recovery) const;
     void NotifyElementBreakEnd(il2cpp::Object* ep_controller, std::int32_t element_type) const;
@@ -554,7 +571,15 @@ private:
     static bool HookDoApplyModifier(il2cpp::Object* self, Modifier* mod, bool force, const il2cpp::Method* m);
     static bool HookSetEpInternal(il2cpp::Object* self, FP value, bool force, std::int32_t cur_type,
                                   const il2cpp::Method* m);
+    static bool HookSetAllEpInternal(il2cpp::Object* self, FP value, bool force, const il2cpp::Method* m);
+    static std::int32_t HookEntityGetEpRecoveryType(il2cpp::Object* self, const il2cpp::Method* m);
     static void HookEpControllerOnTick(il2cpp::Object* self, FP delta_time, const il2cpp::Method* m);
+    static void HookEpControllerReset(il2cpp::Object* self, il2cpp::Object* owner, const il2cpp::Method* m);
+    static void HookEpControllerOnFinish(il2cpp::Object* self, const il2cpp::Method* m);
+    static void HookBuffOnBeforeEpBreakFinish(il2cpp::Object* self, const il2cpp::Method* m);
+    static bool HookNodeAssignEpBreakRecoveryToBbExecute(il2cpp::Object* self, il2cpp::Object* bb,
+                                                         std::int32_t source_type, ContextSnapshot* snapshot,
+                                                         const il2cpp::Method* m);
     static void HookEpControllerReduceCooldown(il2cpp::Object* self, FP delta_seconds,
                                                const il2cpp::Method* m);
     static std::int64_t HookEpControllerGetAbnormalFlagMask(il2cpp::Object* self, const il2cpp::Method* m);
@@ -593,6 +618,8 @@ private:
                                                       const il2cpp::Method* m);
     static bool HookHudUnitEpSliderGetNeedToShow(il2cpp::Object* self, const il2cpp::Method* m);
     static void HookHudUnitEpSliderUpdatePlugin(il2cpp::Object* self, const il2cpp::Method* m);
+    static void HookGiantBossUpdateEp(il2cpp::Object* self, il2cpp::Object* owner_iface,
+                                      const il2cpp::Method* m);
     static bool HookAbilityStandardOnSpellStart(il2cpp::Object* self, const il2cpp::Method* m);
     static il2cpp::Object* HookCreateSkill(il2cpp::Object* self, il2cpp::Object* skill_data,
                                            const il2cpp::Method* m);
@@ -699,8 +726,17 @@ private:
     EnemyMoveByRouteFn orig_enemy_move_by_route_ = nullptr;
     ToggleSkillSetToggledFn orig_toggle_set_toggled_ = nullptr;
     DoApplyModifierFn orig_do_apply_modifier_ = nullptr;
+    using SetAllEpInternalFn = bool (*)(il2cpp::Object*, FP, bool, const il2cpp::Method*);
+    using GetEntityIntFn = std::int32_t (*)(il2cpp::Object*, const il2cpp::Method*);
+    using VoidThisObjFn = void (*)(il2cpp::Object*, il2cpp::Object*, const il2cpp::Method*);
     SetEpInternalFn orig_set_ep_internal_ = nullptr;
+    SetAllEpInternalFn orig_set_all_ep_internal_ = nullptr;
+    GetEntityIntFn orig_get_ep_recovery_type_ = nullptr;
     EpControllerTickFn orig_ep_on_tick_ = nullptr;
+    VoidThisObjFn orig_ep_reset_ = nullptr;
+    VoidThisFn orig_ep_on_finish_ = nullptr;
+    VoidThisFn orig_buff_on_before_ep_break_finish_ = nullptr;
+    ActionNodeExecFn orig_node_assign_ep_break_to_bb_ = nullptr;
     EpReduceCooldownFn orig_ep_reduce_cooldown_ = nullptr;
     EpAbnormalFlagMaskFn orig_ep_abnormal_flag_mask_ = nullptr;
     UpdateEpRecoveryFn orig_update_ep_recovery_ = nullptr;
@@ -720,6 +756,7 @@ private:
     TargetValidatorValidateFn orig_validator_ep_break_ = nullptr;
     GetEntityBoolFn orig_hud_ep_need_to_show_ = nullptr;
     VoidThisFn orig_hud_ep_update_plugin_ = nullptr;
+    VoidThisObjFn orig_giant_boss_update_ep_ = nullptr;
     AbilityOnSpellStartFn orig_ability_on_spell_start_ = nullptr;
     CreateSkillFn orig_create_skill_ = nullptr;
     AbResourceLoadFn orig_ab_load_ = nullptr;

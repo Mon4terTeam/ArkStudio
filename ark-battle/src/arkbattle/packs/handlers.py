@@ -154,11 +154,41 @@ class ManifestContributionHandler:
         # Track (section, key) -> (pack_id, canonical_payload)
         seen_items: dict[tuple[str, str], tuple[str, str]] = {}
         seen_scripts: dict[str, tuple[str, str]] = {}
+        seen_ep_rules: tuple[str, str] | None = None
 
         for pack in ordered_packs:
             mf = pack.contributions.get(self.namespace)
             if not isinstance(mf, Mapping):
                 continue
+
+            raw_ep_rules = mf.get("ep_rules")
+            if isinstance(raw_ep_rules, Mapping) and raw_ep_rules:
+                norm_rules = _canonical_json(dict(raw_ep_rules))
+                if seen_ep_rules is None:
+                    seen_ep_rules = (pack.id, norm_rules)
+                elif seen_ep_rules[1] != norm_rules:
+                    prev_owner = seen_ep_rules[0]
+                    if pack.allows_override_of(prev_owner):
+                        seen_ep_rules = (pack.id, norm_rules)
+                        warnings.append(
+                            ResolutionDiagnostic(
+                                severity="warning",
+                                code="manifest_ep_rules_overridden",
+                                message=f"扩展包 '{pack.id}' 显式覆盖了 '{prev_owner}' 的元素规则 ep_rules",
+                                pack_ids=(prev_owner, pack.id),
+                            )
+                        )
+                    else:
+                        errors.append(
+                            ResolutionDiagnostic(
+                                severity="error",
+                                code="manifest_ep_rules_conflict",
+                                message=(
+                                    f"扩展包 '{prev_owner}' 与 '{pack.id}' 同时声明了不同的元素规则 ep_rules"
+                                ),
+                                pack_ids=(prev_owner, pack.id),
+                            )
+                        )
 
             for sec, key_field, label in self._CONFLICT_CHECKED_SECTIONS:
                 for item in mf.get(sec) or []:
@@ -284,6 +314,7 @@ class ManifestContributionHandler:
 
         ranges_by_id: dict[str, dict[str, Any]] = {}
         custom_elements_by_key: dict[str, dict[str, Any]] = {}
+        ep_rules_doc: dict[str, Any] | None = None
         custom_effects_by_key: dict[str, dict[str, Any]] = {}
         buffs_by_key: dict[str, dict[str, Any]] = {}
         operators_by_id: dict[str, dict[str, Any]] = {}
@@ -356,6 +387,12 @@ class ManifestContributionHandler:
 
             _upsert_list(ranges_by_id, doc.get("ranges") or [], "id", allow_replace=allow_replace)
             _upsert_list(custom_elements_by_key, doc.get("custom_elements") or [], "key", allow_replace=allow_replace)
+            raw_ep_rules = doc.get("ep_rules")
+            if isinstance(raw_ep_rules, Mapping) and raw_ep_rules:
+                if ep_rules_doc is None:
+                    ep_rules_doc = copy.deepcopy(dict(raw_ep_rules))
+                elif allow_replace:
+                    ep_rules_doc = _deep_merge_dict(ep_rules_doc, raw_ep_rules)
             _upsert_list(custom_effects_by_key, doc.get("custom_effects") or [], "effect_key", allow_replace=allow_replace)
             _upsert_list(buffs_by_key, doc.get("buffs") or [], "buff_key", allow_replace=allow_replace)
 
@@ -423,6 +460,8 @@ class ManifestContributionHandler:
             "enemies": list(enemies_by_id.values()),
             "scripts": scripts,
         }
+        if ep_rules_doc is not None:
+            merged_doc["ep_rules"] = ep_rules_doc
         if has_stage_mechanics:
             merged_doc["stage_mechanics"] = {
                 "zones": list(sm_zones_by_id.values()),

@@ -722,9 +722,19 @@ struct StageMechanicsDef {
     }
 };
 
+struct EpRulesManifestDef {
+    bool independent_bars = false;
+    bool concurrent_breaks = true;
+    std::string scope = "enemies";  // "enemies" (default) | "all" | "allies" | "none"
+    bool retrigger_active_break_listeners = true;
+    std::string ui_mode = "carousel";  // "carousel" | "priority"
+    std::uint32_t carousel_interval_frames = 45;
+};
+
 struct CustomManifest {
     std::vector<CustomRangeDef> ranges;
     std::vector<CustomElementManifestDef> custom_elements;
+    std::optional<EpRulesManifestDef> ep_rules;
     std::vector<CustomEffectDef> custom_effects;
     std::vector<CustomBuffDef> buffs;
     std::vector<CustomOperatorDef> operators;
@@ -737,9 +747,10 @@ struct CustomManifest {
     std::filesystem::path base_dir;
 
     bool Empty() const noexcept {
-        return ranges.empty() && custom_elements.empty() && custom_effects.empty() && buffs.empty() &&
-               operators.empty() && tokens.empty() && enemies.empty() && scripts.empty() &&
-               stage_mechanics.Empty() && external_assets.empty() && preload.Empty();
+        return ranges.empty() && custom_elements.empty() && !ep_rules.has_value() &&
+               custom_effects.empty() && buffs.empty() && operators.empty() && tokens.empty() &&
+               enemies.empty() && scripts.empty() && stage_mechanics.Empty() &&
+               external_assets.empty() && preload.Empty();
     }
 };
 

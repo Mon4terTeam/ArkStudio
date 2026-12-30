@@ -198,6 +198,9 @@ def _infer_capabilities(contributions: Mapping[str, Any]) -> list[str]:
 
     mf = contributions.get("manifest")
     if isinstance(mf, Mapping):
+        er = mf.get("ep_rules")
+        if isinstance(er, Mapping) and bool(er.get("independent_bars", False)):
+            _add("rule:concurrent_ep")
         for ce in mf.get("custom_elements") or []:
             if isinstance(ce, Mapping) and str(ce.get("key") or "").strip():
                 _add(f"element:{str(ce['key']).strip().lower()}")

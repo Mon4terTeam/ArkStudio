@@ -1,0 +1,26 @@
+{
+  "schema": "ark-pack-v1",
+  "id": "mech.concurrent_ep",
+  "version": "1.0.0",
+  "name": "元素共存爆发（仅敌方）",
+  "description": "默认仅对敌方解除元素损伤互抢条与全局爆发锁条限制：多种原版与自定义元素可对敌独立蓄积、同时爆发、独立冷却恢复；我方干员保持原版互斥（如需敌我双方共存，可将 ep_rules.scope 配置为 \"all\"）。",
+  "kind": "mechanic",
+  "tags": ["element", "ep", "concurrent"],
+  "modes": ["*"],
+  "requires": [],
+  "conflicts": [],
+  "provides": ["rule:concurrent_ep"],
+  "priority": 90,
+  "contributions": {
+    "manifest": {
+      "ep_rules": {
+        "independent_bars": true,
+        "concurrent_breaks": true,
+        "scope": "enemies",
+        "retrigger_active_break_listeners": true,
+        "ui_mode": "carousel",
+        "carousel_interval_frames": 45
+      }
+    }
+  }
+}

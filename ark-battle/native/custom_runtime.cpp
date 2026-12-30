@@ -112,6 +112,26 @@ void CustomRuntime::PreparePreConvert(Runtime& runtime, const CustomManifest& ma
         CustomEpSystem::Instance().RegisterElement(std::move(def));
     }
 
+    if (manifest_.ep_rules.has_value()) {
+        const auto& er = *manifest_.ep_rules;
+        EpRulesConfig cfg{};
+        cfg.independent_bars = er.independent_bars;
+        cfg.concurrent_breaks = er.concurrent_breaks;
+        if (er.scope == "all") {
+            cfg.scope = EpIndependentScope::All;
+        } else if (er.scope == "allies" || er.scope == "ally") {
+            cfg.scope = EpIndependentScope::Allies;
+        } else if (er.scope == "none") {
+            cfg.scope = EpIndependentScope::None;
+        } else {
+            cfg.scope = EpIndependentScope::Enemies;
+        }
+        cfg.retrigger_active_break_listeners = er.retrigger_active_break_listeners;
+        cfg.ui_mode = (er.ui_mode == "priority") ? "priority" : "carousel";
+        cfg.carousel_interval_frames = std::max<std::uint32_t>(1, er.carousel_interval_frames);
+        CustomEpSystem::Instance().ApplyRules(cfg);
+    }
+
     active_ = true;
     pre_converted_ = true;
     if (bus_) bus_->SetCustomActive(true);

@@ -1150,6 +1150,18 @@ CustomManifest ParseCustomManifest(std::string_view json_text,
             m.custom_effects.push_back(std::move(def));
         }
     }
+    if (const auto er = root.find("ep_rules"); er != root.end() && er->is_object()) {
+        EpRulesManifestDef rules{};
+        rules.independent_bars = BoolField(*er, "independent_bars", false);
+        rules.concurrent_breaks = BoolField(*er, "concurrent_breaks", true);
+        rules.scope = util::ToLowerAscii(StrField(*er, "scope", "enemies"));
+        rules.retrigger_active_break_listeners =
+            BoolField(*er, "retrigger_active_break_listeners", true);
+        rules.ui_mode = util::ToLowerAscii(StrField(*er, "ui_mode", "carousel"));
+        const std::int32_t interval = IntField(*er, "carousel_interval_frames", 45);
+        rules.carousel_interval_frames = static_cast<std::uint32_t>(std::max(1, interval));
+        m.ep_rules = std::move(rules);
+    }
     return m;
 }
 

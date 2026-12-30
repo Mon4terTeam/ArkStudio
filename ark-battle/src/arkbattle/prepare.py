@@ -475,10 +475,18 @@ def resolve_battle_spec_packs(spec: BattleSpec, *, state: Path = STATE) -> Battl
         return spec
 
     from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackRegistry, PackResolutionError
+    from arkbattle.packs.loader import load_pack_dict
 
-    refs: list[str | Path] = []
+    refs: list[Any] = []
     if spec.custom_manifest_path is not None:
         refs.append(Path(spec.custom_manifest_path).resolve())
+    if isinstance(spec.custom_manifest, Mapping) and spec.custom_manifest:
+        refs.append(
+            load_pack_dict(
+                dict(spec.custom_manifest),
+                default_id="__inline_custom_manifest",
+            )
+        )
     for pid in spec.pack_ids or ():
         s_pid = str(pid or "").strip()
         if s_pid and s_pid not in refs:

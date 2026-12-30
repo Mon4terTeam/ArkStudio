@@ -1,0 +1,23 @@
+{
+  "schema": "ark-pack-v1",
+  "id": "ac.mod.yan_concurrent_ep",
+  "version": "1.0.0",
+  "name": "6炎元素共存爆发",
+  "description": "卫戍协议【炎】盟约仅在凑齐 6 炎强化时对敌方开启元素不抢条与多元素共存爆发；3 炎保持原版规则不变。",
+  "kind": "mode_mod",
+  "tags": ["autochess", "bond", "yan", "ep"],
+  "modes": ["autochess"],
+  "requires": [],
+  "conflicts": [],
+  "priority": 20,
+  "contributions": {
+    "manifest": {
+      "scripts": [
+        {
+          "id": "ac_yan_concurrent_ep",
+          "source_file": "yan_concurrent_ep.js"
+        }
+      ]
+    }
+  }
+}

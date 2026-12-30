@@ -44,6 +44,60 @@ struct FP {
     constexpr float AsFloat() const noexcept {
         return static_cast<float>(AsDouble());
     }
+
+    constexpr FP operator+(FP rhs) const noexcept { return FP{raw + rhs.raw}; }
+    constexpr FP operator-(FP rhs) const noexcept { return FP{raw - rhs.raw}; }
+    constexpr FP operator-() const noexcept { return FP{-raw}; }
+    constexpr bool operator==(FP rhs) const noexcept { return raw == rhs.raw; }
+    constexpr bool operator!=(FP rhs) const noexcept { return raw != rhs.raw; }
+    constexpr bool operator<(FP rhs) const noexcept { return raw < rhs.raw; }
+    constexpr bool operator<=(FP rhs) const noexcept { return raw <= rhs.raw; }
+    constexpr bool operator>(FP rhs) const noexcept { return raw > rhs.raw; }
+    constexpr bool operator>=(FP rhs) const noexcept { return raw >= rhs.raw; }
+
+    static constexpr FP Min(FP a, FP b) noexcept { return (a.raw < b.raw) ? a : b; }
+    static constexpr FP Max(FP a, FP b) noexcept { return (a.raw > b.raw) ? a : b; }
+    static constexpr FP Clamp(FP v, FP lo, FP hi) noexcept { return Min(Max(v, lo), hi); }
+    static constexpr FP Floor(FP v) noexcept {
+        return FP{static_cast<std::int64_t>(static_cast<std::uint64_t>(v.raw) & 0xFFFFFFFF00000000ULL)};
+    }
+
+    // Portable exact Q32.32 multiplication matching Torappu.FP (clang-cl + MSVC /W4 /WX clean).
+    static constexpr FP Mul(FP a, FP b) noexcept {
+        const std::int64_t ah = a.raw >> 32;
+        const std::uint64_t al = static_cast<std::uint64_t>(a.raw) & 0xFFFFFFFFULL;
+        const std::int64_t bh = b.raw >> 32;
+        const std::uint64_t bl = static_cast<std::uint64_t>(b.raw) & 0xFFFFFFFFULL;
+        const std::int64_t hi = static_cast<std::int64_t>(static_cast<std::uint64_t>(ah * bh) << 32);
+        const std::int64_t mid =
+            ah * static_cast<std::int64_t>(bl) + bh * static_cast<std::int64_t>(al);
+        const std::int64_t lo = static_cast<std::int64_t>((al * bl) >> 32);
+        return FP{hi + mid + lo};
+    }
+
+    // Portable exact Q32.32 division matching Torappu.FP without 128-bit overflow.
+    static constexpr FP Div(FP num, FP den) noexcept {
+        if (den.raw == 0) return Zero();
+        const bool neg = (num.raw < 0) != (den.raw < 0);
+        const std::uint64_t a = (num.raw < 0) ? (0ULL - static_cast<std::uint64_t>(num.raw))
+                                              : static_cast<std::uint64_t>(num.raw);
+        const std::uint64_t b = (den.raw < 0) ? (0ULL - static_cast<std::uint64_t>(den.raw))
+                                              : static_cast<std::uint64_t>(den.raw);
+        const std::uint64_t q_hi = a / b;
+        std::uint64_t rem = a % b;
+        std::uint64_t q_lo = 0;
+        for (int i = 0; i < 32; ++i) {
+            q_lo <<= 1;
+            const bool carry = (rem >> 63) != 0;
+            rem <<= 1;
+            if (carry || rem >= b) {
+                rem -= b;
+                q_lo |= 1ULL;
+            }
+        }
+        const std::uint64_t q = (q_hi << 32) | q_lo;
+        return FP{neg ? static_cast<std::int64_t>(0ULL - q) : static_cast<std::int64_t>(q)};
+    }
 };
 
 struct ObjectPtr {
