@@ -72,7 +72,7 @@ class AutoChessLanHost:
         http_port: int | None = None,
         advertise_host: str | None = None,
         version_id: str | None = None,
-        mode_id: str = "mode_multi_funny",
+        mode_id: str = "mode_multi_abyss",
         stage_id: str = "act3autochess_m01",
         boss_id: str | None = None,
         hidden_boss_id: str | None = None,
@@ -840,7 +840,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--http-port", type=int, default=19101, help="HTTP join-info/status port (-1 to disable)")
     parser.add_argument("--advertise-host", default="", help="Override LAN IP advertised in /join-info")
     parser.add_argument("--version", default="", help="AutoChess version_id (default: latest)")
-    parser.add_argument("--mode", default="mode_multi_funny", help="AutoChess mode_id (default: mode_multi_funny)")
+    parser.add_argument("--mode", default="mode_multi_abyss", help="AutoChess mode_id (default: mode_multi_abyss)")
     parser.add_argument("--stage", default="act3autochess_m01", help="AutoChess stage_id")
     parser.add_argument("--players", type=int, default=2, help="Number of player slots (1-4)")
     parser.add_argument("--uids", default="", help="Comma-separated player UIDs (e.g. 100001,100002)")

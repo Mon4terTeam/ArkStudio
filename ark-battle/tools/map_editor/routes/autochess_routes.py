@@ -36,8 +36,8 @@ from arkbattle.wine_runner import PlayerLaunchSpec, PlayerProcessHandle, WinePla
 AUTOCHESS_PRESETS: list[dict[str, Any]] = [
     {
         "id": "standard_solo_20",
-        "name": "规程 20",
-        "description": "14/15 回合单人最高难度。",
+        "name": "规程 20（单人）",
+        "description": "单人最高难度，15 回合完整盟约池。",
         "mode_id": "mode_single_20",
         "stage_id": "act3autochess_m01",
         "band_id": "band_amiya",
@@ -46,10 +46,10 @@ AUTOCHESS_PRESETS: list[dict[str, Any]] = [
         "client_overrides": {},
     },
     {
-        "id": "standard_funny",
-        "name": "极速模拟（9 回合）",
-        "description": "9 回合单人快速局。",
-        "mode_id": "mode_single_funny",
+        "id": "standard_multi_abyss",
+        "name": "终极模拟（多人联机）",
+        "description": "多人局域网最高难度，15 回合完整盟约池。",
+        "mode_id": "mode_multi_abyss",
         "stage_id": "act3autochess_m01",
         "band_id": "band_amiya",
         "sandbox_overrides": {"enabled": False},
@@ -276,23 +276,13 @@ class AutoChessWebManager:
             if assembled_preview.ok and assembled_preview.autochess_catalog_overrides:
                 cat = cat.with_overrides(assembled_preview.autochess_catalog_overrides)
 
-        def _mode_sort_key(m_id: str) -> tuple[int, int, str]:
-            m = cat.modes[m_id]
-            if m_id == "mode_single_funny":
-                return (0, 0, m_id)
-            if m_id.startswith("mode_single_"):
-                tail = m_id.removeprefix("mode_single_")
-                return (1, int(tail) if tail.isdigit() else 999, m_id)
-            if m_id.startswith("mode_multi_"):
-                order = {"mode_multi_funny": 0, "mode_multi_normal": 1, "mode_multi_hard": 2, "mode_multi_abyss": 3}
-                return (2, order.get(m_id, 10 + int(m.difficulty)), m_id)
-            return (3 + int(m.mode_type), int(m.difficulty), m_id)
-
+        # Only expose the two top-difficulty modes: solo 规程20 & multi 终极模拟
+        allowed_modes = ("mode_single_20", "mode_multi_abyss")
         modes = []
-        for mid in sorted(cat.modes.keys(), key=_mode_sort_key):
-            m = cat.modes[mid]
-            if m.mode_type not in (1, 2):
-                continue  # Single-player (1) & Multi-player (2) modes
+        for mid in allowed_modes:
+            m = cat.modes.get(mid)
+            if m is None:
+                continue
             modes.append(
                 {
                     "mode_id": m.mode_id,

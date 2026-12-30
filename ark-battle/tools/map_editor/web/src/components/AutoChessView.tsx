@@ -294,8 +294,6 @@ export const AutoChessView: React.FC = () => {
     [catalog?.modes]
   );
 
-  const visibleModes = isMultiMode && multiModes.length > 0 ? multiModes : singleModes;
-
   const copyText = useCallback(
     async (text: string, label: string) => {
       try {
@@ -1198,35 +1196,32 @@ export const AutoChessView: React.FC = () => {
                             if (target) setModeId(target.mode_id);
                           }
                         }}
-                        className={`h-7 rounded text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`h-8 rounded text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                           !isMultiMode
                             ? "bg-amber-500/20 border border-amber-400/60 text-amber-200"
                             : "bg-[#111927] border border-[#24324a] text-slate-400 hover:text-slate-200"
                         }`}
                       >
                         <Shield className="w-3.5 h-3.5" />
-                        <span>单人模式</span>
+                        <span>单人 · 规程 20</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
                           if (!isMultiMode) {
                             const target =
-                              multiModes.find((m) => m.mode_id === "mode_multi_abyss") ||
-                              multiModes.find((m) => m.mode_id === "mode_multi_hard") ||
-                              multiModes.find((m) => m.mode_id === "mode_multi_normal") ||
-                              multiModes[0];
+                              multiModes.find((m) => m.mode_id === "mode_multi_abyss") || multiModes[0];
                             if (target) setModeId(target.mode_id);
                           }
                         }}
-                        className={`h-7 rounded text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`h-8 rounded text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                           isMultiMode
                             ? "bg-sky-500/20 border border-sky-400/60 text-sky-200"
                             : "bg-[#111927] border border-[#24324a] text-slate-400 hover:text-slate-200"
                         }`}
                       >
                         <Wifi className="w-3.5 h-3.5" />
-                        <span>多人联机 (LAN)</span>
+                        <span>多人联机 · 终极模拟</span>
                       </button>
                     </div>
 
@@ -1263,38 +1258,21 @@ export const AutoChessView: React.FC = () => {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">{isMultiMode ? "联机难度" : "单人模式 / 难度"}</span>
-                    <select
-                      value={modeId}
-                      onChange={(e) => setModeId(e.target.value)}
-                      className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                    >
-                      {visibleModes.map((m) => (
-                        <option key={m.mode_id} value={m.mode_id}>
-                          {m.name} ({m.max_rounds}回合)
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">作战地图</span>
-                    <select
-                      value={stageId}
-                      onChange={(e) => setStageId(e.target.value)}
-                      className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                    >
-                      {catalog.stages.map((s) => (
-                        <option key={s.stage_id} value={s.stage_id}>
-                          {s.name || s.stage_id} ({s.stage_id.replace("act3autochess_", "")})
-                          {s.preview?.feature_summary ? ` · ${s.preview.feature_summary}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                <label className="block space-y-1">
+                  <span className="text-slate-400">作战地图</span>
+                  <select
+                    value={stageId}
+                    onChange={(e) => setStageId(e.target.value)}
+                    className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                  >
+                    {catalog.stages.map((s) => (
+                      <option key={s.stage_id} value={s.stage_id}>
+                        {s.name || s.stage_id} ({s.stage_id.replace("act3autochess_", "")})
+                        {s.preview?.feature_summary ? ` · ${s.preview.feature_summary}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
                 {/* Visual 9x4 Tactical Map Preview + 10-Map Gallery Picker */}
                 <AutoChessMapPreview
