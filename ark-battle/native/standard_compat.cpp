@@ -33,6 +33,10 @@ constexpr char kDepthCopy[] = "UnityEngine.Camera::set_depthCopy(System.Boolean)
 constexpr char kScalableTarget[] = "UnityEngine.Camera::get_scalableRT()";
 constexpr char kGetPreDepth[] = "UnityEngine.Camera::get_preDepth()";
 constexpr char kSetPreDepth[] = "UnityEngine.Camera::set_preDepth(System.Boolean)";
+constexpr char kGetBuiltinForwardSrpBatcher[] =
+    "UnityEngine.Rendering.GraphicsSettings::get_useBuiltinForwardSRPBatcher()";
+constexpr char kSetBuiltinForwardSrpBatcher[] =
+    "UnityEngine.Rendering.GraphicsSettings::set_useBuiltinForwardSRPBatcher(System.Boolean)";
 
 // 标准接口：this + 22 个显式参数。Color 只按已核对的 by-ref 地址原样转发。
 using StandardPopulate = bool (*)(Object*, Object*, Object*, void*, std::int32_t,
@@ -48,6 +52,7 @@ struct CompatibilityState {
     std::atomic_flag depth_used = ATOMIC_FLAG_INIT;
     std::atomic_flag scalable_used = ATOMIC_FLAG_INIT;
     std::atomic_flag predepth_used = ATOMIC_FLAG_INIT;
+    std::atomic_flag srp_batcher_used = ATOMIC_FLAG_INIT;
     HMODULE unity = nullptr;
     HMODULE game = nullptr;
     DWORD thread = 0;
@@ -123,6 +128,18 @@ void SetPreDepth(Object* camera, bool enabled) {
     static_cast<void>(enabled);
     LogFirst(state.predepth_used,
         "standard_compat:first_pre_depth disabled_on_standard_unity");
+}
+
+bool GetBuiltinForwardSrpBatcher() {
+    LogFirst(state.srp_batcher_used,
+        "standard_compat:first_builtin_forward_srp_batcher disabled_on_standard_unity");
+    return false;
+}
+
+void SetBuiltinForwardSrpBatcher(bool enabled) {
+    static_cast<void>(enabled);
+    LogFirst(state.srp_batcher_used,
+        "standard_compat:first_builtin_forward_srp_batcher disabled_on_standard_unity");
 }
 
 template <typename Function>
@@ -218,13 +235,18 @@ void InstallStandardCompatibility(il2cpp::Runtime& runtime, HMODULE unity, HANDL
     CheckMethod(runtime, api, camera_type, "get_scalableRT", false, "System.Boolean", {});
     CheckMethod(runtime, api, camera_type, "get_preDepth", false, "System.Boolean", {});
     CheckMethod(runtime, api, camera_type, "set_preDepth", false, "System.Void", bool_parameter);
+    auto* graphics_settings_type =
+        runtime.FindClass("UnityEngine.Rendering", "GraphicsSettings", "UnityEngine.CoreModule");
+    CheckMethod(runtime, api, graphics_settings_type, "get_useBuiltinForwardSRPBatcher", true, "System.Boolean", {});
+    CheckMethod(runtime, api, graphics_settings_type, "set_useBuiltinForwardSRPBatcher", true, "System.Void", bool_parameter);
 
     // Unity registers this standard call during startup. Only accept code owned by the verified engine.
     void* standard = runtime.ResolveICall(kPopulate);
     if (!il2cpp::IsExecutableImageAddress(unity, standard)) {
         throw std::runtime_error("Standard TextGenerator ICall is not executable UnityPlayer code");
     }
-    for (const char* missing : {kPunctuation, kDepthCopy, kScalableTarget, kGetPreDepth, kSetPreDepth}) {
+    for (const char* missing : {kPunctuation, kDepthCopy, kScalableTarget, kGetPreDepth, kSetPreDepth,
+                                kGetBuiltinForwardSrpBatcher, kSetBuiltinForwardSrpBatcher}) {
         if (api.resolve(missing) != nullptr) {
             throw std::runtime_error(std::string("Compatibility ICall already has an unexpected implementation: ") + missing);
         }
@@ -239,6 +261,8 @@ void InstallStandardCompatibility(il2cpp::Runtime& runtime, HMODULE unity, HANDL
         std::pair{kScalableTarget, std::bit_cast<NativeCall>(&ScalableTarget)},
         std::pair{kGetPreDepth, std::bit_cast<NativeCall>(&GetPreDepth)},
         std::pair{kSetPreDepth, std::bit_cast<NativeCall>(&SetPreDepth)},
+        std::pair{kGetBuiltinForwardSrpBatcher, std::bit_cast<NativeCall>(&GetBuiltinForwardSrpBatcher)},
+        std::pair{kSetBuiltinForwardSrpBatcher, std::bit_cast<NativeCall>(&SetBuiltinForwardSrpBatcher)},
     };
     for (const auto& [name, function] : bindings) {
         api.add(name, function);

@@ -162,6 +162,20 @@ struct SandboxGlobalBuffInput {
     bool pass_profession_mask_flag = false;
 };
 
+struct SandboxAutoChessConfig {
+    bool enabled = false;
+    std::string activity_id = "act3autochess";
+    std::string version_id = "V3_1";
+    std::string mode_id = "mode_single_1";
+    std::string scene_id = "local_scene_1";
+    std::string server_address = "127.0.0.1:19800";
+    std::string server_token = "local";
+    std::string player_uid = "arkstudio_p0";
+    std::string skin_id = "ac_n_initial";
+    bool enable_multi_player = false;
+    std::int64_t sync_timestamp = 1798588800;
+};
+
 struct SandboxConfig {
     bool enabled = false;
     std::string game_mode = "DEFAULT";
@@ -183,6 +197,7 @@ struct SandboxConfig {
     std::string custom_manifest_json;
     std::filesystem::path custom_manifest_dir;
     std::string custom_map_json;
+    SandboxAutoChessConfig autochess;
 };
 
 struct BattleConfiguration {

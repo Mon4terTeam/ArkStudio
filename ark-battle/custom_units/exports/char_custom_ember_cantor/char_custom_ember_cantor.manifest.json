@@ -1,5 +1,18 @@
 {
   "schema": "ark-custom-manifest-v2",
+  "pack": {
+    "id": "unit.char_custom_ember_cantor",
+    "name": "灰律司祭 · 咏烬",
+    "description": "6★ 自定义本源术师",
+    "kind": "unit",
+    "tags": [
+      "operator"
+    ],
+    "modes": [
+      "*"
+    ],
+    "requires": []
+  },
   "preload": {
     "effects": [
       "agoat2_skill_03_hit_01",

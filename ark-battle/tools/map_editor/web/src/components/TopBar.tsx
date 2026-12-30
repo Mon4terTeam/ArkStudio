@@ -6,11 +6,13 @@ import {
   Download,
   FilePlus2,
   FolderOpen,
+  Home,
   Image as ImageIcon,
   Layers,
   Loader2,
   Map as MapIcon,
   Redo2,
+  Repeat2,
   Save,
   Settings2,
   ShieldCheck,
@@ -22,6 +24,8 @@ import {
   Upload,
   Wrench,
 } from "lucide-react";
+import { usePlatformRouter } from "../shell/router";
+import { useSkinStore } from "../skins/skin";
 import { useProjectStore } from "../store/projectStore";
 import { useSessionStore } from "../store/sessionStore";
 import { useWorkspaceStore, type ViewMode } from "../store/workspaceStore";
@@ -52,6 +56,9 @@ export function TopBar() {
   const mutateProject = useProjectStore((s) => s.mutateProject);
   const setSceneMode = useProjectStore((s) => s.setSceneMode);
   const resizeMap = useProjectStore((s) => s.resizeMap);
+
+  const setSkin = useSkinStore((s) => s.setSkin);
+  const navigate = usePlatformRouter((s) => s.navigate);
 
   const [fileOpen, setFileOpen] = useState(false);
   const [wDraft, setWDraft] = useState<string>(project ? String(project.width) : "12");
@@ -108,11 +115,21 @@ export function TopBar() {
 
   return (
     <header className="h-12 shrink-0 bg-[#111722] border-b border-[#233044] px-3 flex items-center justify-between gap-3 z-30">
-      {/* Left: Brand + File Dropdown + Project Name */}
+      {/* Left: Return Home + Brand + File Dropdown + Project Name */}
       <div className="flex items-center gap-2 min-w-0">
+        <button
+          type="button"
+          onClick={() => navigate("home")}
+          title="返回 ArkStudio 主页"
+          className="h-8 px-2 rounded-md bg-[#162030] hover:bg-[#1f2e45] border border-[#26354d] text-slate-300 hover:text-white text-xs flex items-center gap-1 cursor-pointer shrink-0"
+        >
+          <Home className="w-3.5 h-3.5 text-sky-400" />
+          <span className="hidden 2xl:inline">主页</span>
+        </button>
+
         <div className="flex items-center gap-1.5 text-sky-400 font-semibold text-sm tracking-tight shrink-0">
           <MapIcon className="w-4 h-4" />
-          <span className="hidden xl:inline">地图编辑器</span>
+          <span className="hidden xl:inline">地图工坊</span>
         </div>
 
         <div className="relative" ref={menuRef}>
@@ -186,6 +203,18 @@ export function TopBar() {
               >
                 <Download className="w-3.5 h-3.5 text-sky-400" />
                 <span>导出独立地图包</span>
+              </button>
+              <div className="my-1 border-t border-[#233044]" />
+              <button
+                onClick={() => {
+                  setFileOpen(false);
+                  setEditorMode("edit");
+                  setSkin("tactical");
+                }}
+                className="w-full px-3 py-2 text-left hover:bg-[#1f2c42] flex items-center gap-2 text-slate-200 cursor-pointer"
+              >
+                <Repeat2 className="w-3.5 h-3.5 text-amber-400" />
+                <span>切换到新版界面</span>
               </button>
             </div>
           )}
@@ -389,29 +418,29 @@ export function TopBar() {
           </>
         )}
 
+        {editorMode === "edit" && (
+          <button
+            type="button"
+            onClick={() => setSkin("tactical")}
+            title="切换到新版界面，未保存的修改会保留"
+            className="hidden 2xl:flex h-8 px-2.5 rounded-md border bg-[#182233] hover:bg-[#223048] border-[#2a3952] text-slate-200 text-xs font-medium items-center gap-1.5 cursor-pointer"
+          >
+            <Repeat2 className="w-3.5 h-3.5" />
+            <span>新版界面</span>
+          </button>
+        )}
+
         <button
           type="button"
-          onClick={() => setEditorMode(editorMode === "setup" ? "edit" : "setup")}
+          onClick={() => navigate("setup")}
           title="运行环境检测与初始化配置"
-          className={`h-8 px-2.5 rounded-md border text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
-            editorMode === "setup"
-              ? "bg-sky-600 border-sky-500 text-white"
-              : "bg-[#182233] hover:bg-[#223048] border-[#2a3952] text-slate-200"
-          }`}
+          className="h-8 px-2.5 rounded-md border text-xs font-medium flex items-center gap-1.5 cursor-pointer bg-[#182233] hover:bg-[#223048] border-[#2a3952] text-slate-200"
         >
           <Wrench className="w-3.5 h-3.5" />
           <span className="hidden xl:inline">环境配置</span>
         </button>
 
         {editorMode === "play" ? (
-          <button
-            onClick={() => setEditorMode("edit")}
-            className="h-8 px-3 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>返回地图编辑</span>
-          </button>
-        ) : editorMode === "setup" ? (
           <button
             onClick={() => setEditorMode("edit")}
             className="h-8 px-3 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"

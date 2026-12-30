@@ -61,6 +61,164 @@ SCRIPTED_CAMERA_MOVE_ASSETS = (
     "ui/levelrelatedcameraplugin/act55side_camera_move_plugin",
 )
 
+AUTOCHESS_PRELOAD_EFFECTS = (
+    "trap_acgarm_buff_loop_01",
+    "map_act1autochess_place_01",
+    "map_act1autochess_gainchess_01",
+    "map_act1autochess_target_01",
+    "map_act1autochess_warning_01",
+    "map_v079_buff01",
+    "map_v079_buff02",
+    "map_v079_buff03",
+    "map_v079_buff04",
+    "trap_acgarm_start_01_up_trail",
+    "common_071_map_2pieceset_01",
+)
+
+
+def _collect_autochess_resources(planner: Any, cfg: Mapping[str, Any], stage: Mapping[str, Any]) -> None:
+    """Plan minimal official AB closure for direct-boot AutoChess (`act3autochess`)."""
+    ac = cfg.get("autochess") or {}
+    activity_id = str(ac.get("activity_id") or "act3autochess").strip().lower()
+    skin_id = str(ac.get("skin_id") or "ac_n_initial").strip().lower()
+    level_id = str(stage.get("level_id") or "").strip().lower()
+    map_stem = level_id.rsplit("/", 1)[-1] if level_id else "level_act3autochess_m01"
+
+    planner.service_table("gamedata/excel/activity_table", "AutoChess requires ActivityDB")
+    planner.service_table(
+        "gamedata/battle/cooperate_battle_table",
+        "AutoChess SocketNet.Update requires CooperateBattleDB.getMaxMsgCntInOneUpdate",
+    )
+
+    # 1. Core in-battle AutoChess UI + common + variant skin + scene effect profiles + globalbuffs
+    for logical, reason in (
+        ("ui/configs/dynamic_pages", "AutoChess UIPageController dynamic pages"),
+        ("ui/autochess/[uc]autochessbattle/auto_chess_battle_ui_page", "AutoChess battle UI page"),
+        (
+            f"ui/autochess/[uc]autochessbattle/battle/{activity_id}_battle_ui_plugin",
+            "AutoChess battle UI plugin",
+        ),
+        (
+            f"ui/autochess/[uc]autochessbattle/battle/{activity_id}_battle_camera_plugin",
+            "AutoChess battle camera plugin",
+        ),
+        ("ui/autochess/[uc]autochesscommon/auto_chess_reconnect_mask", "AutoChess common UI bundle"),
+        ("ui/autochess/[uc]autochesscommon/arts/bandicon/band_icon_hub", "AutoChess band icons"),
+        (f"ui/autochess/autochessvariantskin/[uc]{skin_id}/skin_config", "AutoChess variant skin"),
+        ("arts/maps/sceneeffectprofile/ae_auto_chess", "AutoChess scene effect profile"),
+        ("arts/maps/sceneeffectprofile/pp/pp_auto_chess", "AutoChess post-process profile"),
+        ("battle/prefabs/[uc]globalbuffs/act1autochess_aceffect_band_2", "AutoChess globalbuffs bundle"),
+        ("audio/sound_beta_2/persistse/autochess/autochess_a_bat_enrylmchfr", "AutoChess persist SE 0"),
+        ("audio/sound_beta_2/persistse/autochess/autochess_b_ui_shop_buy_closure", "AutoChess persist SE 1"),
+    ):
+        planner.add(logical, reason, optional=False)
+
+    # 2. Preload AutoChess battle effects from battle_misc_table.AUTOCHESS.effectConfig.preloadEffects
+    for eff in AUTOCHESS_PRELOAD_EFFECTS:
+        planner.route("effect", eff, f"AutoChess preloadEffect[{eff}]")
+
+    # 3. Sub-map prefabs & sub-level tile/env definitions (_sub_01 SELF, _sub_02 HELP, _sub_03 BOSS)
+    if level_id:
+        for sub_idx in ("01", "02", "03"):
+            sub_stem = f"{map_stem}_sub_{sub_idx}"
+            sub_prefab = f"battle/prefabs/levelprefabs/{level_id}/{sub_stem}/{sub_stem}"
+            planner.add(sub_prefab, f"AutoChess sub-map prefab {sub_stem}")
+            sub_level = f"gamedata/levels/{level_id}/{sub_stem}"
+            try:
+                sub_asset = planner.index.asset(sub_level, allow_missing=True)
+            except Exception:
+                sub_asset = None
+            if sub_asset is not None:
+                planner.add(sub_level, f"AutoChess sub-level {sub_stem}")
+                try:
+                    sub_res = planner.asset_fact(
+                        "level_v5",
+                        sub_asset,
+                        lambda a=sub_asset: planner.read_level(a),
+                        complete=lambda value: not value["unparsed_selected_fields"],
+                    )
+                    sub_data = sub_res["resource_references"]
+                    for row in sub_data.get("tiles") or []:
+                        planner.route("tile", row["tileKey"], f"AutoChess {sub_stem} tile")
+                    for gb in sub_data.get("globalBuffs") or []:
+                        if isinstance(gb, dict) and gb.get("prefabKey"):
+                            planner.route("globalbuff", gb["prefabKey"], f"AutoChess {sub_stem} globalBuff")
+                except Exception:
+                    pass
+
+    # 4. Preload wave level references (enemies/tiles/buffs) for requested waves (default: round 1..3 + escaped)
+    wave_ids = ac.get("preload_waves")
+    if wave_ids is None:
+        wave_ids = [
+            f"activities/{activity_id}/level_{activity_id}_01",
+            f"activities/{activity_id}/level_{activity_id}_02",
+            f"activities/{activity_id}/level_{activity_id}_03",
+            f"activities/{activity_id}/level_{activity_id}_escaped_single",
+        ]
+    for wid in wave_ids:
+        wpath = f"gamedata/levels/{str(wid).strip().lower()}"
+        try:
+            wasset = planner.index.asset(wpath, allow_missing=True)
+        except Exception:
+            wasset = None
+        if wasset is None:
+            continue
+        planner.add(wpath, f"AutoChess wave {wid}")
+        try:
+            wres = planner.asset_fact(
+                "level_v5",
+                wasset,
+                lambda a=wasset: planner.read_level(a),
+                complete=lambda value: not value["unparsed_selected_fields"],
+            )
+            wdata = wres["resource_references"]
+            for row in wdata.get("enemy_db_references") or []:
+                planner.enemy(
+                    row["id"],
+                    f"AutoChess wave {wid} enemy[{row['id']}]",
+                    row.get("level") or 0,
+                    row.get("overwritten_resource_fields"),
+                    use_db=row.get("useDb", True),
+                )
+            for aid in wdata.get("audio_identities") or []:
+                if aid:
+                    planner.audio_identities.add(str(aid))
+        except Exception:
+            pass
+
+    # 4b. Preload dynamic random/special enemy pool (enemyInfoDict + specialEnemyInfoDict)
+    for eid in ac.get("preload_enemies") or ():
+        eid_s = str(eid or "").strip()
+        if eid_s:
+            planner.enemy(eid_s, f"AutoChess dynamic enemy[{eid_s}]", 0, use_db=True)
+
+    # 4c. AutoChess UI icons & battle/boss BGM
+    for extra_logical in (
+        "arts/misc/profession_icons_v2_hub",
+        "arts/misc/profession_icons_hub",
+        "audio/sound_beta_2/general/g_ui/g_ui_popup",
+        "audio/sound_beta_2/music/act28side/m_bat_act28side_intro",
+        "audio/sound_beta_2/music/act28side/m_bat_act28side_loop",
+        "audio/sound_beta_2/music/act1autochess/m_bat_act1autochess_intro",
+        "audio/sound_beta_2/music/act1autochess/m_bat_act1autochess_loop",
+        "audio/sound_beta_2/music/act3autochess/m_boss1_act3autochess_intro",
+        "audio/sound_beta_2/music/act3autochess/m_boss1_act3autochess_loop",
+        "audio/sound_beta_2/music/act3autochess/m_boss2_act3autochess_intro",
+        "audio/sound_beta_2/music/act3autochess/m_boss2_act3autochess_loop",
+        "audio/sound_beta_2/music/act3autochess/m_sys_act3autochess_intro",
+        "audio/sound_beta_2/music/act3autochess/m_sys_act3autochess_loop",
+        "audio/sound_beta_2/music/sandbox_2/m_bat_sandbox_2_boss_intro",
+        "audio/sound_beta_2/music/sandbox_2/m_bat_sandbox_2_boss_loop",
+    ):
+        planner.add(extra_logical, "AutoChess UI/BGM", optional=True)
+
+    # 5. Preload AutoChess trap/equip tokens if requested
+    for trap_key in ac.get("preload_traps") or ():
+        tk = str(trap_key or "").strip()
+        if tk:
+            planner.token(tk, f"AutoChess trap[{tk}]", 0, skill_index=0, skill_level=1)
+            planner.token_art(tk, 0, f"AutoChess trap[{tk}]")
+
 
 def extract_custom_map_deps(custom_map_data: Mapping[str, Any] | None) -> dict[str, Any]:
     """Extract explicit camera type, vision mode, director tile_keys, and director audio keys from a map_config."""
@@ -682,6 +840,8 @@ def _prepare_sandbox_battle_locked(
             planner.require_tables()
             if stage_type == 6:  # CAMPAIGN
                 planner.service_table(TABLE_STEMS["CampaignDB"], "Sandbox CAMPAIGN stage requires CampaignDB")
+            if cfg.get("autochess"):
+                _collect_autochess_resources(planner, cfg, stage)
             planner.add_common_roots("sandbox common battle/service resource")
             for key in COMMON_EFFECTS:
                 planner.route("effect", key, "sandbox common effect preload")
@@ -817,6 +977,26 @@ def _prepare_sandbox_battle_locked(
             planner.scan()
             plan = planner.result(defer_official=True)
             planner.flush_facts()
+
+        _OPTIONAL_VOICE_PREFIXES = (
+            "audio/sound_beta_2/voice_en/",
+            "audio/sound_beta_2/voice_kr/",
+            "audio/sound_beta_2/voice_custom/",
+        )
+        skipped_optional_voices = [
+            p["name"]
+            for p in plan["packages"]
+            if p["status"] not in ("verified_fixed_source", "available_not_fixed")
+            and str(p.get("name") or "").lower().startswith(_OPTIONAL_VOICE_PREFIXES)
+        ]
+        if skipped_optional_voices:
+            progress(
+                f"[warn] Skipping {len(skipped_optional_voices)} uninstalled optional voice pack(s): "
+                f"{skipped_optional_voices[:3]}"
+            )
+            skipped_set = set(skipped_optional_voices)
+            plan["packages"] = [p for p in plan["packages"] if p["name"] not in skipped_set]
+            plan["issues"] = [i for i in plan["issues"] if i.get("subject") not in skipped_set]
 
         bad_pkgs = [p for p in plan["packages"] if p["status"] not in ("verified_fixed_source", "available_not_fixed")]
         if bad_pkgs:

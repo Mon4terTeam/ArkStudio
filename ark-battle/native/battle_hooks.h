@@ -309,6 +309,11 @@ public:
     void SetBlockOverrideActive(bool active) noexcept { block_override_active_ = active; }
     void SetProjTickOverrideActive(bool active) noexcept { proj_tick_override_active_ = active; }
     void SetEnemyMoveOverrideActive(bool active) noexcept { enemy_move_override_active_ = active; }
+    void SetAutoChessOverride(bool active, std::string version_id = "V3_1") {
+        autochess_override_active_ = active;
+        autochess_version_id_ = std::move(version_id);
+    }
+    bool AutoChessOverrideActive() const noexcept { return autochess_override_active_; }
     std::uint32_t ApplyModifierDepth() const noexcept { return apply_modifier_depth_; }
 
     // Synchronous dispatch context tag stack (e.g. "causal_echo", "stage_effect").
@@ -627,6 +632,12 @@ private:
     static void HookBattleLoggerLogEpBreakModifier(il2cpp::Object* self, il2cpp::Object* character,
                                                    std::int32_t element_type,
                                                    const il2cpp::Method* m);
+    using AutoChessTryGetVersionIdFn = bool (*)(il2cpp::Object*, il2cpp::Object*, il2cpp::Object**,
+                                                const il2cpp::Method*);
+    static bool HookAutoChessTryGetCurrentVersionId(il2cpp::Object* self, il2cpp::Object* act_id,
+                                                    il2cpp::Object** out_version_id,
+                                                    const il2cpp::Method* m);
+    static void HookAutoChessRequestFriendSimpleDatas(il2cpp::Object* self, const il2cpp::Method* m);
 
     il2cpp::Runtime* runtime_ = nullptr;
     bool installed_ = false;
@@ -638,6 +649,8 @@ private:
     bool block_override_active_ = false;
     bool proj_tick_override_active_ = false;
     bool enemy_move_override_active_ = false;
+    bool autochess_override_active_ = false;
+    std::string autochess_version_id_ = "V3_1";
     std::uint32_t apply_modifier_depth_ = 0;
     std::uint32_t set_hp_depth_ = 0;
     std::uint32_t ability_spell_depth_ = 0;
@@ -727,6 +740,8 @@ private:
     MapInitFn orig_map_init_ = nullptr;
     BattleLoggerLogEpModFn orig_logger_log_ep_mod_ = nullptr;
     BattleLoggerLogEpBreakFn orig_logger_log_ep_break_ = nullptr;
+    AutoChessTryGetVersionIdFn orig_autochess_try_get_version_id_ = nullptr;
+    VoidThisFn orig_autochess_request_friends_ = nullptr;
 };
 
 }  // namespace ark::engine

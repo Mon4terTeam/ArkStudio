@@ -1,0 +1,90 @@
+import { create } from "zustand";
+
+export type PlatformSection = "home" | "map" | "modes" | "roster" | "wiki" | "setup";
+export type ModeSubPage = "autochess" | "roguelike";
+
+export interface RouteTarget {
+  section: PlatformSection;
+  sub?: string;
+}
+
+function parseHashRoute(hash: string): RouteTarget {
+  const clean = (hash || "").replace(/^#\/?/, "").trim();
+  if (!clean) return { section: "home" };
+  const [rawHead, ...rest] = clean.split("/");
+  const head = rawHead.toLowerCase();
+  const tail = rest.length > 0 ? decodeURIComponent(rest.join("/")) : undefined;
+
+  if (head === "map" || head === "editor") return { section: "map", sub: tail };
+  if (head === "modes" || head === "mode") {
+    return { section: "modes", sub: tail === "roguelike" ? "roguelike" : "autochess" };
+  }
+  if (head === "autochess") return { section: "modes", sub: "autochess" };
+  if (head === "roguelike" || head === "rogue") return { section: "modes", sub: "roguelike" };
+  if (head === "roster" || head === "units") return { section: "roster", sub: tail };
+  if (head === "wiki" || head === "docs") return { section: "wiki", sub: tail };
+  if (head === "setup") return { section: "setup" };
+  return { section: "home" };
+}
+
+function formatHashRoute(section: PlatformSection, sub?: string): string {
+  if (section === "home") return "#/";
+  if (!sub) return `#/${section}`;
+  const encodedSub = sub
+    .split("/")
+    .map((seg) => encodeURIComponent(seg))
+    .join("/");
+  return `#/${section}/${encodedSub}`;
+}
+
+function resolveInitialRoute(): RouteTarget {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("setup") === "1") {
+    return { section: "setup" };
+  }
+  if (window.location.hash && window.location.hash !== "#" && window.location.hash !== "#/") {
+    return parseHashRoute(window.location.hash);
+  }
+  // Preserve direct ?skin=tactical / ?skin=classic entry into the Map Editor
+  if (params.has("skin")) {
+    return { section: "map" };
+  }
+  return { section: "home" };
+}
+
+interface PlatformRouterState {
+  section: PlatformSection;
+  sub: string | undefined;
+  pendingProjectName: string | null;
+  navigate: (section: PlatformSection, sub?: string) => void;
+  openMapProject: (projectName: string) => void;
+  clearPendingProject: () => void;
+  syncFromHash: () => void;
+}
+
+const initial = resolveInitialRoute();
+
+export const usePlatformRouter = create<PlatformRouterState>((set) => ({
+  section: initial.section,
+  sub: initial.sub,
+  pendingProjectName: null,
+  navigate: (section, sub) => {
+    const nextHash = formatHashRoute(section, sub);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+    set({ section, sub });
+  },
+  openMapProject: (projectName) => {
+    const nextHash = formatHashRoute("map");
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+    set({ section: "map", sub: undefined, pendingProjectName: projectName });
+  },
+  clearPendingProject: () => set({ pendingProjectName: null }),
+  syncFromHash: () => {
+    const parsed = parseHashRoute(window.location.hash);
+    set({ section: parsed.section, sub: parsed.sub });
+  },
+}));

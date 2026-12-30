@@ -1,0 +1,74 @@
+{
+  "schema": "ark-pack-v1",
+  "id": "mech.disorder_ep",
+  "version": "1.0.0",
+  "name": "紊乱损伤",
+  "description": "共享元素损伤机制：敌方爆发后攻击有 60% 概率触发雷电反噬并附加 30% 脆弱，我方爆发后行动有 40% 概率中断并受到 500 真实伤害。",
+  "kind": "mechanic",
+  "tags": ["element", "ep", "disorder"],
+  "modes": ["*"],
+  "requires": [],
+  "conflicts": [],
+  "provides": [
+    "element:disorder",
+    "buff:ep_break_disorder_char",
+    "buff:ep_break_disorder_enemy"
+  ],
+  "priority": 100,
+  "contributions": {
+    "manifest": {
+      "preload": {
+        "effects": [
+          "leizi_skill_02_line",
+          "leizi_skill_02_hit",
+          "leizi2_talent_02_hit_02",
+          "common_061_numb_hit_01",
+          "common_061_palsy_overflow_numb_01",
+          "buff_weak[limit]"
+        ]
+      },
+      "custom_elements": [
+        {
+          "key": "disorder",
+          "char_break_duration": 10.0,
+          "enemy_break_duration": 10.0,
+          "char_break_buffs": ["ep_break_disorder_char"],
+          "enemy_break_buffs": ["ep_break_disorder_enemy"],
+          "char_break_damage": 0.0,
+          "enemy_break_damage": 6000.0,
+          "break_damage_type": 5,
+          "healable": true,
+          "natural_recovery": true,
+          "respect_ep_resistance": true,
+          "ui_color": "#FFEE00",
+          "ui_break_color": "#FFF666",
+          "ui_icon_path": "assets/disorder_lightning.png"
+        }
+      ],
+      "buffs": [
+        {
+          "buff_key": "ep_break_disorder_char",
+          "life_time_type": 1,
+          "life_time": 10.0,
+          "override_type": 2,
+          "max_stack_cnt": 1,
+          "status_resistable": 0
+        },
+        {
+          "buff_key": "ep_break_disorder_enemy",
+          "life_time_type": 1,
+          "life_time": 10.0,
+          "override_type": 2,
+          "max_stack_cnt": 1,
+          "status_resistable": 0
+        }
+      ],
+      "scripts": [
+        {
+          "id": "mech_disorder_ep",
+          "source_file": "disorder_ep.js"
+        }
+      ]
+    }
+  }
+}

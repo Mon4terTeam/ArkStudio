@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
-"""Build & export the complete Boss「司霆惊蛰」(`enemy_boss_leizi2`) + 9-Operator Dream Squad
-+ 紊乱损伤 Scheme B + 怀黍离线性病害导电 `ark-custom-manifest-v2` bundle & dual-arena stage compiler.
+"""Build & export the decoupled Boss「司霆惊蛰」(`enemy_boss_leizi2` / `enemy_boss_leizi2_p2`)
++ 怀黍离线性病害导电 `ark-custom-manifest-v2` pack & dual-arena stage compiler.
+
+Dependency graph (strictly decoupled via `ark-pack-v1`):
+  - `leizi2_mirrorlake_arena.json` (map) -> depends ONLY on `boss_leizi2.manifest.json` (`unit.boss_leizi2`)
+  - `unit.boss_leizi2` -> declares `"requires": ["mech.disorder_ep"]` (ZERO custom operators bundled!)
+  - `unit.char_krst` (`char_krst.manifest.json`) -> standalone operator declaring `"requires": ["mech.disorder_ep"]`
+  - `unit.char_custom_ember_cantor` (`char_custom_ember_cantor.manifest.json`) -> standalone operator (`requires: []`)
 
 Outputs:
   - `ark-battle/custom_units/exports/boss_leizi2/boss_leizi2.manifest.json`
@@ -9,9 +15,7 @@ Architecture (100% Native-First, ZERO `ark.on("tick", ...)` polling, 100% Offici
   1. Verbatim Boss Spine loaded from `ark-battle/custom_units/exports/boss_leizi2/spine_config.json`
      (`straight_alpha: true`, `graphic_scale: 0.32`, `default_face: "LEFT"`, `phase_anim_maps`,
      30Hz deterministic `ark.animateHeight` easing curves).
-  2. Merged custom operators `char_krst` (克里斯滕, Talent 2 patched to inflict `disorder` EP) and
-     `char_custom_ember_cantor` (余烬歌者), each script isolated in an IIFE to prevent global collisions.
-  3. Complete Boss「司霆惊蛰」state machine (`enemy_boss_leizi2` P1 West + `enemy_boss_leizi2_p2` P2 East):
+  2. Complete Boss「司霆惊蛰」state machine (`enemy_boss_leizi2` P1 West + `enemy_boss_leizi2_p2` P2 East):
      - 2026 EX-level stats: P1 (`80,000 HP / 680 ATK / 850 DEF / 45 MR / 30 EP_RES`),
        P2 (`130,000 HP / 1200 ATK / 1200 DEF / 60 MR / 30 EP_RES`).
      - P1 Ground + native 3-hop `projectile_leizi_s2` (1-tile incl. diagonals, non-backtracking) + 150% vs Disorder break
@@ -21,8 +25,8 @@ Architecture (100% Native-First, ZERO `ark.on("tick", ...)` polling, 100% Offici
      - P2 巡天态 (FLY, `+0.45` hover via `ark.animateHeight`, `DISARMED`, `boss_fly_loop` pursuit, native stackable `boss_leizi2_p2_atk_stack` 3s +5% ATK max 20, 2.0s 5-tile cross lightning, descends at 20 stacks OR 20% airborne HP loss, clears landing Barrier on takeoff!)
      - P2 降临态 (eased horizontal swoop `ease_in_out_cubic` 0.45-0.70s -> overhead anticipation lift `+0.45 -> +1.25` `0.22s ease_out_cubic` + `leizi2_skill_01_start_01` -> rapid meteor slam `+1.25 -> 0.0` `0.10s ease_in_cubic` synced to native `Skill_1_Begin` `OnAttack` 「追责」 + 10% Max HP `13,000` official 2.8.01 BSON `template_key: "shield_all"` Barrier `boss_leizi2_landing_barrier` (`common_shield_01`) + decluttered crisp VFX + 「摄威」 + Melee 3-Hit `Combo_3` + unblocked 3-hop chain + 4s -1 stack / kill -10 stacks / re-takeoff +1 stack)
      - P2 4-way rebounding「雷霆电流」(`projectile_char_leizi2_s3` × 4 on every 20% P2 HP threshold OR ally kill, unified 1.5s CD, grants native 2.0s Invincibility `boss_leizi2_rebound_invincible` without freezing Boss movement or stopping orbs!)
-  4. 怀黍离真水线性病害导电 (`0 -> 100/s` via `ark.getTilePolluteInfo` + `elementBreak` + `stageSchedule(15)`).
-  5. Global 紊乱损伤 (`disorder`) Scheme B: Enemy 60% cast-level `abilityCastStart` cancel (ONLY `ATTACK`/`COMBAT` casts — zero rebound/splash self-nuke!) -> attacker + up to 2 nearest hostile enemies within 2.0 tiles -> 400% ATK Element dmg + official non-stacking `+30%` Fragile (`weak[limit]` `damage_scale: 1.3`, 10.0s) + 250 Disorder EP; Ally 40% `abilityCastStart` Palsy cancel + 500 True self-dmg.
+  3. 怀黍离真水线性病害导电 (`0 -> 100/s` via `ark.getTilePolluteInfo` + `elementBreak` + `stageSchedule(15)`).
+  4. 紊乱损伤 (`disorder`) mechanics are owned by the shared `mech.disorder_ep` pack and mounted automatically by `LaunchAssembler`.
 """
 from __future__ import annotations
 
@@ -46,14 +50,9 @@ from map_editor.session_bridge import EDITOR_PROJECTS_DIR, compile_project  # no
 BOSS_EXPORT_DIR = (ARK_BATTLE_ROOT / "custom_units" / "exports" / "boss_leizi2").resolve()
 SPINE_CONFIG_PATH = BOSS_EXPORT_DIR / "spine_config.json"
 MANIFEST_OUT_PATH = BOSS_EXPORT_DIR / "boss_leizi2.manifest.json"
-KRST_EXPORT_DIR = (ARK_BATTLE_ROOT / "custom_units" / "exports" / "char_krst").resolve()
-KRST_MANIFEST_PATH = KRST_EXPORT_DIR / "char_krst.manifest.json"
-CANTOR_EXPORT_DIR = (ARK_BATTLE_ROOT / "custom_units" / "exports" / "char_custom_ember_cantor").resolve()
-CANTOR_MANIFEST_PATH = CANTOR_EXPORT_DIR / "char_custom_ember_cantor.manifest.json"
-DISORDER_ICON_PATH = (ARK_BATTLE_ROOT / "custom_units" / "assets" / "ep_icons" / "disorder_lightning.png").resolve()
 EDITOR_PROJECT_PATH = EDITOR_PROJECTS_DIR / "leizi2_mirrorlake_arena.json"
 
-# 9-Operator Visually Clean Dream Squad (7 Official passed to BattleSession + 2 Custom injected via manifest!)
+# Optional showcase squad constants (used only by standalone demo/showcase runners, NEVER bundled into boss_leizi2.manifest.json)
 OFFICIAL_7_OPERATORS: list[dict[str, Any]] = [
     {"id": "char_1045_svash2", "phase": 2, "level": 90, "skill_index": 2},            # 凛御银灰 S3
     {"id": "char_2025_shu", "phase": 2, "level": 90, "skill_index": 2},               # 黍 S3 (离离枯荣 — 怀黍离3阻挡奶盾)
@@ -64,9 +63,14 @@ OFFICIAL_7_OPERATORS: list[dict[str, Any]] = [
     {"id": "char_4064_mlynar", "phase": 2, "level": 90, "skill_index": 2},            # 玛恩纳 S3 (未照耀的荣光 — 干净金色剑气+真伤对空)
 ]
 CUSTOM_2_OPERATOR_IDS: list[str] = [
-    "char_krst",                   # 克里斯滕 S1 (Custom, Disorder T2)
-    "char_custom_ember_cantor",    # 余烬歌者 S3 (Custom)
+    "char_krst",                   # 克里斯滕 S1 (standalone pack: unit.char_krst)
+    "char_custom_ember_cantor",    # 余烬歌者 S3 (standalone pack: unit.char_custom_ember_cantor)
 ]
+SHOWCASE_PACK_IDS: tuple[str, ...] = (
+    "unit.boss_leizi2",
+    "unit.char_krst",
+    "unit.char_custom_ember_cantor",
+)
 SQUAD_9_OPERATOR_IDS: list[str] = [op["id"] for op in OFFICIAL_7_OPERATORS] + CUSTOM_2_OPERATOR_IDS
 
 BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
@@ -76,7 +80,7 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
   // ==========================================================================
   // Boss「司霆惊蛰」(`enemy_boss_leizi2` P1 + `enemy_boss_leizi2_p2` P2)
   // + 怀黍离真水线性病害导电 (0 -> 100/s)
-  // + 紊乱损伤 (`disorder`) Scheme B (Global)
+  // (Global `disorder` EP mechanics are owned by the shared `mech.disorder_ep` pack.)
   // STRICTLY ZERO `ark.on("tick", ...)` POLLING — 100% DISCRETE EVENT-DRIVEN!
   // ==========================================================================
 
@@ -166,14 +170,6 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
   const WATER_BREAK_DURATION_FRAMES = 300; // 10.0s
   const WATER_MAX_RATE_PER_SEC = 100.0;
 
-  // Scheme B Disorder constants (official non-stacking +30% Fragile `weak[limit]`)
-  const DISORDER_BACKLASH_RADIUS = 2.0;
-  const DISORDER_BACKLASH_MAX_TARGETS = 3;
-  const DISORDER_BACKLASH_ATK_SCALE = 4.0;
-  const DISORDER_BACKLASH_EP = 250.0;
-  const DISORDER_WEAK_SCALE = 1.3;
-  const DISORDER_WEAK_DURATION = 10.0;
-
   // Boss runtime state
   /** @type {number} */
   let p1BossUid = 0;
@@ -255,12 +251,6 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
   const activeAllyWaterBreakers = new Map();
   /** @type {boolean} */
   let waterConductLoopScheduled = false;
-
-  // Disorder Scheme B reentrancy guards
-  /** @type {boolean} */
-  let inDisorderBacklash = false;
-  /** @type {boolean} */
-  let inBacklashEpInflict = false;
 
   // --------------------------------------------------------------------------
   // Helpers
@@ -1838,150 +1828,13 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
 
   // --------------------------------------------------------------------------
   // Cast-Level Hooks (`abilityCastStart`):
-  //   0. Global Enemy Disorder Break — Scheme B (60% cancel ONLY on actual ATTACK/COMBAT casts!)
-  //      NEVER triggered by rebound orbs, AoE splash ticks, or multi-target repeats!
   //   1. Boss P1 native 3-hop `projectile_leizi_s2` & Combat MeleeAttack
   //   2. Boss P2 Ground Melee 3-Hit Combo follow-ups on Combat attack
-  //   3. Global Ally Disorder Break 40% Palsy Cancel + 500 True Self-Damage
+  //   (Global Disorder EP cancel/backlash is owned by shared pack `mech.disorder_ep`.)
   // --------------------------------------------------------------------------
 
   ark.on("abilityCastStart", (ctx) => {
     if (ctx.isCancelled || ctx.spellCnt !== 0) return;
-
-    // (0) Global Enemy Disorder Break — Scheme B (cast-level ONLY on actual ATTACK / COMBAT casts!)
-    if (
-      !inDisorderBacklash &&
-      ctx.depth === 0 &&
-      ctx.ownerSide === ark.SideType.ENEMY &&
-      ctx.ownerIsEnemy &&
-      ctx.category === ark.AbilityCategory.ACTIVE &&
-      !ctx.ignorePalsyInterrupt &&
-      (ctx.familyGroup === ark.AbilityFamilyGroup.ATTACK || ctx.familyGroup === ark.AbilityFamilyGroup.COMBAT) &&
-      (ctx.isDamage || ctx.isEpDamage) &&
-      ark.hasBuff(ctx.ownerUid, "ep_break_disorder_enemy")
-    ) {
-      const src = ark.getEntity(ctx.ownerUid);
-      if (src && src.alive && src.side === ark.SideType.ENEMY && !src.isAllyMover) {
-        ark.incMetric("enemy_disorder_atk_rolls", 1);
-        if (ark.dice(0.6)) {
-          ctx.cancel(ark.AbilityFinishReason.PALSY, false);
-
-          // Deterministically pick attacker + up to 2 nearest other hostile enemies within 2.0 tiles
-          /** @type {Array<{ ent: ArkEntitySnapshot; dist: number }>} */
-          const neighbors = [];
-          const allEnemies = ark.listEnemies();
-          for (let i = 0; i < allEnemies.length; i++) {
-            const e = allEnemies[i];
-            if (!e || !e.alive || e.uid === ctx.ownerUid) continue;
-            if (e.side !== ark.SideType.ENEMY || e.isAllyMover || e.isTargetFree) continue;
-            const d = ark.dist(src.x, src.y, e.x, e.y);
-            if (d <= DISORDER_BACKLASH_RADIUS + 1e-6) {
-              neighbors.push({ ent: e, dist: d });
-            }
-          }
-          neighbors.sort((a, b) => (a.dist !== b.dist ? a.dist - b.dist : a.ent.uid - b.ent.uid));
-          const chosenNeighbors = neighbors.slice(0, DISORDER_BACKLASH_MAX_TARGETS - 1);
-
-          // Strike neighbors first while `src` is alive for line VFX + source attribution, then `src` itself
-          const strikeTargets = chosenNeighbors.map((n) => n.ent);
-          strikeTargets.push(src);
-
-          const strikeElemDmg = src.atk * DISORDER_BACKLASH_ATK_SCALE;
-          let volleyDmgTotal = 0;
-          let volleyEpTotal = 0;
-          let volleyArcs = 0;
-          /** @type {Array<{ uid: number; id: string; self: boolean; dealt: number; weakScale: number; epDealt: number }>} */
-          const struckSummary = [];
-
-          inDisorderBacklash = true;
-          try {
-            for (let i = 0; i < strikeTargets.length; i++) {
-              const liveTarget = ark.getEntity(strikeTargets[i].uid);
-              if (!liveTarget || !liveTarget.alive) continue;
-
-              if (liveTarget.uid !== ctx.ownerUid) {
-                if (ark.spawnLineEffect("leizi_skill_02_line", ctx.ownerUid, liveTarget.uid, { source: ctx.ownerUid, duration: 0.45 })) {
-                  volleyArcs += 1;
-                  ark.incMetric("enemy_disorder_line_vfx", 1);
-                }
-                ark.spawnEffect("leizi_skill_02_hit", liveTarget.uid, { source: ctx.ownerUid });
-                ark.spawnEffect("common_061_numb_hit_01", liveTarget.uid, { source: ctx.ownerUid });
-              } else {
-                ark.spawnEffect("leizi2_talent_02_hit_02", ctx.ownerUid, { source: ctx.ownerUid });
-                ark.spawnEffect("leizi_skill_02_hit", ctx.ownerUid, { source: ctx.ownerUid });
-              }
-
-              const dealt = ark.dealRawDamage(
-                ctx.ownerUid,
-                liveTarget.uid,
-                ark.DamageType.ELEMENT,
-                strikeElemDmg,
-                ark.ApplyWay.NONE,
-                ark.AttackType.BUFF,
-                false
-              );
-              volleyDmgTotal += dealt;
-              ark.incMetric("enemy_disorder_strike_hits", 1);
-              ark.incMetric("enemy_disorder_elem_total", dealt);
-
-              let epDealt = 0;
-              const postDmg = ark.getEntity(liveTarget.uid);
-              if (postDmg && postDmg.alive) {
-                // Clean official non-stacking +30% Fragile (`weak[limit]`, refreshes 10.0s duration)
-                ark.addBuff(liveTarget.uid, "weak[limit]", ctx.ownerUid, {
-                  damage_scale: DISORDER_WEAK_SCALE,
-                  "weak[limit]": DISORDER_WEAK_DURATION,
-                });
-                ark.incMetric("enemy_disorder_fragile_applied", 1);
-
-                inBacklashEpInflict = true;
-                try {
-                  epDealt = ark.dealCustomElementDamage(ctx.ownerUid, liveTarget.uid, "disorder", DISORDER_BACKLASH_EP);
-                } finally {
-                  inBacklashEpInflict = false;
-                }
-                if (epDealt > 0) {
-                  volleyEpTotal += epDealt;
-                  ark.incMetric("enemy_disorder_backlash_ep_hits", 1);
-                  ark.incMetric("enemy_disorder_backlash_ep_total", epDealt);
-                }
-              }
-
-              struckSummary.push({
-                uid: liveTarget.uid,
-                id: liveTarget.id,
-                self: liveTarget.uid === ctx.ownerUid,
-                dealt: Number(dealt.toFixed(1)),
-                weakScale: DISORDER_WEAK_SCALE,
-                epDealt: Number(epDealt.toFixed(1)),
-              });
-            }
-          } finally {
-            inDisorderBacklash = false;
-          }
-
-          ark.incMetric("enemy_disorder_procs", 1);
-          if (struckSummary.length >= 2) ark.incMetric("enemy_disorder_multi_target_procs", 1);
-          if (struckSummary.length >= 3) ark.incMetric("enemy_disorder_triple_target_procs", 1);
-          ark.pushEvent({
-            ev: "enemy_disorder_backlash",
-            attackerUid: ctx.ownerUid,
-            attackerId: src.id,
-            familyGroup: ctx.familyGroup,
-            applyWay: ctx.applyWay,
-            targetCount: struckSummary.length,
-            arcsSpawned: volleyArcs,
-            volleyDmgTotal: Number(volleyDmgTotal.toFixed(1)),
-            volleyEpTotal: Number(volleyEpTotal.toFixed(1)),
-            targets: struckSummary,
-            frame: ark.frame(),
-          });
-          return;
-        }
-      }
-    }
-
-    if (ctx.isCancelled) return;
 
     // (1) Boss P1 native RangedAttack (`projectile_leizi_s2`, 150% Magical, `Skill_2_Loop`) &
     //     native Combat MeleeAttack (200% Physical, `Skill_3_Loop`): let engine execute 100% natively!
@@ -2012,37 +1865,6 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
         ark.stageSchedule(42, "p2_melee_combo_hit", { hitNo: 3, targetUid: tgtUid }, { groupKey: "boss_p2_ground" });
       }
       return;
-    }
-
-    // (3) Global Ally Disorder Break: 40% Palsy cancel + 500 True self-damage
-    if (ctx.ownerSide !== ark.SideType.ALLY || ctx.category !== ark.AbilityCategory.ACTIVE || ctx.ignorePalsyInterrupt) {
-      return;
-    }
-    if (
-      ctx.familyGroup !== ark.AbilityFamilyGroup.ATTACK &&
-      ctx.familyGroup !== ark.AbilityFamilyGroup.COMBAT &&
-      ctx.familyGroup !== ark.AbilityFamilyGroup.SKILL
-    ) {
-      return;
-    }
-    if (!ctx.isDamage && !ctx.isHeal && !ctx.isEpDamage && !ctx.isEpHeal) return;
-    if (!ark.isInElementBreak(ctx.ownerUid, "disorder")) return;
-
-    ark.incMetric("ally_disorder_palsy_rolls", 1);
-    if (ark.dice(0.4)) {
-      ctx.cancel(ark.AbilityFinishReason.PALSY, false);
-      const dmg = ark.dealRawDamage(
-        ctx.ownerUid,
-        ctx.ownerUid,
-        ark.DamageType.PURE,
-        500.0,
-        ark.ApplyWay.NONE,
-        ark.AttackType.BUFF,
-        false
-      );
-      ark.spawnEffect("common_061_palsy_overflow_numb_01", ctx.ownerUid, { source: ctx.ownerUid });
-      ark.incMetric("ally_disorder_palsy_cancels", 1);
-      ark.incMetric("ally_disorder_self_dmg_total", dmg);
     }
   });
 
@@ -2186,10 +2008,10 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
       const hasBarrier = activeBossUid === p2BossUid && ark.hasBuff(p2BossUid, "boss_leizi2_landing_barrier");
       const hasWeak = ark.hasBuff(activeBossUid, "weak");
       const isCleanUnscaledHitter =
-        mod.sourceId === "char_krst" ||
-        mod.sourceId === "char_2025_shu" ||
-        mod.sourceId === "token_10073_morphs_ghost" ||
-        (mod.sourceId === "char_1045_svash2" && mod.attackType === ark.AttackType.NORMAL);
+        mod.attackType === ark.AttackType.NORMAL &&
+        (mod.sourceId === "char_2025_shu" ||
+          mod.sourceId === "token_10073_morphs_ghost" ||
+          mod.sourceId === "char_1045_svash2");
       const cleanSample = !hasWeak && !hasBarrier && isCleanUnscaledHitter;
       const ratio = mod.value / mod.originValue;
       const isPhysOrMag = mod.damageType === ark.DamageType.PHYSICAL || mod.damageType === ark.DamageType.MAGICAL;
@@ -2499,7 +2321,7 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
   // Element Break Hooks:
   //   1. Boss ANY Elemental Break -> reset 「通雷」 to base 30 & turn OFF 70% DR!
   //   2. Ally Disorder Break on Cropland Water -> start 0.5s discrete conduction pulses!
-  //   3. Track Disorder primary & secondary breaks
+  //   (Global Disorder break metrics/events are emitted by shared pack `mech.disorder_ep`.)
   // --------------------------------------------------------------------------
 
   ark.on("elementBreak", (ent, elemId, elementName) => {
@@ -2517,43 +2339,25 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
 
     if (elementName !== "disorder") return;
 
-    const isHostileEnemy = ent.side === ark.SideType.ENEMY && !ent.isAllyMover;
-    if (isHostileEnemy) {
-      ark.incMetric("enemy_disorder_breaks", 1);
-      if (inBacklashEpInflict) {
-        ark.incMetric("enemy_disorder_secondary_breaks", 1);
-      }
-    } else if (ent.side === ark.SideType.ALLY) {
-      ark.incMetric("ally_disorder_breaks", 1);
-      // (2) 怀黍离真水 + 线性病害导电 (only in flooded East paddy tiles rows 1..4, NOT Dry Jade Veranda!)
-      if (!ent.isToken && !ent.isTrap && isEastPaddyWaterTile(ent.row, ent.col)) {
-        const info = ark.getTilePolluteInfo(ent.row, ent.col);
-        if (info && info.isWater && info.areaIndex >= 0) {
-          activeAllyWaterBreakers.set(ent.uid, ark.frame() + WATER_BREAK_DURATION_FRAMES);
-          ark.incMetric("water_conduction_sessions_started", 1);
-          ark.pushEvent({
-            ev: "water_conduction_start",
-            sourceUid: ent.uid,
-            sourceId: ent.id,
-            row: ent.row,
-            col: ent.col,
-            areaIndex: info.areaIndex,
-            areaRatio: Number(info.areaRatio.toFixed(3)),
-            frame: ark.frame(),
-          });
-          ensureWaterConductLoop();
-        }
+    // (2) 怀黍离真水 + 线性病害导电 (only in flooded East paddy tiles rows 1..4, NOT Dry Jade Veranda!)
+    if (ent.side === ark.SideType.ALLY && !ent.isToken && !ent.isTrap && isEastPaddyWaterTile(ent.row, ent.col)) {
+      const info = ark.getTilePolluteInfo(ent.row, ent.col);
+      if (info && info.isWater && info.areaIndex >= 0) {
+        activeAllyWaterBreakers.set(ent.uid, ark.frame() + WATER_BREAK_DURATION_FRAMES);
+        ark.incMetric("water_conduction_sessions_started", 1);
+        ark.pushEvent({
+          ev: "water_conduction_start",
+          sourceUid: ent.uid,
+          sourceId: ent.id,
+          row: ent.row,
+          col: ent.col,
+          areaIndex: info.areaIndex,
+          areaRatio: Number(info.areaRatio.toFixed(3)),
+          frame: ark.frame(),
+        });
+        ensureWaterConductLoop();
       }
     }
-
-    ark.pushEvent({
-      ev: inBacklashEpInflict && isHostileEnemy ? "enemy_disorder_secondary_break" : "disorder_break",
-      targetUid: ent.uid,
-      targetId: ent.id,
-      isEnemy: isHostileEnemy,
-      secondary: !!(inBacklashEpInflict && isHostileEnemy),
-      frame: ark.frame(),
-    });
   });
 
   ark.on("elementBreakEnd", (ent, _elemId, elementName) => {
@@ -2575,87 +2379,8 @@ BOSS_LEIZI2_STAGE_JS = r"""// @ts-check
 """
 
 
-def _rel_from_boss_dir(src_base: Path, rel_or_abs: str) -> str:
-    s = str(rel_or_abs or "").strip()
-    if not s:
-        return s
-    p = Path(s)
-    if not p.is_absolute():
-        p = (src_base / p).resolve()
-    return os.path.relpath(p, BOSS_EXPORT_DIR).replace("\\", "/")
-
-
-def _rewrite_unit_paths(unit: dict[str, Any], src_base: Path) -> dict[str, Any]:
-    u = copy.deepcopy(unit)
-    for uf in ("avatar_file", "portrait_file", "icon_file"):
-        if u.get(uf):
-            u[uf] = _rel_from_boss_dir(src_base, u[uf])
-    for sk in u.get("skills") or []:
-        if isinstance(sk, dict) and sk.get("icon_file"):
-            sk["icon_file"] = _rel_from_boss_dir(src_base, sk["icon_file"])
-    if isinstance(u.get("skill"), dict) and u["skill"].get("icon_file"):
-        u["skill"]["icon_file"] = _rel_from_boss_dir(src_base, u["skill"]["icon_file"])
-    es = u.get("external_spine")
-    if isinstance(es, dict):
-        if es.get("skeleton_file"):
-            es["skeleton_file"] = _rel_from_boss_dir(src_base, es["skeleton_file"])
-        if es.get("atlas_file"):
-            es["atlas_file"] = _rel_from_boss_dir(src_base, es["atlas_file"])
-        if isinstance(es.get("textures"), list):
-            es["textures"] = [_rel_from_boss_dir(src_base, t) for t in es["textures"]]
-    return u
-
-
-def _wrap_iife(source: str) -> str:
-    body = source.strip()
-    return f"(() => {{\n{body}\n}})();\n"
-
-
-def _build_krst_script(raw_src: str) -> str:
-    old_call = "ark.dealElementDamage(heroUid, targetUid, ark.ElementType.SANITY, 120.0);"
-    new_call = 'ark.dealCustomElementDamage(heroUid, targetUid, "disorder", 300.0);'
-    if old_call not in raw_src:
-        raise RuntimeError("Expected Kristen Talent 2 SANITY call in char_krst.manifest.json")
-    patched = raw_src.replace(old_call, new_call, 1)
-    # Also ensure Kristen's normal attacks apply `astral_fragile` & trigger Talent 2 Disorder even outside S1!
-    extra = r"""
-ark.on("afterApplyModifier", (ctx) => {
-  if (!heroUid || !ctx.applied || ctx.mod.isCancelled || ctx.depth !== 0 || !ctx.mod.isDamage) return;
-  if (ctx.mod.sourceUid !== heroUid) return;
-  const tgt = ark.getEntity(ctx.targetUid);
-  if (!tgt || !tgt.alive || tgt.side !== ark.SideType.ENEMY || tgt.isAllyMover) return;
-  if (!ark.hasBuff(tgt.uid, "astral_fragile")) {
-    ark.addBuff(tgt.uid, "astral_fragile", heroUid, null);
-    triggerCausalCascade(tgt.uid);
-  }
-});
-"""
-    return _wrap_iife(patched + "\n" + extra)
-
-
-def _merge_unique_str(dst: list[str], items: list[str]) -> list[str]:
-    seen = set(dst)
-    for item in items:
-        if item and item not in seen:
-            seen.add(item)
-            dst.append(item)
-    return dst
-
-
-def _merge_unique_by_key(dst: list[dict[str, Any]], items: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
-    seen = {str(x.get(key)) for x in dst if isinstance(x, dict) and x.get(key)}
-    for item in items:
-        k = str(item.get(key) or "")
-        if k and k not in seen:
-            seen.add(k)
-            dst.append(copy.deepcopy(item))
-    return dst
-
-
 def build_boss_leizi2_manifest(validate_ts: bool = True) -> dict[str, Any]:
     spine_cfg = json.loads(SPINE_CONFIG_PATH.read_text(encoding="utf-8"))
-    krst_mf = json.loads(KRST_MANIFEST_PATH.read_text(encoding="utf-8"))
-    cantor_mf = json.loads(CANTOR_MANIFEST_PATH.read_text(encoding="utf-8"))
 
     # Verbatim Boss Spine config from `spine_config.json` (100% official `char_1043_leizi2` art!)
     es_cfg = copy.deepcopy(spine_cfg["external_spine"])
@@ -2911,25 +2636,10 @@ def build_boss_leizi2_manifest(validate_ts: bool = True) -> dict[str, Any]:
         },
     }
 
-    # Native Buffs (official height tween + 左手骑士-faithful 摄威 + revive + sky/descent auras + Disorder markers)
+    # Native Buffs (official height tween + 左手骑士-faithful 摄威 + revive + sky/descent auras;
+    # Disorder break buffs `ep_break_disorder_*` are provided by `mech.disorder_ep`!)
     boss_buffs: list[dict[str, Any]] = [
         *copy.deepcopy(spine_cfg["height_control"]["buff_specs_manifest_v2"]),
-        {
-            "buff_key": "ep_break_disorder_char",
-            "life_time_type": 1,
-            "life_time": 10.0,
-            "override_type": 2,
-            "max_stack_cnt": 1,
-            "status_resistable": 0,
-        },
-        {
-            "buff_key": "ep_break_disorder_enemy",
-            "life_time_type": 1,
-            "life_time": 10.0,
-            "override_type": 2,
-            "max_stack_cnt": 1,
-            "status_resistable": 0,
-        },
         {
             # Passive「通雷」stackable EP_RESISTANCE (+15 × max 3 stacks over base 30 -> 30 -> 45 -> 60 -> 75!)
             "buff_key": "boss_leizi2_tonglei",
@@ -3142,132 +2852,40 @@ def build_boss_leizi2_manifest(validate_ts: bool = True) -> dict[str, Any]:
         },
     ]
 
-    # Merge preload lists cleanly
-    preload_effects: list[str] = []
-    _merge_unique_str(preload_effects, list((krst_mf.get("preload") or {}).get("effects") or []))
-    _merge_unique_str(preload_effects, list((cantor_mf.get("preload") or {}).get("effects") or []))
-    _merge_unique_str(
-        preload_effects,
-        [
-            "leizi2_talent_01_buff",
-            "leizi2_talent_02_hit",
-            "leizi2_talent_02_hit_02",
-            "leizi2_skill_01_start_01",
-            "leizi2_skill_01_hit",
-            "leizi2_skill_02_hit_attack",
-            "leizi2_skill_03_start",
-            "leizi2_skill_03_hit",
-            "leizi2_skill_03_buff",
-            "leizi_skill_02_line",
-            "leizi_skill_02_hit",
-            "wind_buff_01",
-            "common_shield_01",
-            "common_buff_thrill",
-            "common_061_numb_hit_01",
-            "common_061_palsy_overflow_numb_01",
-            "buff_weak[limit]",
-        ],
-    )
-
-    preload_projectiles: list[str] = []
-    _merge_unique_str(preload_projectiles, list((krst_mf.get("preload") or {}).get("projectiles") or []))
-    _merge_unique_str(preload_projectiles, list((cantor_mf.get("preload") or {}).get("projectiles") or []))
-    _merge_unique_str(preload_projectiles, ["projectile_leizi_s2", "projectile_char_leizi2_s3"])
-
-    preload_enemies: list[str] = []
-    _merge_unique_str(preload_enemies, list((krst_mf.get("preload") or {}).get("enemies") or []))
-    _merge_unique_str(preload_enemies, list((cantor_mf.get("preload") or {}).get("enemies") or []))
-    _merge_unique_str(
-        preload_enemies,
-        [
-            "enemy_1390_dhsbr",
-            "enemy_1391_dhbow",
-            "enemy_1392_dhshld",
-            "enemy_1394_dhzts",
-            "enemy_1395_dhxts",
-            "enemy_2102_dytmbr",
-            "enemy_2103_dykens",
-            "enemy_2104_dycast",
-            "enemy_10165_tjggb",
-            "enemy_2101_dyspll",
-            "enemy_2121_dyspl2",
-        ],
-    )
-
-    preload_skins: list[str] = []
-    _merge_unique_str(preload_skins, list((krst_mf.get("preload") or {}).get("skins") or []))
-    _merge_unique_str(preload_skins, list((cantor_mf.get("preload") or {}).get("skins") or []))
-
-    # Merge ranges, custom_effects, buffs, operators, tokens, traps, enemies
-    ranges: list[dict[str, Any]] = []
-    _merge_unique_by_key(ranges, list(krst_mf.get("ranges") or []), "id")
-    _merge_unique_by_key(ranges, list(cantor_mf.get("ranges") or []), "id")
-
-    custom_effects: list[dict[str, Any]] = []
-    _merge_unique_by_key(custom_effects, list(krst_mf.get("custom_effects") or []), "effect_key")
-    _merge_unique_by_key(custom_effects, list(cantor_mf.get("custom_effects") or []), "effect_key")
-
-    buffs: list[dict[str, Any]] = []
-    _merge_unique_by_key(buffs, list(krst_mf.get("buffs") or []), "buff_key")
-    _merge_unique_by_key(buffs, list(cantor_mf.get("buffs") or []), "buff_key")
-    _merge_unique_by_key(buffs, boss_buffs, "buff_key")
-
-    operators: list[dict[str, Any]] = []
-    for u in krst_mf.get("operators") or []:
-        ru = _rewrite_unit_paths(u, KRST_EXPORT_DIR)
-        ru["selected_skill_slot"] = 1  # S1 Star-Planet-Moon
-        operators.append(ru)
-    for u in cantor_mf.get("operators") or []:
-        ru = _rewrite_unit_paths(u, CANTOR_EXPORT_DIR)
-        ru["selected_skill_slot"] = 3  # S3 悼亡
-        operators.append(ru)
-
-    tokens: list[dict[str, Any]] = []
-    for u in krst_mf.get("tokens") or []:
-        tokens.append(_rewrite_unit_paths(u, KRST_EXPORT_DIR))
-    for u in cantor_mf.get("tokens") or []:
-        tokens.append(_rewrite_unit_paths(u, CANTOR_EXPORT_DIR))
-
-    traps: list[dict[str, Any]] = []
-    for u in krst_mf.get("traps") or []:
-        traps.append(_rewrite_unit_paths(u, KRST_EXPORT_DIR))
-    for u in cantor_mf.get("traps") or []:
-        traps.append(_rewrite_unit_paths(u, CANTOR_EXPORT_DIR))
-
-    enemies: list[dict[str, Any]] = []
-    for u in krst_mf.get("enemies") or []:
-        enemies.append(_rewrite_unit_paths(u, KRST_EXPORT_DIR))
-    for u in cantor_mf.get("enemies") or []:
-        enemies.append(_rewrite_unit_paths(u, CANTOR_EXPORT_DIR))
-    enemies.append(boss_p1_enemy)
-    enemies.append(boss_p2_enemy)
-
-    # Global Disorder Custom Element (Scheme B)
-    custom_elements: list[dict[str, Any]] = [
-        {
-            "key": "disorder",
-            "char_break_duration": 10.0,
-            "enemy_break_duration": 10.0,
-            "char_break_buffs": ["ep_break_disorder_char"],
-            "enemy_break_buffs": ["ep_break_disorder_enemy"],
-            "char_break_damage": 0.0,
-            "enemy_break_damage": 6000.0,
-            "break_damage_type": 5,  # ELEMENT
-            "healable": True,
-            "natural_recovery": True,
-            "respect_ep_resistance": True,
-            "ui_color": "#FFEE00",
-            "ui_break_color": "#FFF666",
-            "ui_icon_path": _rel_from_boss_dir(DISORDER_ICON_PATH.parent, DISORDER_ICON_PATH.name),
-        }
+    preload_effects: list[str] = [
+        "leizi2_talent_01_buff",
+        "leizi2_talent_02_hit",
+        "leizi2_talent_02_hit_02",
+        "leizi2_skill_01_start_01",
+        "leizi2_skill_01_hit",
+        "leizi2_skill_02_hit_attack",
+        "leizi2_skill_03_start",
+        "leizi2_skill_03_hit",
+        "leizi2_skill_03_buff",
+        "leizi_skill_02_line",
+        "leizi_skill_02_hit",
+        "wind_buff_01",
+        "common_shield_01",
+        "common_buff_thrill",
     ]
+    preload_projectiles: list[str] = ["projectile_leizi_s2", "projectile_char_leizi2_s3"]
+    preload_enemies: list[str] = [
+        "enemy_1390_dhsbr",
+        "enemy_1391_dhbow",
+        "enemy_1392_dhshld",
+        "enemy_1394_dhzts",
+        "enemy_1395_dhxts",
+        "enemy_2102_dytmbr",
+        "enemy_2103_dykens",
+        "enemy_2104_dycast",
+        "enemy_10165_tjggb",
+        "enemy_2101_dyspll",
+        "enemy_2121_dyspl2",
+    ]
+    preload_skins: list[str] = []
 
-    krst_script_src = _build_krst_script(str((krst_mf.get("scripts") or [{}])[0].get("source") or ""))
-    cantor_script_src = _wrap_iife(str((cantor_mf.get("scripts") or [{}])[0].get("source") or ""))
-
+    enemies: list[dict[str, Any]] = [boss_p1_enemy, boss_p2_enemy]
     scripts: list[dict[str, str]] = [
-        {"id": "char_krst", "source": krst_script_src},
-        {"id": "char_custom_ember_cantor", "source": cantor_script_src},
         {"id": "boss_leizi2_stage", "source": BOSS_LEIZI2_STAGE_JS},
     ]
 
@@ -3284,6 +2902,20 @@ def build_boss_leizi2_manifest(validate_ts: bool = True) -> dict[str, Any]:
 
     manifest: dict[str, Any] = {
         "schema": "ark-custom-manifest-v2",
+        "pack": {
+            "id": "unit.boss_leizi2",
+            "version": "1.0.0",
+            "name": "司霆惊蛰 (Boss)",
+            "description": "Boss「司霆惊蛰」P1/P2 双阶段与镜湖水榭导电机制，依赖共享紊乱损伤机制包。",
+            "kind": "unit",
+            "tags": ["boss", "enemy", "leizi2", "disorder"],
+            "modes": ["*"],
+            "requires": ["mech.disorder_ep"],
+            "provides": [
+                "enemy:enemy_boss_leizi2",
+                "enemy:enemy_boss_leizi2_p2",
+            ],
+        },
         "preload": {
             "effects": preload_effects,
             "projectiles": preload_projectiles,
@@ -3291,13 +2923,13 @@ def build_boss_leizi2_manifest(validate_ts: bool = True) -> dict[str, Any]:
             "skins": preload_skins,
         },
         "external_assets": {},
-        "ranges": ranges,
-        "custom_elements": custom_elements,
-        "custom_effects": custom_effects,
-        "buffs": buffs,
-        "operators": operators,
-        "tokens": tokens,
-        "traps": traps,
+        "ranges": [],
+        "custom_elements": [],
+        "custom_effects": [],
+        "buffs": boss_buffs,
+        "operators": [],
+        "tokens": [],
+        "traps": [],
         "enemies": enemies,
         "scripts": scripts,
     }

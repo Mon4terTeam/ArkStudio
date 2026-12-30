@@ -1,0 +1,7446 @@
+{
+  "_meta": {
+    "schema_version": 1,
+    "activity_id": "act3autochess",
+    "description": "User-tunable server-side balance tables for Arknights 2.8.01 AutoChess (卫戍协议). These tables are server-authoritative and not shipped inside client FlatBuffers."
+  },
+  "shop_tier_odds": {
+    "_comment": "Operators default to flat_pool uniform draw across remaining unbanned copies with tier <= shop_level ((A-B)/(C-D) * shop_char_slots); custom mods may set char_roll_mode='tier_first' to use shop_tier_odds.char. Equipment rolls tier via shop_tier_odds.equip (renormalized over available tiers), then uniform by remaining copies within that tier.",
+    "char_roll_mode": "flat_pool",
+    "char": {
+      "1": {
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "2": {
+        "1": 0.65,
+        "2": 0.35,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "3": {
+        "1": 0.4,
+        "2": 0.35,
+        "3": 0.25,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "4": {
+        "1": 0.25,
+        "2": 0.3,
+        "3": 0.25,
+        "4": 0.2,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "5": {
+        "1": 0.15,
+        "2": 0.22,
+        "3": 0.25,
+        "4": 0.23,
+        "5": 0.15,
+        "6": 0.0
+      },
+      "6": {
+        "1": 0.1,
+        "2": 0.15,
+        "3": 0.2,
+        "4": 0.23,
+        "5": 0.2,
+        "6": 0.12
+      }
+    },
+    "equip": {
+      "1": {
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "2": {
+        "1": 0.35,
+        "2": 0.65,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "3": {
+        "1": 0.1365,
+        "2": 0.3005,
+        "3": 0.563,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "4": {
+        "1": 0.104,
+        "2": 0.188,
+        "3": 0.353,
+        "4": 0.355,
+        "5": 0.0,
+        "6": 0.0
+      },
+      "5": {
+        "1": 0.069,
+        "2": 0.1565,
+        "3": 0.2725,
+        "4": 0.3015,
+        "5": 0.2005,
+        "6": 0.0
+      },
+      "6": {
+        "1": 0.0735,
+        "2": 0.165,
+        "3": 0.2525,
+        "4": 0.256,
+        "5": 0.1945,
+        "6": 0.0585
+      }
+    }
+  },
+  "char_pool_copies": {
+    "_comment": "Shared card pool copies per base operator unit by tier in multi-player modes (PRTS/NGA community-verified counts).",
+    "1": 24,
+    "2": 28,
+    "3": 36,
+    "4": 32,
+    "5": 16,
+    "6": 10
+  },
+  "char_pool_copies_single": {
+    "_comment": "Shared card pool copies per base operator unit by tier in single-player / training modes (half of multi-player counts).",
+    "1": 12,
+    "2": 14,
+    "3": 18,
+    "4": 16,
+    "5": 8,
+    "6": 5
+  },
+  "char_pool_copy_overrides": {
+    "_comment": "Per-operator pool copy count overrides by single vs multi mode (缪尔塞思 char_249_mlyss = 4 single / 8 multi).",
+    "chess_char_6_19_a": {
+      "single": 4,
+      "multi": 8
+    }
+  },
+  "equip_pool_copies": {
+    "_comment": "Shared card pool copies per base equipment/trap item by tier (community/official verified counts).",
+    "1": 4,
+    "2": 6,
+    "3": 7,
+    "4": 8,
+    "5": 7,
+    "6": 3
+  },
+  "equip_pool_copy_overrides": {
+    "_comment": "Per-item equip pool copy count overrides (简易通讯机=5, 天马之盔=6, 投机骰子=5, 驱逐者瓦斯=5).",
+    "chess_item_2_06_e_a": 5,
+    "chess_item_5_05_e_a": 6,
+    "chess_item_5_06_e_a": 5,
+    "chess_item_5_12_e_a": 5
+  },
+  "equip_sell_price": {
+    "_comment": "Equipment cannot be sold for gold (destroy-only -> 0 base gold; destroy-triggered equip effects still fire).",
+    "base_by_tier": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    },
+    "golden_by_tier": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    }
+  },
+  "round_base_gold": {
+    "_comment": "Round 1..15 base income curve. No interest; unspent prep gold resets to 0 at prep end unless coin_carry_over is true.",
+    "coin_carry_over": false,
+    "default": {
+      "1": 3,
+      "2": 5,
+      "3": 7,
+      "4": 9,
+      "5": 10,
+      "6": 10,
+      "7": 11,
+      "8": 11,
+      "9": 12,
+      "10": 12,
+      "11": 12,
+      "12": 12,
+      "13": 12,
+      "14": 12,
+      "15": 12
+    },
+    "mode_single_funny": {
+      "1": 4,
+      "2": 7,
+      "3": 9,
+      "4": 11,
+      "5": 12,
+      "6": 13,
+      "7": 14,
+      "8": 15,
+      "9": 16
+    },
+    "mode_training_2": {
+      "1": 3,
+      "2": 9,
+      "3": 10,
+      "4": 10
+    },
+    "win_streak_bonus": {
+      "3": 0,
+      "5": 0
+    }
+  },
+  "leak_hp_weights": {
+    "_comment": "Player HP lost per escaped enemy by category (all non-token enemies cost 1 HP, tokens cost 0), strictly clamped per round by ConstData.CostPlayerHpLimit (10).",
+    "normal": 1,
+    "elite": 1,
+    "special": 1,
+    "token": 0,
+    "boss": 1,
+    "round_cap": 10
+  },
+  "single_difficulty_schedule": {
+    "_comment": "V3_1 (11/08 初版) round-by-round aceffect_enemy_* difficulty schedule. mode_single_20 & mode_multi_abyss match the exact 15-round 初版 table (R1 1.20/1.10/+10/0% -> R15 15.96/2.14/+30/+30%).",
+    "mode_single_funny": {
+      "factor": 1.0,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_4"
+        ],
+        "4": [
+          "aceffect_enemy_25"
+        ],
+        "6": [
+          "aceffect_enemy_2"
+        ],
+        "8": [
+          "aceffect_enemy_28"
+        ]
+      }
+    },
+    "mode_single_1": {
+      "factor": 1.0,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_4"
+        ],
+        "2": [
+          "aceffect_enemy_25"
+        ],
+        "3": [
+          "aceffect_enemy_25"
+        ],
+        "4": [
+          "aceffect_enemy_25"
+        ],
+        "5": [
+          "aceffect_enemy_25"
+        ],
+        "6": [
+          "aceffect_enemy_25"
+        ],
+        "7": [
+          "aceffect_enemy_12"
+        ],
+        "8": [
+          "aceffect_enemy_12"
+        ],
+        "9": [
+          "aceffect_enemy_12"
+        ],
+        "10": [
+          "aceffect_enemy_12"
+        ],
+        "11": [
+          "aceffect_enemy_12"
+        ],
+        "12": [
+          "aceffect_enemy_12"
+        ],
+        "13": [
+          "aceffect_enemy_28"
+        ],
+        "14": [
+          "aceffect_enemy_28"
+        ],
+        "15": [
+          "aceffect_enemy_28"
+        ]
+      }
+    },
+    "mode_single_2": {
+      "factor": 1.05,
+      "enemy_effects": {
+        "2": [
+          "aceffect_enemy_25"
+        ],
+        "3": [
+          "aceffect_enemy_25"
+        ],
+        "4": [
+          "aceffect_enemy_25"
+        ],
+        "5": [
+          "aceffect_enemy_25"
+        ],
+        "6": [
+          "aceffect_enemy_12"
+        ],
+        "7": [
+          "aceffect_enemy_12"
+        ],
+        "8": [
+          "aceffect_enemy_12"
+        ],
+        "9": [
+          "aceffect_enemy_12"
+        ],
+        "10": [
+          "aceffect_enemy_12"
+        ],
+        "11": [
+          "aceffect_enemy_12"
+        ],
+        "12": [
+          "aceffect_enemy_28"
+        ],
+        "13": [
+          "aceffect_enemy_28"
+        ],
+        "14": [
+          "aceffect_enemy_28"
+        ],
+        "15": [
+          "aceffect_enemy_28"
+        ]
+      }
+    },
+    "mode_single_3": {
+      "factor": 1.1,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_25"
+        ],
+        "2": [
+          "aceffect_enemy_25"
+        ],
+        "3": [
+          "aceffect_enemy_25"
+        ],
+        "4": [
+          "aceffect_enemy_12"
+        ],
+        "5": [
+          "aceffect_enemy_12"
+        ],
+        "6": [
+          "aceffect_enemy_24"
+        ],
+        "7": [
+          "aceffect_enemy_12"
+        ],
+        "8": [
+          "aceffect_enemy_12"
+        ],
+        "9": [
+          "aceffect_enemy_12"
+        ],
+        "10": [
+          "aceffect_enemy_28"
+        ],
+        "11": [
+          "aceffect_enemy_24"
+        ],
+        "12": [
+          "aceffect_enemy_28"
+        ],
+        "13": [
+          "aceffect_enemy_28"
+        ],
+        "14": [
+          "aceffect_enemy_21"
+        ],
+        "15": [
+          "aceffect_enemy_28"
+        ]
+      }
+    },
+    "mode_single_4": {
+      "factor": 1.15,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_25"
+        ],
+        "2": [
+          "aceffect_enemy_12"
+        ],
+        "3": [
+          "aceffect_enemy_12"
+        ],
+        "4": [
+          "aceffect_enemy_12"
+        ],
+        "5": [
+          "aceffect_enemy_12"
+        ],
+        "6": [
+          "aceffect_enemy_24"
+        ],
+        "7": [
+          "aceffect_enemy_12"
+        ],
+        "8": [
+          "aceffect_enemy_28"
+        ],
+        "9": [
+          "aceffect_enemy_28"
+        ],
+        "10": [
+          "aceffect_enemy_28"
+        ],
+        "11": [
+          "aceffect_enemy_21"
+        ],
+        "12": [
+          "aceffect_enemy_28"
+        ],
+        "13": [
+          "aceffect_enemy_28"
+        ],
+        "14": [
+          "aceffect_enemy_21"
+        ],
+        "15": [
+          "aceffect_enemy_28"
+        ]
+      }
+    },
+    "mode_single_5": {
+      "factor": 1.2,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_12"
+        ],
+        "2": [
+          "aceffect_enemy_12"
+        ],
+        "3": [
+          "aceffect_enemy_12"
+        ],
+        "4": [
+          "aceffect_enemy_12"
+        ],
+        "5": [
+          "aceffect_enemy_12"
+        ],
+        "6": [
+          "aceffect_enemy_24"
+        ],
+        "7": [
+          "aceffect_enemy_28"
+        ],
+        "8": [
+          "aceffect_enemy_28"
+        ],
+        "9": [
+          "aceffect_enemy_28"
+        ],
+        "10": [
+          "aceffect_enemy_28"
+        ],
+        "11": [
+          "aceffect_enemy_21"
+        ],
+        "12": [
+          "aceffect_enemy_28"
+        ],
+        "13": [
+          "aceffect_enemy_28"
+        ],
+        "14": [
+          "aceffect_enemy_21"
+        ],
+        "15": [
+          "aceffect_enemy_30"
+        ]
+      }
+    },
+    "mode_single_6": {
+      "factor": 1.25,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_12"
+        ],
+        "2": [
+          "aceffect_enemy_12"
+        ],
+        "3": [
+          "aceffect_enemy_12"
+        ],
+        "4": [
+          "aceffect_enemy_28"
+        ],
+        "5": [
+          "aceffect_enemy_28"
+        ],
+        "6": [
+          "aceffect_enemy_21"
+        ],
+        "7": [
+          "aceffect_enemy_28"
+        ],
+        "8": [
+          "aceffect_enemy_28"
+        ],
+        "9": [
+          "aceffect_enemy_28"
+        ],
+        "10": [
+          "aceffect_enemy_28"
+        ],
+        "11": [
+          "aceffect_enemy_21"
+        ],
+        "12": [
+          "aceffect_enemy_28"
+        ],
+        "13": [
+          "aceffect_enemy_30"
+        ],
+        "14": [
+          "aceffect_enemy_21"
+        ],
+        "15": [
+          "aceffect_enemy_30"
+        ]
+      }
+    },
+    "mode_single_7": {
+      "factor": 1.3,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_12"
+        ],
+        "2": [
+          "aceffect_enemy_28"
+        ],
+        "3": [
+          "aceffect_enemy_28"
+        ],
+        "4": [
+          "aceffect_enemy_21"
+        ],
+        "5": [
+          "aceffect_enemy_28"
+        ],
+        "6": [
+          "aceffect_enemy_21"
+        ],
+        "7": [
+          "aceffect_enemy_28"
+        ],
+        "8": [
+          "aceffect_enemy_21"
+        ],
+        "9": [
+          "aceffect_enemy_28"
+        ],
+        "10": [
+          "aceffect_enemy_28"
+        ],
+        "11": [
+          "aceffect_enemy_21"
+        ],
+        "12": [
+          "aceffect_enemy_30"
+        ],
+        "13": [
+          "aceffect_enemy_30"
+        ],
+        "14": [
+          "aceffect_enemy_27"
+        ],
+        "15": [
+          "aceffect_enemy_30"
+        ]
+      }
+    },
+    "mode_single_8": {
+      "factor": 1.3,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_28"
+        ],
+        "2": [
+          "aceffect_enemy_28"
+        ],
+        "3": [
+          "aceffect_enemy_28"
+        ],
+        "4": [
+          "aceffect_enemy_21"
+        ],
+        "5": [
+          "aceffect_enemy_28"
+        ],
+        "6": [
+          "aceffect_enemy_21"
+        ],
+        "7": [
+          "aceffect_enemy_28"
+        ],
+        "8": [
+          "aceffect_enemy_21"
+        ],
+        "9": [
+          "aceffect_enemy_30"
+        ],
+        "10": [
+          "aceffect_enemy_30"
+        ],
+        "11": [
+          "aceffect_enemy_27"
+        ],
+        "12": [
+          "aceffect_enemy_30"
+        ],
+        "13": [
+          "aceffect_enemy_30"
+        ],
+        "14": [
+          "aceffect_enemy_27"
+        ],
+        "15": [
+          "aceffect_enemy_30"
+        ]
+      }
+    },
+    "mode_single_9": {
+      "factor": 1.35,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_28"
+        ],
+        "2": [
+          "aceffect_enemy_28"
+        ],
+        "3": [
+          "aceffect_enemy_28"
+        ],
+        "4": [
+          "aceffect_enemy_21"
+        ],
+        "5": [
+          "aceffect_enemy_28"
+        ],
+        "6": [
+          "aceffect_enemy_21"
+        ],
+        "7": [
+          "aceffect_enemy_30"
+        ],
+        "8": [
+          "aceffect_enemy_21"
+        ],
+        "9": [
+          "aceffect_enemy_30"
+        ],
+        "10": [
+          "aceffect_enemy_30"
+        ],
+        "11": [
+          "aceffect_enemy_27"
+        ],
+        "12": [
+          "aceffect_enemy_30"
+        ],
+        "13": [
+          "aceffect_enemy_30"
+        ],
+        "14": [
+          "aceffect_enemy_27"
+        ],
+        "15": [
+          "aceffect_enemy_30"
+        ]
+      }
+    },
+    "mode_single_10": {
+      "factor": 1.35,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_28"
+        ],
+        "2": [
+          "aceffect_enemy_28"
+        ],
+        "3": [
+          "aceffect_enemy_28"
+        ],
+        "4": [
+          "aceffect_enemy_21"
+        ],
+        "5": [
+          "aceffect_enemy_30"
+        ],
+        "6": [
+          "aceffect_enemy_21"
+        ],
+        "7": [
+          "aceffect_enemy_30"
+        ],
+        "8": [
+          "aceffect_enemy_27"
+        ],
+        "9": [
+          "aceffect_enemy_30"
+        ],
+        "10": [
+          "aceffect_enemy_30"
+        ],
+        "11": [
+          "aceffect_enemy_27"
+        ],
+        "12": [
+          "aceffect_enemy_30"
+        ],
+        "13": [
+          "aceffect_enemy_30"
+        ],
+        "14": [
+          "aceffect_enemy_27"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_single_11": {
+      "factor": 1.4,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_28"
+        ],
+        "2": [
+          "aceffect_enemy_28"
+        ],
+        "3": [
+          "aceffect_enemy_28"
+        ],
+        "4": [
+          "aceffect_enemy_21"
+        ],
+        "5": [
+          "aceffect_enemy_30"
+        ],
+        "6": [
+          "aceffect_enemy_27"
+        ],
+        "7": [
+          "aceffect_enemy_30"
+        ],
+        "8": [
+          "aceffect_enemy_27"
+        ],
+        "9": [
+          "aceffect_enemy_30"
+        ],
+        "10": [
+          "aceffect_enemy_30"
+        ],
+        "11": [
+          "aceffect_enemy_27"
+        ],
+        "12": [
+          "aceffect_enemy_30"
+        ],
+        "13": [
+          "aceffect_enemy_30"
+        ],
+        "14": [
+          "aceffect_enemy_27"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_single_12": {
+      "factor": 1.4,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_28"
+        ],
+        "2": [
+          "aceffect_enemy_21"
+        ],
+        "3": [
+          "aceffect_enemy_30"
+        ],
+        "4": [
+          "aceffect_enemy_27"
+        ],
+        "5": [
+          "aceffect_enemy_30"
+        ],
+        "6": [
+          "aceffect_enemy_27"
+        ],
+        "7": [
+          "aceffect_enemy_30"
+        ],
+        "8": [
+          "aceffect_enemy_27"
+        ],
+        "9": [
+          "aceffect_enemy_30"
+        ],
+        "10": [
+          "aceffect_enemy_27"
+        ],
+        "11": [
+          "aceffect_enemy_27"
+        ],
+        "12": [
+          "aceffect_enemy_11"
+        ],
+        "13": [
+          "aceffect_enemy_11"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_single_13": {
+      "factor": 1.45,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_30"
+        ],
+        "2": [
+          "aceffect_enemy_27"
+        ],
+        "3": [
+          "aceffect_enemy_30"
+        ],
+        "4": [
+          "aceffect_enemy_27"
+        ],
+        "5": [
+          "aceffect_enemy_30"
+        ],
+        "6": [
+          "aceffect_enemy_27"
+        ],
+        "7": [
+          "aceffect_enemy_30"
+        ],
+        "8": [
+          "aceffect_enemy_27"
+        ],
+        "9": [
+          "aceffect_enemy_30"
+        ],
+        "10": [
+          "aceffect_enemy_27"
+        ],
+        "11": [
+          "aceffect_enemy_7"
+        ],
+        "12": [
+          "aceffect_enemy_11"
+        ],
+        "13": [
+          "aceffect_enemy_11"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_single_14": {
+      "factor": 1.45,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_30"
+        ],
+        "2": [
+          "aceffect_enemy_27"
+        ],
+        "3": [
+          "aceffect_enemy_30"
+        ],
+        "4": [
+          "aceffect_enemy_27"
+        ],
+        "5": [
+          "aceffect_enemy_30"
+        ],
+        "6": [
+          "aceffect_enemy_27"
+        ],
+        "7": [
+          "aceffect_enemy_30"
+        ],
+        "8": [
+          "aceffect_enemy_27"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_7"
+        ],
+        "12": [
+          "aceffect_enemy_11"
+        ],
+        "13": [
+          "aceffect_enemy_11"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_single_15": {
+      "factor": 1.5,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_30"
+        ],
+        "2": [
+          "aceffect_enemy_27"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_27"
+        ],
+        "5": [
+          "aceffect_enemy_30"
+        ],
+        "6": [
+          "aceffect_enemy_27"
+        ],
+        "7": [
+          "aceffect_enemy_11"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_7"
+        ],
+        "12": [
+          "aceffect_enemy_11"
+        ],
+        "13": [
+          "aceffect_enemy_11"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_single_16": {
+      "factor": 1.5,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_6"
+        ],
+        "2": [
+          "aceffect_enemy_27"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_27"
+        ],
+        "5": [
+          "aceffect_enemy_11"
+        ],
+        "6": [
+          "aceffect_enemy_7"
+        ],
+        "7": [
+          "aceffect_enemy_11"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_6"
+        ],
+        "12": [
+          "aceffect_enemy_11"
+        ],
+        "13": [
+          "aceffect_enemy_7"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_single_17": {
+      "factor": 1.5,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_6"
+        ],
+        "2": [
+          "aceffect_enemy_27"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_7"
+        ],
+        "5": [
+          "aceffect_enemy_11"
+        ],
+        "6": [
+          "aceffect_enemy_7"
+        ],
+        "7": [
+          "aceffect_enemy_11"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_6"
+        ],
+        "12": [
+          "aceffect_enemy_11"
+        ],
+        "13": [
+          "aceffect_enemy_7"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_10"
+        ]
+      }
+    },
+    "mode_single_18": {
+      "factor": 1.5,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_6"
+        ],
+        "2": [
+          "aceffect_enemy_7"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_7"
+        ],
+        "5": [
+          "aceffect_enemy_11"
+        ],
+        "6": [
+          "aceffect_enemy_7"
+        ],
+        "7": [
+          "aceffect_enemy_11"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_6"
+        ],
+        "12": [
+          "aceffect_enemy_10"
+        ],
+        "13": [
+          "aceffect_enemy_15"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_10"
+        ]
+      }
+    },
+    "mode_single_19": {
+      "factor": 1.5,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_6"
+        ],
+        "2": [
+          "aceffect_enemy_7"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_7"
+        ],
+        "5": [
+          "aceffect_enemy_11"
+        ],
+        "6": [
+          "aceffect_enemy_7"
+        ],
+        "7": [
+          "aceffect_enemy_11"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_6"
+        ],
+        "12": [
+          "aceffect_enemy_10"
+        ],
+        "13": [
+          "aceffect_enemy_15"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_10"
+        ]
+      }
+    },
+    "mode_single_20": {
+      "factor": 1.5,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_8"
+        ],
+        "2": [
+          "aceffect_enemy_6"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_7"
+        ],
+        "5": [
+          "aceffect_enemy_10"
+        ],
+        "6": [
+          "aceffect_enemy_7"
+        ],
+        "7": [
+          "aceffect_enemy_7"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_16"
+        ],
+        "10": [
+          "aceffect_enemy_10"
+        ],
+        "11": [
+          "aceffect_enemy_8"
+        ],
+        "12": [
+          "aceffect_enemy_10"
+        ],
+        "13": [
+          "aceffect_enemy_15"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_10"
+        ]
+      }
+    },
+    "mode_multi_funny": {
+      "factor": 1.0,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_4"
+        ],
+        "4": [
+          "aceffect_enemy_25"
+        ],
+        "6": [
+          "aceffect_enemy_2"
+        ],
+        "8": [
+          "aceffect_enemy_28"
+        ]
+      }
+    },
+    "mode_multi_normal": {
+      "factor": 1.2,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_30"
+        ],
+        "2": [
+          "aceffect_enemy_27"
+        ],
+        "3": [
+          "aceffect_enemy_30"
+        ],
+        "4": [
+          "aceffect_enemy_27"
+        ],
+        "5": [
+          "aceffect_enemy_30"
+        ],
+        "6": [
+          "aceffect_enemy_27"
+        ],
+        "7": [
+          "aceffect_enemy_30"
+        ],
+        "8": [
+          "aceffect_enemy_27"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_7"
+        ],
+        "12": [
+          "aceffect_enemy_11"
+        ],
+        "13": [
+          "aceffect_enemy_11"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_11"
+        ]
+      }
+    },
+    "mode_multi_hard": {
+      "factor": 1.35,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_6"
+        ],
+        "2": [
+          "aceffect_enemy_7"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_7"
+        ],
+        "5": [
+          "aceffect_enemy_11"
+        ],
+        "6": [
+          "aceffect_enemy_7"
+        ],
+        "7": [
+          "aceffect_enemy_11"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_11"
+        ],
+        "10": [
+          "aceffect_enemy_7"
+        ],
+        "11": [
+          "aceffect_enemy_6"
+        ],
+        "12": [
+          "aceffect_enemy_10"
+        ],
+        "13": [
+          "aceffect_enemy_15"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_10"
+        ]
+      }
+    },
+    "mode_multi_abyss": {
+      "factor": 1.5,
+      "enemy_effects": {
+        "1": [
+          "aceffect_enemy_8"
+        ],
+        "2": [
+          "aceffect_enemy_6"
+        ],
+        "3": [
+          "aceffect_enemy_1"
+        ],
+        "4": [
+          "aceffect_enemy_7"
+        ],
+        "5": [
+          "aceffect_enemy_10"
+        ],
+        "6": [
+          "aceffect_enemy_7"
+        ],
+        "7": [
+          "aceffect_enemy_7"
+        ],
+        "8": [
+          "aceffect_enemy_7"
+        ],
+        "9": [
+          "aceffect_enemy_16"
+        ],
+        "10": [
+          "aceffect_enemy_10"
+        ],
+        "11": [
+          "aceffect_enemy_8"
+        ],
+        "12": [
+          "aceffect_enemy_10"
+        ],
+        "13": [
+          "aceffect_enemy_15"
+        ],
+        "14": [
+          "aceffect_enemy_7"
+        ],
+        "15": [
+          "aceffect_enemy_10"
+        ]
+      }
+    }
+  },
+  "single_difficulty_schedule_by_version": {
+    "_comment": "Per-version difficulty schedules: V3_1_1 (12/02 平衡性1: R15 11.19/2.14/0/0%) and V3_1_1_102 (12/23 平衡性2: R15 13.34/2.15/+15/+15%).",
+    "V3_1_1": {
+      "mode_single_funny": {
+        "factor": 1.0,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_4"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_2"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_1": {
+        "factor": 1.0,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_4"
+          ],
+          "2": [
+            "aceffect_enemy_25"
+          ],
+          "3": [
+            "aceffect_enemy_25"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "5": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_25"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_12"
+          ],
+          "10": [
+            "aceffect_enemy_12"
+          ],
+          "11": [
+            "aceffect_enemy_12"
+          ],
+          "12": [
+            "aceffect_enemy_12"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_28"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_2": {
+        "factor": 1.05,
+        "enemy_effects": {
+          "2": [
+            "aceffect_enemy_25"
+          ],
+          "3": [
+            "aceffect_enemy_25"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "5": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_12"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_12"
+          ],
+          "10": [
+            "aceffect_enemy_12"
+          ],
+          "11": [
+            "aceffect_enemy_12"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_28"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_3": {
+        "factor": 1.1,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_25"
+          ],
+          "2": [
+            "aceffect_enemy_25"
+          ],
+          "3": [
+            "aceffect_enemy_25"
+          ],
+          "4": [
+            "aceffect_enemy_12"
+          ],
+          "5": [
+            "aceffect_enemy_12"
+          ],
+          "6": [
+            "aceffect_enemy_24"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_12"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_24"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_4": {
+        "factor": 1.15,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_25"
+          ],
+          "2": [
+            "aceffect_enemy_12"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_12"
+          ],
+          "5": [
+            "aceffect_enemy_12"
+          ],
+          "6": [
+            "aceffect_enemy_24"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_5": {
+        "factor": 1.2,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_12"
+          ],
+          "2": [
+            "aceffect_enemy_12"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_12"
+          ],
+          "5": [
+            "aceffect_enemy_12"
+          ],
+          "6": [
+            "aceffect_enemy_24"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_6": {
+        "factor": 1.25,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_12"
+          ],
+          "2": [
+            "aceffect_enemy_12"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_28"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_7": {
+        "factor": 1.3,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_12"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_21"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_8": {
+        "factor": 1.3,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_21"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_9": {
+        "factor": 1.35,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_21"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_10": {
+        "factor": 1.35,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_11": {
+        "factor": 1.4,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_12": {
+        "factor": 1.4,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_21"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_27"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_13": {
+        "factor": 1.45,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_27"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_14": {
+        "factor": 1.45,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_15": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_16": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_27"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_17": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_27"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_11"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_38"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_18": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_27"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_11"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_38"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_19": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_7"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_11"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_38"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_20": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_7"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_16"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_27"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_12"
+          ]
+        }
+      },
+      "mode_multi_funny": {
+        "factor": 1.0,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_4"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_2"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_multi_normal": {
+        "factor": 1.2,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_multi_hard": {
+        "factor": 1.35,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_7"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_11"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_38"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_multi_abyss": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_7"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_16"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_27"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_12"
+          ]
+        }
+      }
+    },
+    "V3_1_1_102": {
+      "mode_single_funny": {
+        "factor": 1.0,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_4"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_2"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_1": {
+        "factor": 1.0,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_4"
+          ],
+          "2": [
+            "aceffect_enemy_25"
+          ],
+          "3": [
+            "aceffect_enemy_25"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "5": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_25"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_12"
+          ],
+          "10": [
+            "aceffect_enemy_12"
+          ],
+          "11": [
+            "aceffect_enemy_12"
+          ],
+          "12": [
+            "aceffect_enemy_12"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_28"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_2": {
+        "factor": 1.05,
+        "enemy_effects": {
+          "2": [
+            "aceffect_enemy_25"
+          ],
+          "3": [
+            "aceffect_enemy_25"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "5": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_12"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_12"
+          ],
+          "10": [
+            "aceffect_enemy_12"
+          ],
+          "11": [
+            "aceffect_enemy_12"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_28"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_3": {
+        "factor": 1.1,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_25"
+          ],
+          "2": [
+            "aceffect_enemy_25"
+          ],
+          "3": [
+            "aceffect_enemy_25"
+          ],
+          "4": [
+            "aceffect_enemy_12"
+          ],
+          "5": [
+            "aceffect_enemy_12"
+          ],
+          "6": [
+            "aceffect_enemy_24"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_12"
+          ],
+          "9": [
+            "aceffect_enemy_12"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_24"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_4": {
+        "factor": 1.15,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_25"
+          ],
+          "2": [
+            "aceffect_enemy_12"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_12"
+          ],
+          "5": [
+            "aceffect_enemy_12"
+          ],
+          "6": [
+            "aceffect_enemy_24"
+          ],
+          "7": [
+            "aceffect_enemy_12"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_single_5": {
+        "factor": 1.2,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_12"
+          ],
+          "2": [
+            "aceffect_enemy_12"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_12"
+          ],
+          "5": [
+            "aceffect_enemy_12"
+          ],
+          "6": [
+            "aceffect_enemy_24"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_28"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_6": {
+        "factor": 1.25,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_12"
+          ],
+          "2": [
+            "aceffect_enemy_12"
+          ],
+          "3": [
+            "aceffect_enemy_12"
+          ],
+          "4": [
+            "aceffect_enemy_28"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_28"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_21"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_7": {
+        "factor": 1.3,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_12"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_21"
+          ],
+          "9": [
+            "aceffect_enemy_28"
+          ],
+          "10": [
+            "aceffect_enemy_28"
+          ],
+          "11": [
+            "aceffect_enemy_21"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_8": {
+        "factor": 1.3,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_28"
+          ],
+          "8": [
+            "aceffect_enemy_21"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_9": {
+        "factor": 1.35,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_28"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_21"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_30"
+          ]
+        }
+      },
+      "mode_single_10": {
+        "factor": 1.35,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_21"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_11": {
+        "factor": 1.4,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_28"
+          ],
+          "3": [
+            "aceffect_enemy_28"
+          ],
+          "4": [
+            "aceffect_enemy_21"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_30"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_30"
+          ],
+          "13": [
+            "aceffect_enemy_30"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_12": {
+        "factor": 1.4,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_28"
+          ],
+          "2": [
+            "aceffect_enemy_21"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_27"
+          ],
+          "11": [
+            "aceffect_enemy_27"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_13": {
+        "factor": 1.45,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_30"
+          ],
+          "10": [
+            "aceffect_enemy_27"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_14": {
+        "factor": 1.45,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_15": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_16": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_27"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_single_17": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_27"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_11"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_38"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_16"
+          ]
+        }
+      },
+      "mode_single_18": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_6"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_15",
+            "aceffect_enemy_1"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_6"
+          ],
+          "12": [
+            "aceffect_enemy_16"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_16"
+          ]
+        }
+      },
+      "mode_single_19": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_6"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_15",
+            "aceffect_enemy_1"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_6"
+          ],
+          "12": [
+            "aceffect_enemy_16"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_16"
+          ]
+        }
+      },
+      "mode_single_20": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_6"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_15",
+            "aceffect_enemy_1"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_16"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_32"
+          ],
+          "8": [
+            "aceffect_enemy_30",
+            "aceffect_enemy_26"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_10",
+            "aceffect_enemy_26"
+          ],
+          "11": [
+            "aceffect_enemy_6"
+          ],
+          "12": [
+            "aceffect_enemy_16"
+          ],
+          "13": [
+            "aceffect_enemy_28",
+            "aceffect_enemy_26"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_multi_funny": {
+        "factor": 1.0,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_4"
+          ],
+          "4": [
+            "aceffect_enemy_25"
+          ],
+          "6": [
+            "aceffect_enemy_2"
+          ],
+          "8": [
+            "aceffect_enemy_28"
+          ]
+        }
+      },
+      "mode_multi_normal": {
+        "factor": 1.2,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_30"
+          ],
+          "2": [
+            "aceffect_enemy_27"
+          ],
+          "3": [
+            "aceffect_enemy_30"
+          ],
+          "4": [
+            "aceffect_enemy_27"
+          ],
+          "5": [
+            "aceffect_enemy_30"
+          ],
+          "6": [
+            "aceffect_enemy_27"
+          ],
+          "7": [
+            "aceffect_enemy_30"
+          ],
+          "8": [
+            "aceffect_enemy_27"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_7"
+          ],
+          "11": [
+            "aceffect_enemy_7"
+          ],
+          "12": [
+            "aceffect_enemy_11"
+          ],
+          "13": [
+            "aceffect_enemy_11"
+          ],
+          "14": [
+            "aceffect_enemy_7"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      },
+      "mode_multi_hard": {
+        "factor": 1.35,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_6"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_15",
+            "aceffect_enemy_1"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_11"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_11"
+          ],
+          "8": [
+            "aceffect_enemy_7"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_38"
+          ],
+          "11": [
+            "aceffect_enemy_6"
+          ],
+          "12": [
+            "aceffect_enemy_16"
+          ],
+          "13": [
+            "aceffect_enemy_38"
+          ],
+          "14": [
+            "aceffect_enemy_38"
+          ],
+          "15": [
+            "aceffect_enemy_16"
+          ]
+        }
+      },
+      "mode_multi_abyss": {
+        "factor": 1.5,
+        "enemy_effects": {
+          "1": [
+            "aceffect_enemy_6"
+          ],
+          "2": [
+            "aceffect_enemy_7"
+          ],
+          "3": [
+            "aceffect_enemy_15",
+            "aceffect_enemy_1"
+          ],
+          "4": [
+            "aceffect_enemy_7"
+          ],
+          "5": [
+            "aceffect_enemy_16"
+          ],
+          "6": [
+            "aceffect_enemy_7"
+          ],
+          "7": [
+            "aceffect_enemy_32"
+          ],
+          "8": [
+            "aceffect_enemy_30",
+            "aceffect_enemy_26"
+          ],
+          "9": [
+            "aceffect_enemy_11"
+          ],
+          "10": [
+            "aceffect_enemy_10",
+            "aceffect_enemy_26"
+          ],
+          "11": [
+            "aceffect_enemy_6"
+          ],
+          "12": [
+            "aceffect_enemy_16"
+          ],
+          "13": [
+            "aceffect_enemy_28",
+            "aceffect_enemy_26"
+          ],
+          "14": [
+            "aceffect_enemy_27"
+          ],
+          "15": [
+            "aceffect_enemy_11"
+          ]
+        }
+      }
+    }
+  },
+  "named_reward_pools": {
+    "_comment": "Weighted reward pools referenced by bond/garrison blackboards, reconstructed verbatim from official Chinese descriptions.",
+    "pool_equip_vict": [
+      {
+        "id": "chess_item_2_03_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_3_08_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_3_09_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_4_05_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_5_07_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_6_11_e_a",
+        "weight": 2.5
+      }
+    ],
+    "pool_equip_vict_base": [
+      {
+        "id": "chess_item_1_01_e_a",
+        "weight": 50
+      },
+      {
+        "id": "chess_item_2_03_e_a",
+        "weight": 10
+      },
+      {
+        "id": "chess_item_3_08_e_a",
+        "weight": 10
+      },
+      {
+        "id": "chess_item_3_09_e_a",
+        "weight": 10
+      },
+      {
+        "id": "chess_item_4_05_e_a",
+        "weight": 10
+      },
+      {
+        "id": "chess_item_5_07_e_a",
+        "weight": 10
+      }
+    ],
+    "pool_equip_vict_golden": [
+      {
+        "id": "chess_item_2_03_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_3_08_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_3_09_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_4_05_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_5_07_e_a",
+        "weight": 19.5
+      },
+      {
+        "id": "chess_item_6_11_e_a",
+        "weight": 2.5
+      }
+    ],
+    "pool_equip_kjeragbond2": [
+      {
+        "id": "chess_item_4_10_e_a",
+        "weight": 100
+      }
+    ],
+    "pool_equip_sargon_coin": [
+      {
+        "id": "chess_item_1_03_e_a",
+        "weight": 30
+      },
+      {
+        "id": "chess_item_2_04_e_a",
+        "weight": 60
+      },
+      {
+        "id": "chess_item_5_03_e_a",
+        "weight": 10
+      }
+    ],
+    "pool_equip_garrison_119": [
+      {
+        "id": "chess_item_2_10_e_a",
+        "weight": 1
+      },
+      {
+        "id": "chess_item_3_02_e_a",
+        "weight": 1
+      },
+      {
+        "id": "chess_item_1_04_e_a",
+        "weight": 1
+      }
+    ],
+    "pool_chess_glady": [
+      {
+        "id": "chess_char_1_03_a",
+        "weight": 25
+      },
+      {
+        "id": "chess_char_2_24_a",
+        "weight": 25
+      },
+      {
+        "id": "chess_char_3_10_a",
+        "weight": 25
+      },
+      {
+        "id": "chess_char_3_11_a",
+        "weight": 25
+      }
+    ]
+  },
+  "sp_prepare_pools": {
+    "_comment": "Exact verified R3 / R9 / R11 SP_PREPARE choice pools (flat ID sets + exact empirically weighted 6-card groups: 40 R3 normal, 156 R9 boss, 24 R11 elite, 15 R11 buff, 66 R11 equip) and R11 category sample weights.",
+    "r3_bounty_normal": [
+      "enemyeffect_10_4",
+      "enemyeffect_10_5",
+      "enemyeffect_10_6",
+      "enemyeffect_11_4",
+      "enemyeffect_11_5",
+      "enemyeffect_11_6",
+      "enemyeffect_12_4",
+      "enemyeffect_12_5",
+      "enemyeffect_12_6",
+      "enemyeffect_12_9",
+      "enemyeffect_13_4",
+      "enemyeffect_13_5",
+      "enemyeffect_13_6",
+      "enemyeffect_13_9",
+      "enemyeffect_14_4",
+      "enemyeffect_14_5",
+      "enemyeffect_14_6",
+      "enemyeffect_15_4",
+      "enemyeffect_15_5",
+      "enemyeffect_15_6",
+      "enemyeffect_17_1",
+      "enemyeffect_17_2",
+      "enemyeffect_17_3",
+      "enemyeffect_17_4",
+      "enemyeffect_17_5",
+      "enemyeffect_17_6",
+      "enemyeffect_17_7",
+      "enemyeffect_18_1",
+      "enemyeffect_18_2",
+      "enemyeffect_18_3",
+      "enemyeffect_18_4",
+      "enemyeffect_18_5",
+      "enemyeffect_18_6",
+      "enemyeffect_18_7",
+      "enemyeffect_19_1",
+      "enemyeffect_19_2",
+      "enemyeffect_19_3",
+      "enemyeffect_19_4",
+      "enemyeffect_19_5",
+      "enemyeffect_19_6",
+      "enemyeffect_20_1",
+      "enemyeffect_20_2",
+      "enemyeffect_20_3",
+      "enemyeffect_20_4",
+      "enemyeffect_20_5",
+      "enemyeffect_20_6",
+      "enemyeffect_20_7"
+    ],
+    "r9_bounty_boss": [
+      "enemyeffect_5_1",
+      "enemyeffect_b_1",
+      "enemyeffect_b_10",
+      "enemyeffect_b_11",
+      "enemyeffect_b_12",
+      "enemyeffect_b_13",
+      "enemyeffect_b_14",
+      "enemyeffect_b_16",
+      "enemyeffect_b_17",
+      "enemyeffect_b_18",
+      "enemyeffect_b_19",
+      "enemyeffect_b_2",
+      "enemyeffect_b_20",
+      "enemyeffect_b_21",
+      "enemyeffect_b_22",
+      "enemyeffect_b_23",
+      "enemyeffect_b_24",
+      "enemyeffect_b_3",
+      "enemyeffect_b_4",
+      "enemyeffect_b_5",
+      "enemyeffect_b_6",
+      "enemyeffect_b_8",
+      "enemyeffect_b_9"
+    ],
+    "r11_bounty_elite": [
+      "enemyeffect_10_7",
+      "enemyeffect_10_8",
+      "enemyeffect_11_7",
+      "enemyeffect_11_8",
+      "enemyeffect_12_7",
+      "enemyeffect_12_8",
+      "enemyeffect_13_7",
+      "enemyeffect_13_8",
+      "enemyeffect_14_7",
+      "enemyeffect_14_8",
+      "enemyeffect_15_7",
+      "enemyeffect_15_8",
+      "enemyeffect_16_1",
+      "enemyeffect_16_10",
+      "enemyeffect_16_11",
+      "enemyeffect_16_12",
+      "enemyeffect_16_13",
+      "enemyeffect_16_2",
+      "enemyeffect_16_3",
+      "enemyeffect_16_4",
+      "enemyeffect_16_5",
+      "enemyeffect_16_6",
+      "enemyeffect_16_7",
+      "enemyeffect_16_8",
+      "enemyeffect_16_9"
+    ],
+    "r11_buff_select": [
+      "allybuff_select_1",
+      "allybuff_select_11",
+      "allybuff_select_2_1",
+      "allybuff_select_2_10",
+      "allybuff_select_2_11",
+      "allybuff_select_2_2",
+      "allybuff_select_2_3",
+      "allybuff_select_2_4",
+      "allybuff_select_2_6",
+      "allybuff_select_2_7",
+      "allybuff_select_2_8",
+      "allybuff_select_2_9",
+      "allybuff_select_3",
+      "allybuff_select_4",
+      "allybuff_select_5",
+      "allybuff_select_6",
+      "allybuff_select_7_1",
+      "allybuff_select_7_10",
+      "allybuff_select_7_2",
+      "allybuff_select_7_3",
+      "allybuff_select_7_4",
+      "allybuff_select_7_5",
+      "allybuff_select_7_6",
+      "allybuff_select_7_8",
+      "allybuff_select_7_9"
+    ],
+    "r11_equip_supply": [
+      "chess_item_1_01_e_a",
+      "chess_item_1_03_e_a",
+      "chess_item_2_01_e_a",
+      "chess_item_2_09_e_a",
+      "chess_item_2_10_e_a",
+      "chess_item_3_07_e_a",
+      "chess_item_3_11_e_a",
+      "chess_item_3_14_e_a",
+      "chess_item_3_16_e_a",
+      "chess_item_4_01_e_a",
+      "chess_item_4_02_e_a",
+      "chess_item_4_08_e_a",
+      "chess_item_4_11_e_a",
+      "chess_item_4_12_e_a",
+      "chess_item_4_13_e_a",
+      "chess_item_4_14_e_a",
+      "chess_item_5_01_e_a",
+      "chess_item_5_02_e_a",
+      "chess_item_5_03_e_a",
+      "chess_item_5_04_e_a",
+      "chess_item_5_05_e_a",
+      "chess_item_5_06_e_a",
+      "chess_item_5_09_e_a",
+      "chess_item_5_10_e_a",
+      "chess_item_5_11_e_a",
+      "chess_item_5_12_e_a",
+      "chess_item_6_01_e_a",
+      "chess_item_6_02_e_a",
+      "chess_item_6_03_e_a",
+      "chess_item_6_05_e_a",
+      "chess_item_6_07_e_a",
+      "chess_item_6_09_e_a",
+      "chess_item_6_11_e_a"
+    ],
+    "r11_type_sample_weights": {
+      "equip_supply": 67,
+      "bounty_elite": 40,
+      "buff_select": 15
+    },
+    "r3_bounty_normal_groups": [
+      {
+        "ids": [
+          "enemyeffect_19_1",
+          "enemyeffect_19_2",
+          "enemyeffect_19_3",
+          "enemyeffect_19_4",
+          "enemyeffect_19_5",
+          "enemyeffect_19_6"
+        ],
+        "weight": 10
+      },
+      {
+        "ids": [
+          "enemyeffect_12_4",
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_15_4",
+          "enemyeffect_18_7",
+          "enemyeffect_20_4"
+        ],
+        "weight": 4
+      },
+      {
+        "ids": [
+          "enemyeffect_17_1",
+          "enemyeffect_17_2",
+          "enemyeffect_17_3",
+          "enemyeffect_17_4",
+          "enemyeffect_17_5",
+          "enemyeffect_17_7"
+        ],
+        "weight": 3
+      },
+      {
+        "ids": [
+          "enemyeffect_18_1",
+          "enemyeffect_18_2",
+          "enemyeffect_18_3",
+          "enemyeffect_18_5",
+          "enemyeffect_18_6",
+          "enemyeffect_18_7"
+        ],
+        "weight": 3
+      },
+      {
+        "ids": [
+          "enemyeffect_10_5",
+          "enemyeffect_12_4",
+          "enemyeffect_13_9",
+          "enemyeffect_14_5",
+          "enemyeffect_17_7",
+          "enemyeffect_20_7"
+        ],
+        "weight": 3
+      },
+      {
+        "ids": [
+          "enemyeffect_10_6",
+          "enemyeffect_11_4",
+          "enemyeffect_12_4",
+          "enemyeffect_13_5",
+          "enemyeffect_17_6",
+          "enemyeffect_20_6"
+        ],
+        "weight": 3
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_10_6",
+          "enemyeffect_11_6",
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_17_7"
+        ],
+        "weight": 3
+      },
+      {
+        "ids": [
+          "enemyeffect_10_6",
+          "enemyeffect_11_4",
+          "enemyeffect_12_4",
+          "enemyeffect_14_4",
+          "enemyeffect_17_6",
+          "enemyeffect_20_6"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_10_6",
+          "enemyeffect_11_6",
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_14_5"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_11_4",
+          "enemyeffect_12_5",
+          "enemyeffect_13_9",
+          "enemyeffect_15_6",
+          "enemyeffect_20_1",
+          "enemyeffect_20_5"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_17_1",
+          "enemyeffect_17_3",
+          "enemyeffect_17_4",
+          "enemyeffect_17_5",
+          "enemyeffect_17_6",
+          "enemyeffect_17_7"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_17_2",
+          "enemyeffect_17_3",
+          "enemyeffect_17_4",
+          "enemyeffect_17_5",
+          "enemyeffect_17_6",
+          "enemyeffect_17_7"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_17_1",
+          "enemyeffect_17_2",
+          "enemyeffect_17_3",
+          "enemyeffect_17_4",
+          "enemyeffect_17_5",
+          "enemyeffect_17_6"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_6",
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_14_5",
+          "enemyeffect_15_5"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_18_1",
+          "enemyeffect_18_3",
+          "enemyeffect_18_4",
+          "enemyeffect_18_5",
+          "enemyeffect_18_6",
+          "enemyeffect_18_7"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_12_6",
+          "enemyeffect_15_5",
+          "enemyeffect_18_7",
+          "enemyeffect_20_2",
+          "enemyeffect_20_7"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_17_1",
+          "enemyeffect_17_2",
+          "enemyeffect_17_4",
+          "enemyeffect_17_5",
+          "enemyeffect_17_6",
+          "enemyeffect_17_7"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_18_1",
+          "enemyeffect_18_2",
+          "enemyeffect_18_4",
+          "enemyeffect_18_5",
+          "enemyeffect_18_6",
+          "enemyeffect_18_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_5",
+          "enemyeffect_12_4",
+          "enemyeffect_13_9",
+          "enemyeffect_15_4",
+          "enemyeffect_17_7",
+          "enemyeffect_20_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_4",
+          "enemyeffect_12_5",
+          "enemyeffect_13_9",
+          "enemyeffect_15_6",
+          "enemyeffect_20_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_4",
+          "enemyeffect_12_5",
+          "enemyeffect_13_9",
+          "enemyeffect_20_1",
+          "enemyeffect_20_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_18_1",
+          "enemyeffect_18_2",
+          "enemyeffect_18_3",
+          "enemyeffect_18_4",
+          "enemyeffect_18_5",
+          "enemyeffect_18_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_18_1",
+          "enemyeffect_18_2",
+          "enemyeffect_18_3",
+          "enemyeffect_18_4",
+          "enemyeffect_18_6",
+          "enemyeffect_18_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_4",
+          "enemyeffect_12_5",
+          "enemyeffect_13_9",
+          "enemyeffect_15_6",
+          "enemyeffect_20_1"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_6",
+          "enemyeffect_12_4",
+          "enemyeffect_13_5",
+          "enemyeffect_14_4",
+          "enemyeffect_17_6",
+          "enemyeffect_20_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_6",
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_14_5",
+          "enemyeffect_17_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_12_4",
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_14_6",
+          "enemyeffect_18_7",
+          "enemyeffect_20_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_5",
+          "enemyeffect_11_4",
+          "enemyeffect_11_5",
+          "enemyeffect_12_5",
+          "enemyeffect_13_6",
+          "enemyeffect_20_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_11_5",
+          "enemyeffect_12_6",
+          "enemyeffect_15_5",
+          "enemyeffect_18_7",
+          "enemyeffect_20_2",
+          "enemyeffect_20_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_5",
+          "enemyeffect_11_4",
+          "enemyeffect_11_5",
+          "enemyeffect_12_5",
+          "enemyeffect_15_4",
+          "enemyeffect_20_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_5",
+          "enemyeffect_11_5",
+          "enemyeffect_12_5",
+          "enemyeffect_13_6",
+          "enemyeffect_15_4",
+          "enemyeffect_20_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_4",
+          "enemyeffect_12_5",
+          "enemyeffect_15_6",
+          "enemyeffect_20_1",
+          "enemyeffect_20_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_12_4",
+          "enemyeffect_12_9",
+          "enemyeffect_14_6",
+          "enemyeffect_15_4",
+          "enemyeffect_18_7",
+          "enemyeffect_20_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_5",
+          "enemyeffect_12_6",
+          "enemyeffect_15_5",
+          "enemyeffect_18_7",
+          "enemyeffect_20_2"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_11_6",
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_15_5",
+          "enemyeffect_17_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_12_9",
+          "enemyeffect_13_4",
+          "enemyeffect_14_6",
+          "enemyeffect_15_4",
+          "enemyeffect_18_7",
+          "enemyeffect_20_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_6",
+          "enemyeffect_11_6",
+          "enemyeffect_12_9",
+          "enemyeffect_14_5",
+          "enemyeffect_15_5",
+          "enemyeffect_17_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_5",
+          "enemyeffect_13_9",
+          "enemyeffect_14_5",
+          "enemyeffect_15_4",
+          "enemyeffect_17_7",
+          "enemyeffect_20_7"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_4",
+          "enemyeffect_12_5",
+          "enemyeffect_13_9",
+          "enemyeffect_15_6",
+          "enemyeffect_20_1",
+          "enemyeffect_20_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_12_4",
+          "enemyeffect_13_9",
+          "enemyeffect_14_5",
+          "enemyeffect_15_4",
+          "enemyeffect_17_7",
+          "enemyeffect_20_7"
+        ],
+        "weight": 1
+      }
+    ],
+    "r9_bounty_boss_groups": [
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_18",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_3"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_8"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_16",
+          "enemyeffect_b_18",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_19",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_3",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_2",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_24"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_16",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_23",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_16",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_16",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_24",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_21"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_17",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_19",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_19",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_20",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_19",
+          "enemyeffect_b_24",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_19",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_19",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_16",
+          "enemyeffect_b_18",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_16",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_24",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_18",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_3_3",
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_3",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_2",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_2",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_14",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_8",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_3",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_3_3",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_18",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_20",
+          "enemyeffect_b_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_24",
+          "enemyeffect_b_3",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_24",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_21",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_13",
+          "enemyeffect_b_4",
+          "enemyeffect_b_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_23",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_11",
+          "enemyeffect_b_13",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_14",
+          "enemyeffect_b_23",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_18",
+          "enemyeffect_b_2",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_22",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_17",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_10",
+          "enemyeffect_b_13",
+          "enemyeffect_b_20",
+          "enemyeffect_b_3",
+          "enemyeffect_b_5",
+          "enemyeffect_b_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_2",
+          "enemyeffect_b_21",
+          "enemyeffect_b_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_10",
+          "enemyeffect_b_12",
+          "enemyeffect_b_24",
+          "enemyeffect_b_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_5_1",
+          "enemyeffect_b_1",
+          "enemyeffect_b_10",
+          "enemyeffect_b_14",
+          "enemyeffect_b_3",
+          "enemyeffect_b_9"
+        ],
+        "weight": 1
+      }
+    ],
+    "r11_bounty_elite_groups": [
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_13_7",
+          "enemyeffect_14_8",
+          "enemyeffect_16_10",
+          "enemyeffect_16_12",
+          "enemyeffect_16_8"
+        ],
+        "weight": 8
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_12_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_10",
+          "enemyeffect_16_4"
+        ],
+        "weight": 3
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_14_8",
+          "enemyeffect_15_8",
+          "enemyeffect_16_11",
+          "enemyeffect_16_5"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_8",
+          "enemyeffect_11_7",
+          "enemyeffect_12_7",
+          "enemyeffect_14_7",
+          "enemyeffect_16_12",
+          "enemyeffect_16_6"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_10",
+          "enemyeffect_16_11",
+          "enemyeffect_16_4"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_12_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_10",
+          "enemyeffect_16_11",
+          "enemyeffect_16_4"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_12_7",
+          "enemyeffect_14_8",
+          "enemyeffect_16_11",
+          "enemyeffect_16_5"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_13_8",
+          "enemyeffect_14_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_3"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_8",
+          "enemyeffect_12_8",
+          "enemyeffect_13_7",
+          "enemyeffect_16_13",
+          "enemyeffect_16_2"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_12_7",
+          "enemyeffect_15_8",
+          "enemyeffect_16_11",
+          "enemyeffect_16_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_12_7",
+          "enemyeffect_14_8",
+          "enemyeffect_15_8",
+          "enemyeffect_16_11"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_12_7",
+          "enemyeffect_14_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_1",
+          "enemyeffect_16_12",
+          "enemyeffect_16_13"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_11_8",
+          "enemyeffect_12_8",
+          "enemyeffect_13_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_13",
+          "enemyeffect_16_2"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_12_7",
+          "enemyeffect_14_8",
+          "enemyeffect_15_8",
+          "enemyeffect_16_11",
+          "enemyeffect_16_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_8",
+          "enemyeffect_12_8",
+          "enemyeffect_13_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_13"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_13_8",
+          "enemyeffect_14_7",
+          "enemyeffect_16_3",
+          "enemyeffect_16_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_8",
+          "enemyeffect_13_7",
+          "enemyeffect_13_8",
+          "enemyeffect_14_7",
+          "enemyeffect_16_7",
+          "enemyeffect_16_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_11_8",
+          "enemyeffect_12_7",
+          "enemyeffect_14_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_1",
+          "enemyeffect_16_13"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_11_7",
+          "enemyeffect_13_8",
+          "enemyeffect_14_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_3",
+          "enemyeffect_16_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_8",
+          "enemyeffect_11_7",
+          "enemyeffect_13_7",
+          "enemyeffect_13_8",
+          "enemyeffect_14_7",
+          "enemyeffect_16_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_12_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_11",
+          "enemyeffect_16_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_12_7",
+          "enemyeffect_14_8",
+          "enemyeffect_15_8",
+          "enemyeffect_16_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_10_7",
+          "enemyeffect_11_7",
+          "enemyeffect_14_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_3",
+          "enemyeffect_16_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "enemyeffect_11_8",
+          "enemyeffect_14_7",
+          "enemyeffect_15_7",
+          "enemyeffect_16_1",
+          "enemyeffect_16_12",
+          "enemyeffect_16_13"
+        ],
+        "weight": 1
+      }
+    ],
+    "r11_buff_select_groups": [
+      {
+        "ids": [
+          "allybuff_select_2_11",
+          "allybuff_select_3",
+          "allybuff_select_4",
+          "allybuff_select_7_6",
+          "allybuff_select_7_8",
+          "allybuff_select_7_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_1",
+          "allybuff_select_2_10",
+          "allybuff_select_3",
+          "allybuff_select_4",
+          "allybuff_select_7_10",
+          "allybuff_select_7_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_1",
+          "allybuff_select_2_2",
+          "allybuff_select_2_6",
+          "allybuff_select_4",
+          "allybuff_select_5",
+          "allybuff_select_7_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_2_10",
+          "allybuff_select_2_2",
+          "allybuff_select_2_4",
+          "allybuff_select_3",
+          "allybuff_select_7_1",
+          "allybuff_select_7_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_1",
+          "allybuff_select_2_4",
+          "allybuff_select_2_9",
+          "allybuff_select_3",
+          "allybuff_select_4",
+          "allybuff_select_7_9"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_11",
+          "allybuff_select_2_7",
+          "allybuff_select_4",
+          "allybuff_select_4",
+          "allybuff_select_5",
+          "allybuff_select_7_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_2_1",
+          "allybuff_select_4",
+          "allybuff_select_6",
+          "allybuff_select_7_2",
+          "allybuff_select_7_5",
+          "allybuff_select_7_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_2_1",
+          "allybuff_select_2_2",
+          "allybuff_select_2_3",
+          "allybuff_select_3",
+          "allybuff_select_3",
+          "allybuff_select_5"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_1",
+          "allybuff_select_1",
+          "allybuff_select_11",
+          "allybuff_select_2_11",
+          "allybuff_select_3",
+          "allybuff_select_7_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_2_10",
+          "allybuff_select_2_3",
+          "allybuff_select_2_4",
+          "allybuff_select_7_2",
+          "allybuff_select_7_3",
+          "allybuff_select_7_4"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_1",
+          "allybuff_select_2_2",
+          "allybuff_select_3",
+          "allybuff_select_6",
+          "allybuff_select_7_1",
+          "allybuff_select_7_3"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_2_11",
+          "allybuff_select_2_4",
+          "allybuff_select_2_8",
+          "allybuff_select_5",
+          "allybuff_select_7_4",
+          "allybuff_select_7_8"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_11",
+          "allybuff_select_2_1",
+          "allybuff_select_2_3",
+          "allybuff_select_4",
+          "allybuff_select_6",
+          "allybuff_select_7_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_1",
+          "allybuff_select_3",
+          "allybuff_select_4",
+          "allybuff_select_6",
+          "allybuff_select_7_3",
+          "allybuff_select_7_6"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "allybuff_select_1",
+          "allybuff_select_1",
+          "allybuff_select_2_1",
+          "allybuff_select_2_8",
+          "allybuff_select_4",
+          "allybuff_select_6"
+        ],
+        "weight": 1
+      }
+    ],
+    "r11_equip_supply_groups": [
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_6_02_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 2
+      },
+      {
+        "ids": [
+          "chess_item_4_14_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_06_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_5_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_08_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_6_02_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_4_08_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_16_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_16_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_07_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_06_e_a",
+          "chess_item_5_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_16_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_4_08_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_6_01_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_4_08_e_a",
+          "chess_item_4_13_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_6_07_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_4_12_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_4_08_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_5_06_e_a",
+          "chess_item_5_12_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_05_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_4_13_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_4_13_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_4_01_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_10_e_a",
+          "chess_item_6_02_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_6_07_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_09_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_6_01_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_01_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_13_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_6_07_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_4_13_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_10_e_a",
+          "chess_item_6_01_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_6_01_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_6_07_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_6_09_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_01_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_04_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_5_03_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_6_01_e_a",
+          "chess_item_6_02_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_6_02_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_06_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_06_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_4_13_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_05_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_12_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_2_09_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_4_11_e_a",
+          "chess_item_5_02_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_05_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_5_06_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_10_e_a",
+          "chess_item_6_02_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_06_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_12_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_5_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_06_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_6_02_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_5_12_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_4_13_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_6_01_e_a",
+          "chess_item_6_02_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_07_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_13_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_5_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_5_04_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_07_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_6_02_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_11_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_07_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_5_11_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_3_16_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_5_01_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_6_09_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_4_12_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_2_01_e_a",
+          "chess_item_2_10_e_a",
+          "chess_item_3_07_e_a",
+          "chess_item_3_14_e_a",
+          "chess_item_3_14_e_a",
+          "chess_item_4_02_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_5_03_e_a",
+          "chess_item_5_05_e_a",
+          "chess_item_6_01_e_a",
+          "chess_item_6_03_e_a",
+          "chess_item_6_05_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_4_01_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_09_e_a",
+          "chess_item_6_02_e_a",
+          "chess_item_6_03_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_3_16_e_a",
+          "chess_item_5_04_e_a",
+          "chess_item_5_06_e_a"
+        ],
+        "weight": 1
+      },
+      {
+        "ids": [
+          "chess_item_1_03_e_a",
+          "chess_item_3_11_e_a",
+          "chess_item_4_01_e_a",
+          "chess_item_4_14_e_a",
+          "chess_item_6_07_e_a",
+          "chess_item_6_11_e_a"
+        ],
+        "weight": 1
+      }
+    ]
+  },
+  "band_random_exclude_effect_ids": [
+    "aceffect_band_103",
+    "aceffect_band_104",
+    "aceffect_band_13",
+    "aceffect_band_14",
+    "aceffect_band_15",
+    "aceffect_band_16",
+    "aceffect_band_18",
+    "aceffect_band_19",
+    "aceffect_band_29",
+    "aceffect_band_30",
+    "aceffect_band_53",
+    "aceffect_band_61",
+    "aceffect_band_62",
+    "aceffect_band_65",
+    "aceffect_band_66",
+    "aceffect_band_69",
+    "aceffect_band_7",
+    "aceffect_band_72",
+    "aceffect_band_77",
+    "aceffect_band_8",
+    "aceffect_band_83",
+    "aceffect_band_88",
+    "aceffect_band_93"
+  ],
+  "sandbox_overrides": {
+    "_comment": "Optional fun / testing overrides. Set enabled=true (or pass overrides dict to AutoChessCatalog.load) to activate.",
+    "enabled": false,
+    "infinite_refresh": false,
+    "bonus_gold": 0,
+    "start_shop_level": 1,
+    "coin_carry_over": false,
+    "god_mode_no_hp_loss": false,
+    "free_upgrade": false
+  }
+}

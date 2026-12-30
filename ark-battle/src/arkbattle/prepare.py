@@ -71,6 +71,7 @@ class BattleSpec:
     custom_scripts: list[dict[str, str]] | None = None
     custom_manifest: dict[str, Any] | None = None
     custom_manifest_path: str | Path | None = None
+    pack_ids: list[str] | None = None
     extra_enemies: list[str] | None = None
     extra_skills: list[str] | None = None
     extra_buffs: list[str] | None = None
@@ -84,6 +85,7 @@ class BattleSpec:
     level_overrides: dict[str, Any] | None = None
     rune_packages: list[dict[str, Any]] | None = None
     roguelike: dict[str, Any] | None = None
+    autochess: dict[str, Any] | None = None
     pre_lua: str = ""
     seed: int = 123456
     skip_avg: bool = True
@@ -253,6 +255,12 @@ def extract_battle_dep_atoms(
         st_type_int = int(raw_st_type or 0)
     atoms.add(("stage_type", st_type_int))
     atoms.add(("roguelike", _canonical_json(sandbox_cfg.get("roguelike") or {})))
+    if sandbox_cfg.get("autochess"):
+        ac_atom = dict(sandbox_cfg["autochess"])
+        ac_atom.pop("server_address", None)
+        ac_atom.pop("server_token", None)
+        ac_atom.pop("scene_id", None)
+        atoms.add(("autochess", _canonical_json(ac_atom)))
 
     for rp in sandbox_cfg.get("rune_packages") or []:
         atoms.add(("rune_pkg", _canonical_json(rp)))
@@ -446,6 +454,47 @@ def _rewrite_manifest_to_sandbox_wine_paths(manifest: dict[str, Any], *, state: 
     return rewrite_manifest_paths(manifest, _transform, in_place=True)
 
 
+def resolve_battle_spec_packs(spec: BattleSpec, *, state: Path = STATE) -> BattleSpec:
+    """Expand ``spec.pack_ids`` and any manifest declaring ``pack.requires`` via ``LaunchAssembler``."""
+    needs_pack_assembly = bool(spec.pack_ids)
+    if not needs_pack_assembly and spec.custom_manifest_path is not None:
+        cand_mf = Path(spec.custom_manifest_path).resolve()
+        if cand_mf.is_file():
+            if cand_mf.name == "pack.json" or cand_mf.name.endswith(".pack.json"):
+                needs_pack_assembly = True
+            else:
+                try:
+                    raw_peek = json.loads(cand_mf.read_text(encoding="utf-8"))
+                    p_meta = raw_peek.get("pack") if isinstance(raw_peek, Mapping) else None
+                    if isinstance(p_meta, Mapping) and (p_meta.get("requires") or p_meta.get("optional_requires")):
+                        needs_pack_assembly = True
+                except (OSError, ValueError):
+                    pass
+
+    if not needs_pack_assembly:
+        return spec
+
+    from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackRegistry, PackResolutionError
+
+    refs: list[str | Path] = []
+    if spec.custom_manifest_path is not None:
+        refs.append(Path(spec.custom_manifest_path).resolve())
+    for pid in spec.pack_ids or ():
+        s_pid = str(pid or "").strip()
+        if s_pid and s_pid not in refs:
+            refs.append(s_pid)
+    assembled = LaunchAssembler(PackRegistry.default()).assemble(
+        AssemblyRequest(
+            mode=spec.mode,
+            pack_refs=refs,
+            out_dir=Path(state).resolve() / "sandbox" / "assembled_manifests",
+        )
+    )
+    if not assembled.ok:
+        raise PackResolutionError("; ".join(assembled.error_messages), assembled.errors)
+    return assembled.apply_to_battle_spec(spec)
+
+
 def prepare_battle_config(
     spec: BattleSpec,
     *,
@@ -459,6 +508,8 @@ def prepare_battle_config(
 ) -> tuple[Path, dict[str, Any], dict[str, str], dict[str, Any]]:
     """Prepare battle config & AB deployment closure from a ``BattleSpec``."""
     state = Path(state).resolve()
+    spec = resolve_battle_spec_packs(spec, state=state)
+
     if spec.operators is None:
         operators: list[str | dict[str, Any]] = (
             []
@@ -567,6 +618,7 @@ def prepare_battle_config(
             ("projectiles", all_extra_projectiles),
             ("effects", all_extra_effects),
             ("skins", all_extra_skins),
+            ("buffs", all_extra_buffs),
         ):
             for val in preload_doc.get(key) or []:
                 _append_unique(dst, val)
@@ -687,6 +739,13 @@ def prepare_battle_config(
         sandbox_cfg["rune_packages"] = normalize_rune_packages(spec.rune_packages)
     if spec.roguelike:
         sandbox_cfg["roguelike"] = dict(spec.roguelike)
+    if spec.autochess:
+        ac_cfg = dict(spec.autochess)
+        sandbox_cfg["autochess"] = ac_cfg
+        if sandbox_cfg.get("mode", "DEFAULT") == "DEFAULT":
+            sandbox_cfg["mode"] = "AUTOCHESS"
+        if not sandbox_cfg.get("game_tag"):
+            sandbox_cfg["game_tag"] = "autochess"
 
     lua_parts: list[str] = []
     if spec.skip_avg:
@@ -730,7 +789,17 @@ def prepare_battle_config(
     if spec.pre_lua:
         lua_parts.append(spec.pre_lua)
     if lua_parts:
-        sandbox_cfg["pre_battle_lua"] = "\n".join(lua_parts)
+        combined_lua = "\n".join(lua_parts)
+        if len(combined_lua.encode("utf-8")) > 3500:
+            lua_dir = state / "sandbox" / "lua"
+            lua_dir.mkdir(parents=True, exist_ok=True)
+            lua_bytes = combined_lua.encode("utf-8")
+            lua_hash = hashlib.sha256(lua_bytes).hexdigest()[:16]
+            lua_path = lua_dir / f"pre_battle_{lua_hash}.lua"
+            _write_if_changed(lua_path, lua_bytes)
+            sandbox_cfg["pre_battle_lua_path"] = to_wine_path(lua_path)
+        else:
+            sandbox_cfg["pre_battle_lua"] = combined_lua
     if spec.fast_opening:
         sandbox_cfg["fast_opening"] = True
 

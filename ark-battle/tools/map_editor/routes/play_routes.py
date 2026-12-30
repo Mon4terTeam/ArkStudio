@@ -63,6 +63,9 @@ def handle_play_post(handler: Any, state: Any, path: str, body: Mapping[str, Any
         raw_proj_mfs = body.get("project_custom_manifests")
         proj_mfs = [str(x) for x in raw_proj_mfs] if isinstance(raw_proj_mfs, list) else []
 
+        raw_pack_ids = body.get("pack_ids")
+        pack_ids = [str(x).strip() for x in raw_pack_ids if str(x).strip()] if isinstance(raw_pack_ids, list) else []
+
         raw_sel = body.get("selected_affix_ids")
         sel_ids = [str(x) for x in raw_sel] if isinstance(raw_sel, list) else None
         difficulty = str(body.get("difficulty") or "NORMAL")
@@ -79,6 +82,7 @@ def handle_play_post(handler: Any, state: Any, path: str, body: Mapping[str, Any
                 squad=raw_squad,
                 compile_project_fn=lambda p, **kw: compile_project(p, theme_packs_root=state.theme_packs_root, **kw),
                 project_custom_manifests=proj_mfs,
+                pack_ids=pack_ids,
                 mode=mode,
                 display=str(body.get("display") or "").strip() or None,
                 seed=int(body.get("seed", 123456) or 123456),

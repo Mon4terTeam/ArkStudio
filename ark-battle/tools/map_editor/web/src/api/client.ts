@@ -424,4 +424,404 @@ export const editorApi = {
   ): Promise<{ ok: boolean; status?: SetupStatusResponse; job?: SetupJobState; error?: string }> {
     return apiPost("/api/setup/run", { action, client_dir: client_dir ?? "" });
   },
+
+  // Local AutoChess (卫戍协议) Launcher
+  async fetchAutoChessCatalog(versionId?: string): Promise<AutoChessCatalogResponse> {
+    const q = versionId ? `?version_id=${encodeURIComponent(versionId)}` : "";
+    return apiGet<AutoChessCatalogResponse>(`/api/autochess/catalog${q}`);
+  },
+
+  async fetchAutoChessBanPlan(params: {
+    mode_id: string;
+    seed: number;
+    group_choice?: number;
+    version_id?: string | null;
+  }): Promise<AutoChessBanPlanResponse> {
+    const q = new URLSearchParams({
+      mode_id: params.mode_id,
+      seed: String(params.seed),
+      group_choice: String(params.group_choice ?? 0),
+    });
+    if (params.version_id) q.set("version_id", params.version_id);
+    return apiGet<AutoChessBanPlanResponse>(`/api/autochess/ban-plan?${q.toString()}`);
+  },
+
+  async fetchAutoChessStatus(): Promise<AutoChessStatusResponse> {
+    return apiGet<AutoChessStatusResponse>("/api/autochess/status");
+  },
+
+  async launchAutoChess(payload: AutoChessLaunchRequest): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/launch", payload);
+  },
+
+  async stopAutoChess(): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/stop", {});
+  },
+
+  // Unified Packs (`ark-pack-v1`)
+  async fetchPacks(params?: { mode?: string; kind?: string; tag?: string }): Promise<PackListResponse> {
+    const q = new URLSearchParams();
+    if (params?.mode) q.set("mode", params.mode);
+    if (params?.kind) q.set("kind", params.kind);
+    if (params?.tag) q.set("tag", params.tag);
+    const qs = q.toString();
+    return apiGet<PackListResponse>(`/api/packs${qs ? `?${qs}` : ""}`);
+  },
+
+  async resolvePacks(payload: {
+    mode: string;
+    pack_ids?: string[];
+    manifest_paths?: string[];
+  }): Promise<MountPlanResponse> {
+    return apiPost<MountPlanResponse>("/api/packs/resolve", payload);
+  },
+
+  // Mechanics Wiki (docs/mechanics)
+  async fetchWikiTree(): Promise<WikiTreeResponse> {
+    return apiGet<WikiTreeResponse>("/api/wiki/tree");
+  },
+
+  async fetchWikiDoc(path: string): Promise<WikiDocResponse> {
+    return apiGet<WikiDocResponse>(`/api/wiki/doc?path=${encodeURIComponent(path)}`);
+  },
+
+  async searchWiki(q: string): Promise<WikiSearchResponse> {
+    return apiGet<WikiSearchResponse>(`/api/wiki/search?q=${encodeURIComponent(q)}`);
+  },
 };
+
+export interface AutoChessModeItem {
+  mode_id: string;
+  name: string;
+  code: string;
+  difficulty: number;
+  max_rounds: number;
+  active_bond_count: number;
+  inactive_bonds: string[];
+}
+
+export interface AutoChessStagePreview {
+  feature_tags: string[];
+  feature_summary: string;
+  counts: {
+    road: number;
+    fence: number;
+    wall: number;
+    special: number;
+  };
+}
+
+export interface AutoChessStageItem {
+  stage_id: string;
+  name: string;
+  level_id: string;
+  modes: string[];
+  preview?: AutoChessStagePreview | null;
+}
+
+export interface AutoChessBandItem {
+  band_id: string;
+  name: string;
+  desc: string;
+  total_hp: number;
+  effect_id: string;
+  skill_type: number;
+  skill_cost: number;
+  skill_desc: string;
+  inactive_mode_ids: string[];
+}
+
+export interface AutoChessBondItem {
+  bond_id: string;
+  name: string;
+  desc: string;
+  active_count: number;
+  max_layer: number;
+  is_power: boolean;
+  weight: number;
+  no_select: boolean;
+  bannable: boolean;
+  power_id_list: string[];
+  effect_id: string;
+  chess_count: number;
+}
+
+export interface AutoChessBossItem {
+  boss_id: string;
+  name: string;
+  enemy_id: string;
+  is_hidden: boolean;
+  blood_by_mode: Record<string, number>;
+}
+
+export interface AutoChessEnemyTypeItem {
+  type: string;
+  name: string;
+  description: string;
+  involve_random: boolean;
+  sort_id: number;
+}
+
+export interface AutoChessOperatorSkillItem {
+  skill_index: number;
+  skill_id: string;
+  name: string;
+}
+
+export interface AutoChessOperatorModuleItem {
+  equip_id: string;
+  name: string;
+  type_icon: string;
+  type_label: string;
+}
+
+export interface AutoChessDiyCandidateItem {
+  char_id: string;
+  name: string;
+  profession: string;
+  is_system_custom: boolean;
+  bond_ids: string[];
+  skills: AutoChessOperatorSkillItem[];
+  modules: AutoChessOperatorModuleItem[];
+  default_skill_index: number;
+  default_uni_equip_id: string;
+}
+
+export interface AutoChessPresetOperatorItem {
+  chess_id: string;
+  identifier: number;
+  char_id: string;
+  name: string;
+  chess_level: number;
+  bond_ids: string[];
+  default_skill_index: number;
+  default_uni_equip_id: string;
+  skills: AutoChessOperatorSkillItem[];
+  modules: AutoChessOperatorModuleItem[];
+}
+
+export interface AutoChessDiySelection {
+  tier: 5 | 6;
+  char_id: string;
+  skill_index: number;
+  current_equip: string;
+  potential_rank?: number;
+}
+
+export interface AutoChessBanPlanResponse {
+  ok: boolean;
+  mode_id: string;
+  seed: number;
+  group_a: string[];
+  group_b: string[];
+  chosen_group: number;
+  banned_core: string[];
+  banned_sub: string[];
+  mode_inactive: string[];
+  banned_bonds: string[];
+  active_bonds: string[];
+}
+
+export interface AutoChessPresetItem {
+  id: string;
+  name: string;
+  description: string;
+  mode_id: string;
+  stage_id: string;
+  band_id: string;
+  sandbox_overrides: Record<string, unknown>;
+  rule_overrides: Record<string, unknown>[];
+  client_overrides: Record<string, unknown>;
+}
+
+export interface AutoChessVersionItem {
+  version_id: string;
+  client_version_id?: string;
+  label: string;
+  season_name: string;
+  enroll_id: string | null;
+  sort_id: number;
+  is_latest: boolean;
+}
+
+export interface AutoChessCatalogResponse {
+  ok: boolean;
+  version_id: string;
+  versions: AutoChessVersionItem[];
+  counts: Record<string, number>;
+  modes: AutoChessModeItem[];
+  stages: AutoChessStageItem[];
+  bands: AutoChessBandItem[];
+  bonds: AutoChessBondItem[];
+  bosses: AutoChessBossItem[];
+  enemy_types: AutoChessEnemyTypeItem[];
+  diy_limits: Record<string, number>;
+  diy_candidates: AutoChessDiyCandidateItem[];
+  preset_operators: AutoChessPresetOperatorItem[];
+  default_balance: Record<string, unknown>;
+  presets: AutoChessPresetItem[];
+}
+
+export interface AutoChessLaunchRequest {
+  version_id?: string | null;
+  mode_id: string;
+  stage_id: string;
+  band_id: string;
+  boss_id?: string | null;
+  hidden_boss_id?: string | null;
+  enemy_types?: string[] | null;
+  seed?: number;
+  nick_name?: string;
+  default_potential_rank?: number;
+  banned_bond_ids?: string[] | null;
+  ban_mode?: "standard" | "custom" | "none";
+  ban_seed?: number;
+  ban_group_choice?: number;
+  diy_selections?: AutoChessDiySelection[];
+  squad_overrides?: Record<string, { skill_index?: number; current_equip?: string; potential_rank?: number }>;
+  sandbox_overrides?: Record<string, unknown>;
+  rule_overrides?: Record<string, unknown>[];
+  client_overrides?: Record<string, unknown>;
+  pack_ids?: string[];
+  dry_run?: boolean;
+}
+
+export interface AutoChessStatusResponse {
+  ok: boolean;
+  running: boolean;
+  pid: number | null;
+  exit_code: number | null;
+  server_address: string | null;
+  meta: Record<string, unknown>;
+  match: {
+    version_id?: string;
+    state: string;
+    round: number;
+    max_rounds: number;
+    mode_id: string;
+    stage_id: string;
+    boss_id: string | null;
+    player: {
+      hp: number;
+      max_hp: number;
+      gold: number;
+      shop_level: number;
+      deployed: number;
+      max_deploy: number;
+      hand: number;
+      win_streak: number;
+      active_bonds: { bond_id: string; count: number; layer: number }[];
+    } | null;
+    boss_lockstep: {
+      boss_id: string;
+      cur_hp: number;
+      max_hp: number;
+      frame_seq: number;
+      boss_dead: boolean;
+    } | null;
+  } | null;
+  audit_tail: { ts: number; dir: string; msg_id: number; state: string; round: number; summary: string }[];
+  error?: string;
+}
+
+export interface WikiDocMeta {
+  path: string;
+  title: string;
+  excerpt: string;
+  size: number;
+}
+
+export interface WikiCategoryGroup {
+  key: string;
+  label: string;
+  docs: WikiDocMeta[];
+}
+
+export interface WikiTreeResponse {
+  ok: boolean;
+  total: number;
+  categories: WikiCategoryGroup[];
+}
+
+export interface WikiHeadingItem {
+  level: number;
+  text: string;
+  id: string;
+}
+
+export interface WikiDocResponse {
+  ok: boolean;
+  path: string;
+  title: string;
+  category: string;
+  category_label: string;
+  content: string;
+  headings: WikiHeadingItem[];
+}
+
+export interface WikiSearchHit {
+  path: string;
+  title: string;
+  category_label: string;
+  snippet: string;
+  title_hit: boolean;
+}
+
+export interface WikiSearchResponse {
+  ok: boolean;
+  query: string;
+  results: WikiSearchHit[];
+}
+
+export interface PackDependencyRef {
+  target: string;
+  optional?: boolean;
+  reason?: string;
+}
+
+export interface PackSummaryItem {
+  id: string;
+  schema: string;
+  version: string;
+  name: string;
+  description: string;
+  kind: string;
+  tags: string[];
+  modes: string[];
+  requires: PackDependencyRef[];
+  conflicts: string[];
+  overrides: string[];
+  provides: string[];
+  priority: number;
+  source_format: string;
+  source_path: string | null;
+  contribution_keys: string[];
+  extensions: Record<string, unknown>;
+}
+
+export interface PackListResponse {
+  ok: boolean;
+  packs: PackSummaryItem[];
+  load_errors: { path: string; error: string }[];
+}
+
+export interface ResolutionDiagnosticItem {
+  severity: "error" | "warning";
+  code: string;
+  message: string;
+  pack_ids: string[];
+}
+
+export interface MountPlanResponse {
+  ok: boolean;
+  mode: string;
+  plan_hash: string;
+  root_pack_ids: string[];
+  pack_ids: string[];
+  auto_dependency_ids: string[];
+  packs: PackSummaryItem[];
+  dependency_edges: Record<string, string[]>;
+  provided_capabilities: Record<string, string[]>;
+  warnings: ResolutionDiagnosticItem[];
+  errors: ResolutionDiagnosticItem[];
+}

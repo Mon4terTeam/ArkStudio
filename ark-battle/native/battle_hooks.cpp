@@ -270,6 +270,12 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
                  orig_logger_log_ep_mod_, "BattleLogger.LogEpModifier");
     QueueBinding(runtime, HookId::BattleLoggerLogEpBreakModifier, &HookBattleLoggerLogEpBreakModifier,
                  orig_logger_log_ep_break_, "BattleLogger.LogEpBreakModifier");
+    QueueBinding(runtime, HookId::AutoChessVersionProviderTryGetCurrentVersionId,
+                 &HookAutoChessTryGetCurrentVersionId, orig_autochess_try_get_version_id_,
+                 "AutoChessActivityVersionProvider.TryGetCurrentVersionId");
+    QueueBinding(runtime, HookId::AutoChessBridgeRequestFriendSimpleDatas,
+                 &HookAutoChessRequestFriendSimpleDatas, orig_autochess_request_friends_,
+                 "AutoChessDataBridgeMultiPlayer._RequestFriendSimpleDatas");
     installed_ = true;
 }
 
@@ -1690,6 +1696,34 @@ void BattleHookBus::HookBattleLoggerLogEpBreakModifier(il2cpp::Object* self, il2
     }
     if (bus.orig_logger_log_ep_break_) {
         bus.orig_logger_log_ep_break_(self, character, element_type, m);
+    }
+}
+
+bool BattleHookBus::HookAutoChessTryGetCurrentVersionId(il2cpp::Object* self, il2cpp::Object* act_id,
+                                                        il2cpp::Object** out_version_id,
+                                                        const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.autochess_override_active_ && bus.runtime_ && out_version_id != nullptr &&
+        !bus.autochess_version_id_.empty()) {
+        bool ok = false;
+        GuardTrampoline(bus, "AutoChessActivityVersionProvider.TryGetCurrentVersionId", [&] {
+            *out_version_id = bus.runtime_->NewString(bus.autochess_version_id_);
+            ok = (*out_version_id != nullptr);
+        });
+        if (ok) return true;
+    }
+    return bus.orig_autochess_try_get_version_id_
+               ? bus.orig_autochess_try_get_version_id_(self, act_id, out_version_id, m)
+               : false;
+}
+
+void BattleHookBus::HookAutoChessRequestFriendSimpleDatas(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.autochess_override_active_) {
+        return;
+    }
+    if (bus.orig_autochess_request_friends_) {
+        bus.orig_autochess_request_friends_(self, m);
     }
 }
 

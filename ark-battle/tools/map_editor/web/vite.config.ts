@@ -16,6 +16,7 @@ export default defineConfig({
     proxy: {
       "/api": "http://127.0.0.1:8765",
       "/assets": "http://127.0.0.1:8765",
+      "/blueprint": "http://127.0.0.1:8765",
     },
   },
 });

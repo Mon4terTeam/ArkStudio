@@ -665,9 +665,11 @@ provideBlueprintContext({
   navigateToEvRef,
 })
 
+const DATA_BASE = `${import.meta.env.BASE_URL}data`
+
 async function fetchCurationSafe(opId: string): Promise<OperatorCuration | null> {
   try {
-    const resp = await fetch(`/data/curations/${encodeURIComponent(opId)}.json`)
+    const resp = await fetch(`${DATA_BASE}/curations/${encodeURIComponent(opId)}.json`)
     if (!resp.ok) return null
     const data = (await resp.json()) as OperatorCuration
     if (!data || data.charId !== opId) return null
@@ -679,7 +681,7 @@ async function fetchCurationSafe(opId: string): Promise<OperatorCuration | null>
 
 async function fetchCurationsIndexSafe(): Promise<CurationsIndex | null> {
   try {
-    const resp = await fetch('/data/curations/index.json')
+    const resp = await fetch(`${DATA_BASE}/curations/index.json`)
     if (!resp.ok) return null
     const data = (await resp.json()) as CurationsIndex
     if (!data || typeof data.curations !== 'object') return null
@@ -703,7 +705,7 @@ async function loadOperator(
 
   try {
     const [opResp, curation] = await Promise.all([
-      fetch(`/data/operators/${encodeURIComponent(opId)}.json`),
+      fetch(`${DATA_BASE}/operators/${encodeURIComponent(opId)}.json`),
       fetchCurationSafe(opId),
     ])
 
@@ -783,7 +785,7 @@ async function loadIndex() {
   indexError.value = null
   try {
     const [resp, curIdx] = await Promise.all([
-      fetch('/data/index.json'),
+      fetch(`${DATA_BASE}/index.json`),
       fetchCurationsIndexSafe(),
     ])
     curationsIndex.value = curIdx

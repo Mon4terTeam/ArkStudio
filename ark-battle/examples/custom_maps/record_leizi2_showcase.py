@@ -36,6 +36,7 @@ from custom_map_kit.runtime_helpers import EMPTY_BATTLE_SCENE  # noqa: E402
 from build_boss_leizi2_stage import (  # noqa: E402
     MANIFEST_OUT_PATH,
     OFFICIAL_7_OPERATORS,
+    SHOWCASE_PACK_IDS,
     SQUAD_9_OPERATOR_IDS,
     build_boss_leizi2_manifest,
     compile_leizi2_stage_level_and_map,
@@ -553,6 +554,7 @@ def record_main_showcase(
         custom_level=lvl_doc,
         custom_map=map_cfg,
         custom_manifest_path=MANIFEST_OUT_PATH,
+        pack_ids=list(SHOWCASE_PACK_IDS),
         scene_name=scene_name,
         operators=SHOWCASE_OFFICIAL_7_OPERATORS,
         seed=seed,
@@ -1254,6 +1256,7 @@ return string.format("POLLUTE|west=%.1f(%.2f)|east=%.1f(%.2f)", wVal, wRat, eVal
         custom_level=lvl_doc,
         custom_map=map_cfg,
         custom_manifest_path=MANIFEST_OUT_PATH,
+        pack_ids=list(SHOWCASE_PACK_IDS),
         scene_name=scene_name,
         operators=SHOWCASE_OFFICIAL_7_OPERATORS,
         seed=seed,

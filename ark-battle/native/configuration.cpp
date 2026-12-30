@@ -725,6 +725,31 @@ BattleConfiguration ReadSandboxBattleConfiguration(const Json& root, const std::
         if (result.sandbox.game_mode == "DEFAULT") result.sandbox.game_mode = "ROGUELIKE";
         if (result.sandbox.game_tag.empty()) result.sandbox.game_tag = "roguelike";
     }
+    if (StrictJson::HasNonNull(root, "autochess")) {
+        const auto& ac = StrictJson::Get(root, "autochess");
+        auto& dst = result.sandbox.autochess;
+        dst.enabled = true;
+        if (StrictJson::HasNonNull(ac, "activity_id")) dst.activity_id = StrictJson::Text(ac, "activity_id");
+        if (StrictJson::HasNonNull(ac, "version_id")) dst.version_id = StrictJson::Text(ac, "version_id");
+        if (StrictJson::HasNonNull(ac, "mode_id")) dst.mode_id = StrictJson::Text(ac, "mode_id");
+        if (StrictJson::HasNonNull(ac, "scene_id")) dst.scene_id = StrictJson::Text(ac, "scene_id");
+        if (StrictJson::HasNonNull(ac, "server_address")) dst.server_address = StrictJson::Text(ac, "server_address");
+        if (StrictJson::HasNonNull(ac, "server_token")) dst.server_token = StrictJson::Text(ac, "server_token");
+        if (StrictJson::HasNonNull(ac, "player_uid")) dst.player_uid = StrictJson::Text(ac, "player_uid");
+        if (StrictJson::HasNonNull(ac, "skin_id")) dst.skin_id = StrictJson::Text(ac, "skin_id");
+        if (StrictJson::Has(ac, "enable_multi_player")) {
+            dst.enable_multi_player = StrictJson::Boolean(ac, "enable_multi_player");
+        }
+        if (StrictJson::Has(ac, "sync_timestamp")) {
+            const auto& ts_tok = StrictJson::Get(ac, "sync_timestamp");
+            if (!ts_tok.is_number_integer()) {
+                throw std::runtime_error("Battle input JSON type mismatch: autochess.sync_timestamp");
+            }
+            dst.sync_timestamp = ts_tok.get<std::int64_t>();
+        }
+        if (result.sandbox.game_mode == "DEFAULT") result.sandbox.game_mode = "AUTOCHESS";
+        if (result.sandbox.game_tag.empty()) result.sandbox.game_tag = "autochess";
+    }
     return result;
 }
 

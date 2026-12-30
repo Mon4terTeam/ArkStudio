@@ -50,13 +50,29 @@ from map_editor.io_utils import read_json_if_exists, write_json_atomic  # noqa: 
 from map_editor.play_launcher import PlaySessionLauncher  # noqa: E402
 from map_editor.project import compile_project, get_starter_templates, normalize_project  # noqa: E402
 from map_editor.render import PreviewRenderQueue, RenderEngine  # noqa: E402
+from map_editor.routes.autochess_routes import handle_autochess_get, handle_autochess_post  # noqa: E402
 from map_editor.routes.catalog_routes import handle_catalog_get, handle_catalog_post  # noqa: E402
+from map_editor.routes.pack_routes import handle_pack_get, handle_pack_post  # noqa: E402
 from map_editor.routes.play_routes import handle_play_get, handle_play_post  # noqa: E402
 from map_editor.routes.preview_routes import handle_preview_get, handle_preview_post  # noqa: E402
 from map_editor.routes.project_routes import handle_project_get, handle_project_post  # noqa: E402
 from map_editor.routes.setup_routes import handle_setup_get, handle_setup_post  # noqa: E402
+from map_editor.routes.wiki_routes import handle_wiki_get  # noqa: E402
 
 _DEMO_SEED_LOCK = threading.Lock()
+
+
+def _find_blueprint_dist_dir() -> Path | None:
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parents[4] / "apps" / "operator-blueprint" / "dist",
+        here.parents[3] / "apps" / "operator-blueprint" / "dist",
+        Path.cwd() / "apps" / "operator-blueprint" / "dist",
+    ]
+    for cand in candidates:
+        if (cand / "index.html").is_file():
+            return cand.resolve()
+    return None
 
 
 def _seed_demo_projects(projects_dir: Path) -> None:
@@ -416,7 +432,55 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
                 return
             if handle_play_get(self, state, path):
                 return
+            if handle_autochess_get(self, state, path, qs):
+                return
+            if handle_pack_get(self, state, path, qs):
+                return
+            if handle_wiki_get(self, state, path, qs):
+                return
+            if path == "/api/blueprint/status":
+                bp_dir = _find_blueprint_dist_dir()
+                self._send_json(
+                    {
+                        "ok": True,
+                        "available": bp_dir is not None,
+                        "url": "/blueprint/",
+                    }
+                )
+                return
             if handle_setup_get(self, state, path):
+                return
+
+            if path in ("/favicon.ico", "/favicon.png"):
+                self._serve_editor_bundle("favicon.png", url_path=path)
+                return
+
+            if path == "/blueprint":
+                q = f"?{parsed.query}" if parsed.query else ""
+                self._send_redirect(f"/blueprint/{q}")
+                return
+            if path.startswith("/blueprint/"):
+                bp_dir = _find_blueprint_dist_dir()
+                if bp_dir is None:
+                    self._send_json(
+                        {"ok": False, "error": "单位蓝图前端未构建 (apps/operator-blueprint/dist 缺失)"},
+                        HTTPStatus.NOT_FOUND,
+                    )
+                    return
+                rel = path[len("/blueprint/"):].lstrip("/") or "index.html"
+                cc = (
+                    "public, max-age=31536000, immutable"
+                    if rel.startswith("assets/")
+                    else "public, max-age=300" if rel.startswith("data/") else "no-store, no-cache, must-revalidate"
+                )
+                self._serve_dir_from_root(bp_dir, rel, url_path=path, allow_dir_listing=False, cache_control=cc)
+                return
+
+            # Clean direct path shortcuts (redirect /wiki, /roster, /modes, /setup -> SPA hash route)
+            first_seg = path.lstrip("/").split("/", 1)[0].lower()
+            if first_seg in ("wiki", "roster", "modes", "autochess", "roguelike", "setup", "map"):
+                base_prefix = "/editor/" if state.preview_root is not None else "/"
+                self._send_redirect(f"{base_prefix}#{path}")
                 return
 
             if path in ("/skin-review", "/skin-review/"):
@@ -470,6 +534,10 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
             if handle_preview_post(self, state, path, body):
                 return
             if handle_play_post(self, state, path, body):
+                return
+            if handle_autochess_post(self, state, path, body):
+                return
+            if handle_pack_post(self, state, path, body):
                 return
             if handle_setup_post(self, state, path, body):
                 return

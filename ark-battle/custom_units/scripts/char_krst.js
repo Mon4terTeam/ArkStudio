@@ -225,7 +225,7 @@ function triggerCausalCascade(targetUid) {
   }
   const tgtAfter = ark.getEntity(targetUid);
   if (tgtAfter && tgtAfter.alive) {
-    ark.dealElementDamage(heroUid, targetUid, ark.ElementType.SANITY, 120.0);
+    ark.dealCustomElementDamage(heroUid, targetUid, "disorder", 300.0);
   }
 }
 
@@ -692,5 +692,17 @@ ark.on("afterApplyModifier", (ctx) => {
         ark.incMetric("aegis_es_grants");
       }
     }
+  }
+});
+
+
+ark.on("afterApplyModifier", (ctx) => {
+  if (!heroUid || !ctx.applied || ctx.mod.isCancelled || ctx.depth !== 0 || !ctx.mod.isDamage) return;
+  if (ctx.mod.sourceUid !== heroUid) return;
+  const tgt = ark.getEntity(ctx.targetUid);
+  if (!tgt || !tgt.alive || tgt.side !== ark.SideType.ENEMY || tgt.isAllyMover) return;
+  if (!ark.hasBuff(tgt.uid, "astral_fragile")) {
+    ark.addBuff(tgt.uid, "astral_fragile", heroUid, null);
+    triggerCausalCascade(tgt.uid);
   }
 });

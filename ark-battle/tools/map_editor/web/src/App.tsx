@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { editorApi } from "./api/client";
 import { BottomWaveDrawer } from "./components/BottomWaveDrawer";
@@ -10,55 +10,82 @@ import { PreviewViewport, RightInspector } from "./components/RightInspector";
 import { SetupView } from "./components/SetupView";
 import { TacticalCanvas } from "./components/TacticalCanvas";
 import { TopBar } from "./components/TopBar";
+import { HomePage } from "./pages/HomePage";
+import { ModesPage } from "./pages/ModesPage";
+import { RosterPage } from "./pages/RosterPage";
+import { WikiPage } from "./pages/WikiPage";
+import { PlatformHeader } from "./shell/PlatformHeader";
+import { usePlatformRouter } from "./shell/router";
+import { useSkinStore } from "./skins/skin";
 import { useCatalogStore } from "./store/catalogStore";
 import { useProjectStore } from "./store/projectStore";
 import { useSessionStore } from "./store/sessionStore";
 import { useWorkspaceStore } from "./store/workspaceStore";
 
+const TacticalSkin = lazy(() => import("./skins/tactical/App"));
+
 export const App: React.FC = () => {
+  const section = usePlatformRouter((s) => s.section);
+  const navigate = usePlatformRouter((s) => s.navigate);
+  const syncFromHash = usePlatformRouter((s) => s.syncFromHash);
+  const pendingProjectName = usePlatformRouter((s) => s.pendingProjectName);
+  const clearPendingProject = usePlatformRouter((s) => s.clearPendingProject);
+
   const bootstrap = useSessionStore((s) => s.bootstrap);
+  const loadProjectByName = useSessionStore((s) => s.loadProjectByName);
   const catalogLoading = useCatalogStore((s) => s.catalogLoading);
   const catalogError = useCatalogStore((s) => s.catalogError);
   const project = useProjectStore((s) => s.project);
   const editorMode = useWorkspaceStore((s) => s.editorMode);
   const setEditorMode = useWorkspaceStore((s) => s.setEditorMode);
+  const inMapWorkshop = section === "map";
+  const tacticalSkin = useSkinStore((s) => s.skin === "tactical");
+  const tactical = inMapWorkshop && tacticalSkin && editorMode === "edit";
   const viewMode = useWorkspaceStore((s) => s.viewMode);
   const toast = useSessionStore((s) => s.toast);
   const [setupReady, setSetupReady] = useState<boolean>(true);
   const [bootstrapped, setBootstrapped] = useState<boolean>(false);
 
+  // Sync top-level router with browser hash navigation
   useEffect(() => {
-    const wantSetup = window.location.search.includes("setup=1");
-    if (wantSetup) {
-      setEditorMode("setup");
-    }
-    void editorApi
-      .getSetupStatus()
-      .then((res) => {
-        const ready = Boolean(res.ready);
-        setSetupReady(ready);
-        if (!ready && wantSetup) {
-          setEditorMode("setup");
-        }
-      })
-      .catch(() => {
-        /* ignore optional setup probe error */
-      });
-  }, [setEditorMode]);
+    const onHash = () => syncFromHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [syncFromHash]);
 
+  // Probe environment readiness on mount & when returning from setup
   useEffect(() => {
     void editorApi
       .getSetupStatus()
       .then((res) => setSetupReady(Boolean(res.ready)))
-      .catch(() => {});
-    if (editorMode !== "setup" && !bootstrapped) {
+      .catch(() => {
+        /* ignore optional setup probe error */
+      });
+  }, [section]);
+
+  // Lazily bootstrap Map Editor catalogs & project only when entering Map Workshop
+  useEffect(() => {
+    if (!inMapWorkshop) return;
+    if (editorMode !== "edit" && editorMode !== "play") {
+      setEditorMode("edit");
+    }
+    if (!bootstrapped) {
       setBootstrapped(true);
       void bootstrap();
     }
-  }, [editorMode, bootstrapped, bootstrap]);
+  }, [inMapWorkshop, editorMode, setEditorMode, bootstrapped, bootstrap]);
 
-  // Global keyboard shortcuts (map editing shortcuts active in edit mode)
+  // Open a specific recent map project chosen from the Home page once editor is bootstrapped
   useEffect(() => {
+    if (!inMapWorkshop || !pendingProjectName || !bootstrapped || catalogLoading) return;
+    const target = pendingProjectName;
+    clearPendingProject();
+    void loadProjectByName(target);
+  }, [inMapWorkshop, pendingProjectName, bootstrapped, catalogLoading, clearPendingProject, loadProjectByName]);
+
+  // Global keyboard shortcuts (map editing shortcuts active in classic map edit mode)
+  useEffect(() => {
+    if (!inMapWorkshop || tactical) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const inInput =
@@ -88,22 +115,95 @@ export const App: React.FC = () => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [inMapWorkshop, tactical]);
 
-  if (editorMode !== "setup" && catalogLoading && !project) {
+  const toastNode = toast ? (
+    <div
+      className={`fixed bottom-12 right-5 z-50 px-3.5 py-2 rounded-lg border text-xs shadow-xl backdrop-blur-sm transition-all ${
+        toast.tone === "ok"
+          ? "bg-emerald-950/90 border-emerald-500/50 text-emerald-100"
+          : toast.tone === "warn"
+            ? "bg-amber-950/90 border-amber-500/40 text-amber-100"
+            : toast.tone === "err"
+              ? "bg-rose-950/90 border-rose-500/50 text-rose-100"
+              : "bg-slate-900/95 border-sky-500/40 text-slate-100"
+      }`}
+    >
+      {toast.text}
+    </div>
+  ) : null;
+
+  // Non-Map Platform Sections (Home / Modes / Roster / Wiki / Setup)
+  if (!inMapWorkshop) {
     return (
-      <div className="h-screen w-screen bg-[#0c1018] text-slate-200 flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-sky-400 animate-spin" />
-        <div className="text-sm font-medium">正在载入地图与素材…</div>
+      <div className="h-screen w-screen bg-[#0b0f18] text-slate-200 flex flex-col overflow-hidden select-none">
+        <PlatformHeader setupReady={setupReady} />
+        {section === "home" ? (
+          <HomePage setupReady={setupReady} />
+        ) : section === "modes" ? (
+          <ModesPage />
+        ) : section === "roster" ? (
+          <RosterPage />
+        ) : section === "wiki" ? (
+          <WikiPage />
+        ) : (
+          <SetupView />
+        )}
+        {toastNode}
       </div>
     );
   }
 
+  // Map Workshop loading gate
+  if (catalogLoading && !project) {
+    return (
+      <div className="h-screen w-screen bg-[#0c1018] text-slate-200 flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-8 h-8 text-sky-400 animate-spin" />
+        <div className="text-sm font-medium">正在载入地图与素材…</div>
+        <button
+          type="button"
+          onClick={() => navigate("home")}
+          className="mt-1 px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer"
+        >
+          返回 ArkStudio 主页
+        </button>
+      </div>
+    );
+  }
+
+  // Map Workshop — Tactical Skin (untouched, isolated inside skins/tactical/)
+  if (tactical) {
+    return (
+      <>
+        <Suspense fallback={null}>
+          <TacticalSkin />
+        </Suspense>
+        <button
+          type="button"
+          onClick={() => navigate("home")}
+          title="返回 ArkStudio 主页"
+          className="fixed bottom-0 left-0 z-40 h-14 w-[60px] text-[#a5a9ac] hover:bg-[#3a3c3f] hover:text-white text-xs flex flex-col items-center justify-center gap-1 cursor-pointer"
+        >
+          <img
+            src={`${import.meta.env.BASE_URL}arkstudio-icon.png`}
+            alt="ArkStudio"
+            className="w-5 h-5 rounded"
+          />
+          <span>主页</span>
+        </button>
+        <div className="text-slate-200">
+          <ProjectModals />
+        </div>
+      </>
+    );
+  }
+
+  // Map Workshop — Classic Editor & Play Prep
   return (
     <div className="h-screen w-screen bg-[#0c1018] text-slate-200 flex flex-col overflow-hidden select-none">
-      {editorMode !== "setup" && <TopBar />}
+      <TopBar />
 
-      {editorMode !== "setup" && catalogError && (
+      {catalogError && (
         <div className="px-4 py-1.5 bg-rose-950/90 border-b border-rose-500/50 text-rose-100 text-xs flex items-center justify-between gap-2 shrink-0">
           <span>素材/目录接口异常：{catalogError}</span>
           <button
@@ -115,12 +215,12 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {!setupReady && editorMode !== "setup" && (
+      {!setupReady && (
         <div className="px-4 py-1.5 bg-amber-950/80 border-b border-amber-500/40 text-amber-100 text-xs flex items-center justify-between gap-2 shrink-0">
-          <span>本地运行环境尚未完全就绪（3D 预览与试玩需先完成客户端与引擎配置）。</span>
+          <span>环境尚未配置完成，3D 预览与试玩需先完成配置。</span>
           <button
             type="button"
-            onClick={() => setEditorMode("setup")}
+            onClick={() => navigate("setup")}
             className="px-2.5 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 font-semibold text-[11px] cursor-pointer"
           >
             前往环境配置
@@ -128,9 +228,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {editorMode === "setup" ? (
-        <SetupView />
-      ) : editorMode === "play" ? (
+      {editorMode === "play" ? (
         <PlayPrepView />
       ) : (
         <div className="flex-1 flex min-h-0 overflow-hidden">
@@ -147,22 +245,7 @@ export const App: React.FC = () => {
 
       <LevelSettingsDrawer />
       <ProjectModals />
-
-      {toast && (
-        <div
-          className={`fixed bottom-12 right-5 z-50 px-3.5 py-2 rounded-lg border text-xs shadow-xl backdrop-blur-sm transition-all ${
-            toast.tone === "ok"
-              ? "bg-emerald-950/90 border-emerald-500/50 text-emerald-100"
-              : toast.tone === "warn"
-              ? "bg-amber-950/90 border-amber-500/40 text-amber-100"
-              : toast.tone === "err"
-              ? "bg-rose-950/90 border-rose-500/50 text-rose-100"
-              : "bg-slate-900/95 border-sky-500/40 text-slate-100"
-          }`}
-        >
-          {toast.text}
-        </div>
-      )}
+      {toastNode}
     </div>
   );
 };

@@ -1,0 +1,596 @@
+"""High-level Local AutoChess Launcher managing TCP server + AB preload + ArkStudioPlayer.
+
+Provides:
+  - ``build_autochess_battle_spec(...)``: builds a complete ``BattleSpec`` with
+    AutoChess direct-boot config, wave levels, shop traps, and optional client-side
+    in-battle custom overrides (injected via ``pre_lua`` before ``AutoChessDataCenter.Start``).
+  - ``AutoChessSession``: context-managed session pairing ``AutoChessServerThread``
+    with a live ``BattleSession`` (headless or GUI) for both interactive play and
+    automated 30 Hz verification.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Collection, Mapping, Sequence
+
+from arkbattle.autochess.catalog import AutoChessCatalog, _deep_merge
+from arkbattle.autochess.effects import EffectRuleOverride
+from arkbattle.autochess.server import (
+    AutoChessServerConfig,
+    AutoChessServerThread,
+)
+from arkbattle.prepare import BattleSpec
+from arkbattle.session import BattleSession
+
+if TYPE_CHECKING:
+    from arkbattle.packs.assembler import AssembledLaunch
+
+
+# ---------------------------------------------------------------------------
+# Client-side ActivityDB blackboard/bond/garrison Lua override builder
+# ---------------------------------------------------------------------------
+
+
+def _py_to_lua(value: Any) -> str:
+    """Serialize a Python primitive/list/dict into a pure Lua literal (no cjson needed)."""
+    if value is None:
+        return "nil"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, (list, tuple)):
+        return "{" + ", ".join(_py_to_lua(x) for x in value) + "}"
+    if isinstance(value, Mapping):
+        parts = []
+        for k, v in value.items():
+            parts.append(f"[{json.dumps(str(k), ensure_ascii=False)}] = {_py_to_lua(v)}")
+        return "{" + ", ".join(parts) + "}"
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+def build_client_override_lua(client_overrides: Mapping[str, Any] | None) -> str:
+    """Generate a pre-battle XLua snippet mutating in-memory ``ActAutoChessData``.
+
+    Hooks ``AutoChessDataCenter.Start`` via ``xlua.util.hotfix_ex`` so right after
+    ``AutoChessDataCenter.Start()`` resolves ``self.actData`` (avoiding XLua's
+    generic reflection limitation on ``VersionPatchData<ActAutoChessData>``), we
+    mutate ``effectBuffInfoDataDict``, ``garrisonDataDict``, ``bondInfoDict``, and
+    ``bandDataListDict`` in-place before any shop/prep/combat logic executes.
+
+    Supported schema::
+
+        {
+            "effect_buffs": {
+                "bondeffect_yan_2": {
+                    "atk_base": 1.50,      # updates/assigns blackboard key across all buff entries
+                    "0:atk_per_stack": 0.05 # or target specific buff index 0
+                }
+            },
+            "garrison_blackboards": {
+                "garrison_40_a": {"atk": 0.05}
+            },
+            "bond_overrides": {
+                "yanShip": {"activeCount": 2, "maxInactiveBondCount": 3}
+            },
+            "band_overrides": {
+                "band_amiya": {"totalHp": 40}
+            }
+        }
+    """
+    if not client_overrides:
+        return ""
+    lua_cfg = _py_to_lua(client_overrides)
+    return f"""
+local __ac_ov_cfg = {lua_cfg}
+local function __ac_apply_bb(bb, updates)
+  if bb == nil or updates == nil then return 0 end
+  local changed = 0
+  for k, v in pairs(updates) do
+    if type(v) == 'number' then
+      bb:Assign(tostring(k), v)
+      changed = changed + 1
+    elseif type(v) == 'string' then
+      bb:Assign(tostring(k), v)
+      changed = changed + 1
+    elseif type(v) == 'boolean' then
+      bb:Assign(tostring(k), v and 1.0 or 0.0)
+      changed = changed + 1
+    end
+  end
+  return changed
+end
+
+local function __ac_apply_to_actdata(vdata)
+  local cfg = __ac_ov_cfg
+  if type(cfg) ~= 'table' or vdata == nil then
+    __ark_autochess_override_result = {{ ok = false, err = 'vdata_or_cfg_nil' }}
+    return
+  end
+  local ok_res, res = pcall(function()
+    local applied = {{ effect_buffs = 0, garrisons = 0, bonds = 0, bands = 0 }}
+    if type(cfg.effect_buffs) == 'table' and vdata.effectBuffInfoDataDict ~= nil then
+      for eff_id, kv in pairs(cfg.effect_buffs) do
+        local ok_e, buff_list = vdata.effectBuffInfoDataDict:TryGetValue(eff_id)
+        if ok_e and buff_list ~= nil then
+          local cnt = buff_list.Count
+          for idx = 0, cnt - 1 do
+            local bi = buff_list[idx]
+            if bi ~= nil and bi.blackboard ~= nil then
+              local flat = {{}}
+              for k, v in pairs(kv) do
+                local prefix, real_k = string.match(k, '^(%d+):(.+)$')
+                if prefix ~= nil then
+                  if tonumber(prefix) == idx then flat[real_k] = v end
+                else
+                  flat[k] = v
+                end
+              end
+              applied.effect_buffs = applied.effect_buffs + __ac_apply_bb(bi.blackboard, flat)
+            end
+          end
+        end
+      end
+    end
+
+    if type(cfg.garrison_blackboards) == 'table' and vdata.garrisonDataDict ~= nil then
+      for gid, kv in pairs(cfg.garrison_blackboards) do
+        local ok_g, gdata = vdata.garrisonDataDict:TryGetValue(gid)
+        if ok_g and gdata ~= nil and gdata.blackboard ~= nil then
+          applied.garrisons = applied.garrisons + __ac_apply_bb(gdata.blackboard, kv)
+        end
+      end
+    end
+
+    if type(cfg.bond_overrides) == 'table' and vdata.bondInfoDict ~= nil then
+      for bid, kv in pairs(cfg.bond_overrides) do
+        local ok_b, bdata = vdata.bondInfoDict:TryGetValue(bid)
+        if ok_b and bdata ~= nil then
+          if kv.activeCount ~= nil then bdata.activeCount = kv.activeCount; applied.bonds = applied.bonds + 1 end
+          if kv.maxInactiveBondCount ~= nil then bdata.maxInactiveBondCount = kv.maxInactiveBondCount; applied.bonds = applied.bonds + 1 end
+          if kv.noStack ~= nil then bdata.noStack = kv.noStack; applied.bonds = applied.bonds + 1 end
+        end
+      end
+    end
+
+    if type(cfg.band_overrides) == 'table' and vdata.bandDataListDict ~= nil then
+      for band_id, kv in pairs(cfg.band_overrides) do
+        local ok_bd, bd = vdata.bandDataListDict:TryGetValue(band_id)
+        if ok_bd and bd ~= nil then
+          if kv.totalHp ~= nil then bd.totalHp = kv.totalHp; applied.bands = applied.bands + 1 end
+          if kv.effectId ~= nil then bd.effectId = tostring(kv.effectId); applied.bands = applied.bands + 1 end
+        end
+      end
+    end
+    return {{ ok = true, applied = applied }}
+  end)
+  if ok_res then
+    __ark_autochess_override_result = res
+  else
+    __ark_autochess_override_result = {{ ok = false, err = tostring(res) }}
+  end
+end
+
+local __ac_dc_cls = CS.Torappu.Battle.DataCenter.AutoChessDataCenter
+local __ac_ok_dc, __ac_dc = pcall(function() return __ac_dc_cls.instanceOrNull end)
+if __ac_ok_dc and __ac_dc ~= nil and __ac_dc.actData ~= nil then
+  __ac_apply_to_actdata(__ac_dc.actData)
+else
+  local __ac_util = require('xlua.util')
+  __ac_util.hotfix_ex(__ac_dc_cls, 'Start', function(self, activityId)
+    self:Start(activityId)
+    __ac_apply_to_actdata(self.actData)
+  end)
+  __ark_autochess_override_result = {{ ok = true, pending = true }}
+end
+"""
+
+
+# ---------------------------------------------------------------------------
+# Resource planning & BattleSpec builder
+# ---------------------------------------------------------------------------
+
+
+def collect_mode_wave_levels(
+    catalog: AutoChessCatalog,
+    mode_id: str,
+    *,
+    boss_id: str | None = None,
+    hidden_boss_id: str | None = None,
+) -> list[str]:
+    """Collect every wave level path needed for a full Solo AutoChess run in ``mode_id``."""
+    levels: list[str] = []
+    seen: set[str] = set()
+
+    def _add(lid: str | None) -> None:
+        if not lid:
+            return
+        norm = str(lid).strip()
+        if norm and norm not in seen:
+            seen.add(norm)
+            levels.append(norm)
+
+    mode_rounds = catalog.battle_data.get(mode_id) or {}
+    for r_num in sorted(mode_rounds.keys()):
+        entries = mode_rounds[r_num]
+        has_boss = any(e.boss_id is not None for e in entries)
+        if has_boss:
+            for e in entries:
+                if (boss_id and e.boss_id == boss_id) or (hidden_boss_id and e.boss_id == hidden_boss_id):
+                    _add(e.level_id)
+            if not any((boss_id and e.boss_id == boss_id) or (hidden_boss_id and e.boss_id == hidden_boss_id) for e in entries):
+                _add(entries[0].level_id)
+        else:
+            for e in entries:
+                _add(e.level_id)
+
+    _add(catalog.const_data.escaped_single_level_id)
+    _add(catalog.const_data.enemy_data_level_id)
+    return levels
+
+
+_DERIVED_HIDDEN_PRELOAD_CHAR_IDS: frozenset[str] = frozenset(
+    {
+        "char_616_pithst",
+        "char_618_acrbot",
+    }
+)
+
+
+def collect_shop_preload_operators(
+    catalog: AutoChessCatalog,
+    mode_id: str,
+    *,
+    max_tier: int = 6,
+    limit: int | None = None,
+    active_bonds: Collection[str] | None = None,
+    squad_overrides: Mapping[str, Mapping[str, Any]] | None = None,
+    diy_selections: Any = None,
+) -> list[dict[str, Any]]:
+    """Build operator preload entries for unbanned shop pool, selected DIY ops & hidden derived chars."""
+    eff_active_bonds = (
+        set(active_bonds)
+        if active_bonds is not None
+        else set(catalog.get_mode_active_bonds(mode_id))
+    )
+    sq_ov = squad_overrides or {}
+    ops: list[dict[str, Any]] = []
+    seen_chars: set[str] = set()
+
+    for cid, cshop in sorted(catalog.char_shop_chesses.items(), key=lambda kv: (kv[1].chess_level, kv[0])):
+        is_derived_hidden = cshop.char_id in _DERIVED_HIDDEN_PRELOAD_CHAR_IDS
+        if cshop.is_hidden and not is_derived_hidden:
+            continue
+        if not is_derived_hidden and cshop.chess_level > max_tier:
+            continue
+        if not is_derived_hidden and catalog.is_char_banned_by_bonds(cid, eff_active_bonds):
+            continue
+        if not cshop.char_id or cshop.char_id in seen_chars:
+            continue
+        seen_chars.add(cshop.char_id)
+        ov = sq_ov.get(cid) or sq_ov.get(cshop.char_id) or {}
+        skill_idx = max(0, int(ov.get("skill_index", cshop.default_skill_index)))
+        equip_id = str(
+            ov.get("current_equip")
+            if "current_equip" in ov
+            else (cshop.default_uni_equip_id or "")
+        )
+        entry: dict[str, Any] = {
+            "id": cshop.char_id,
+            "skill_index": skill_idx,
+        }
+        if equip_id:
+            entry["module"] = {"id": equip_id, "level": 3}
+        if ov.get("skin_id"):
+            entry["skin_id"] = str(ov["skin_id"])
+        ops.append(entry)
+        if limit is not None and len(ops) >= limit:
+            break
+
+    # Preload selected DIY operators (5-tier / 6-tier) so Spine/skill/module ABs are staged!
+    flat_diy: list[Mapping[str, Any]] = []
+    if isinstance(diy_selections, Mapping):
+        for lst in diy_selections.values():
+            if isinstance(lst, Sequence) and not isinstance(lst, (str, bytes)):
+                flat_diy.extend(e for e in lst if isinstance(e, Mapping))
+    elif isinstance(diy_selections, Sequence) and not isinstance(diy_selections, (str, bytes)):
+        flat_diy.extend(e for e in diy_selections if isinstance(e, Mapping))
+
+    for d in flat_diy:
+        if limit is not None and len(ops) >= limit:
+            break
+        dcid = str(d.get("char_id") or "").strip()
+        if not dcid or dcid in seen_chars:
+            continue
+        seen_chars.add(dcid)
+        entry = {
+            "id": dcid,
+            "skill_index": max(0, int(d.get("skill_index", 0) or 0)),
+        }
+        deq = str(d.get("current_equip") or "").strip()
+        if deq:
+            entry["module"] = {"id": deq, "level": 3}
+        if d.get("skin_id"):
+            entry["skin_id"] = str(d["skin_id"])
+        ops.append(entry)
+
+    # Defensive fallback: guarantee hidden derived operators are preloaded even if absent from char_shop_chesses
+    if limit is None or len(ops) < limit:
+        for hid in sorted(_DERIVED_HIDDEN_PRELOAD_CHAR_IDS):
+            if hid in seen_chars:
+                continue
+            seen_chars.add(hid)
+            ops.append({"id": hid, "skill_index": 0})
+            if limit is not None and len(ops) >= limit:
+                break
+    return ops
+
+
+def collect_shop_preload_traps(catalog: AutoChessCatalog) -> list[str]:
+    """Collect distinct trap prefab keys referenced by AutoChess equips/traps."""
+    traps: list[str] = []
+    seen: set[str] = set()
+    for tspec in catalog.trap_chesses.values():
+        if tspec.char_id and tspec.char_id not in seen:
+            seen.add(tspec.char_id)
+            traps.append(tspec.char_id)
+    return traps
+
+
+def build_autochess_battle_spec(
+    catalog: AutoChessCatalog,
+    server_address: str,
+    config: AutoChessServerConfig,
+    *,
+    stage_id: str,
+    boss_id: str | None = None,
+    hidden_boss_id: str | None = None,
+    active_bonds: Collection[str] | None = None,
+    preload_all_shop_operators: bool = True,
+    preload_operator_limit: int | None = None,
+    preload_traps: bool = True,
+    client_overrides: Mapping[str, Any] | None = None,
+    custom_manifest_path: str | Path | None = None,
+    assembled: AssembledLaunch | None = None,
+    extra_pre_lua: str = "",
+) -> BattleSpec:
+    """Create a ``BattleSpec`` configured for direct-boot AutoChess against ``server_address``."""
+    stage_spec = catalog.stages.get(stage_id)
+    if stage_spec is None:
+        raise ValueError(f"Unknown AutoChess stage_id: {stage_id}")
+
+    wave_levels = collect_mode_wave_levels(
+        catalog,
+        config.mode_id,
+        boss_id=boss_id,
+        hidden_boss_id=hidden_boss_id,
+    )
+    trap_keys = collect_shop_preload_traps(catalog) if preload_traps else []
+    operators = (
+        collect_shop_preload_operators(
+            catalog,
+            config.mode_id,
+            limit=preload_operator_limit,
+            active_bonds=active_bonds,
+            squad_overrides=config.squad_overrides,
+            diy_selections=config.diy_selections,
+        )
+        if preload_all_shop_operators
+        else []
+    )
+
+    merged_client_overrides: dict[str, Any] = {}
+    if catalog.default_client_overrides:
+        merged_client_overrides = _deep_merge(merged_client_overrides, catalog.default_client_overrides)
+    if assembled is not None and assembled.autochess_client_overrides:
+        merged_client_overrides = _deep_merge(merged_client_overrides, assembled.autochess_client_overrides)
+    if client_overrides:
+        merged_client_overrides = _deep_merge(merged_client_overrides, client_overrides)
+
+    pre_lua_parts: list[str] = []
+    if merged_client_overrides:
+        pre_lua_parts.append(build_client_override_lua(merged_client_overrides))
+    if extra_pre_lua:
+        pre_lua_parts.append(extra_pre_lua)
+
+    spec = BattleSpec(
+        stage=stage_spec.level_id,
+        mode="AUTOCHESS",
+        game_tag="autochess",
+        stage_type="ACTIVITY",
+        operators=operators,
+        custom_manifest_path=custom_manifest_path,
+        autochess={
+            "activity_id": "act3autochess",
+            "version_id": catalog.client_version_id,
+            "mode_id": config.mode_id,
+            "scene_id": config.scene_id,
+            "server_address": server_address,
+            "server_token": config.server_token,
+            "player_uid": config.player_uid,
+            "skin_id": config.skin_id,
+            "enable_multi_player": False,
+            "sync_timestamp": config.sync_timestamp,
+            "preload_waves": wave_levels,
+            "preload_traps": trap_keys,
+            "preload_enemies": list(catalog.dynamic_enemy_keys),
+        },
+        pre_lua="\n".join(pre_lua_parts),
+        seed=config.seed,
+        skip_avg=True,
+    )
+    if assembled is not None:
+        spec = assembled.apply_to_battle_spec(spec)
+    return spec
+
+
+# ---------------------------------------------------------------------------
+# High-level AutoChess Session (Server + Live ArkStudioPlayer)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class AutoChessLaunchResult:
+    server: AutoChessServerThread
+    battle: BattleSession
+    spec: BattleSpec
+
+
+class AutoChessSession:
+    """Context manager launching both the local AutoChess TCP server and ArkStudioPlayer."""
+
+    def __init__(
+        self,
+        catalog: AutoChessCatalog,
+        server: AutoChessServerThread,
+        battle: BattleSession,
+        spec: BattleSpec,
+    ) -> None:
+        self.catalog = catalog
+        self.server = server
+        self.battle = battle
+        self.spec = spec
+
+    @property
+    def controller(self):
+        return self.server.controller
+
+    @property
+    def match(self):
+        return self.server.controller.match
+
+    @classmethod
+    def start(
+        cls,
+        *,
+        version_id: str | None = None,
+        mode_id: str = "mode_single_funny",
+        stage_id: str | None = "act3autochess_m01",
+        band_id: str = "band_amiya",
+        boss_id: str | None = None,
+        hidden_boss_id: str | None = None,
+        seed: int = 42,
+        player_uid: str = "100001",
+        nick_name: str = "Doctor",
+        skin_id: str = "ac_n_initial",
+        enemy_types: list[str] | None = None,
+        balance_overrides: dict[str, Any] | None = None,
+        rule_overrides: Sequence[EffectRuleOverride] = (),
+        client_overrides: Mapping[str, Any] | None = None,
+        squad_overrides: dict[str, dict[str, Any]] | None = None,
+        banned_bond_ids: list[str] | None = None,
+        diy_selections: list[dict[str, Any]] | dict[int, list[dict[str, Any]]] | None = None,
+        default_potential_rank: int = 5,
+        pack_ids: Sequence[str | Path] = (),
+        headless: bool = True,
+        offscreen_gpu: bool = False,
+        window_size: tuple[int, int] = (1280, 720),
+        renderer: str = "vulkan",
+        preload_all_shop_operators: bool = True,
+        preload_operator_limit: int | None = None,
+        preload_traps: bool = True,
+        worker_slot: str | None = None,
+        timeout: float = 180.0,
+        activity_table_path: str | Path | None = None,
+        extra_pre_lua: str = "",
+        progress=lambda *a, **k: None,
+    ) -> AutoChessSession:
+        assembled: AssembledLaunch | None = None
+        eff_balance = dict(balance_overrides) if balance_overrides else {}
+        eff_rules = list(rule_overrides)
+        eff_client = dict(client_overrides) if client_overrides else None
+        if pack_ids:
+            from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackResolutionError
+
+            assembled = LaunchAssembler().assemble(
+                AssemblyRequest(
+                    mode="autochess",
+                    pack_refs=list(pack_ids),
+                    inline_autochess_balance_overrides=eff_balance or None,
+                    inline_autochess_client_overrides=eff_client,
+                    inline_pre_lua=extra_pre_lua,
+                )
+            )
+            if not assembled.ok:
+                raise PackResolutionError("; ".join(assembled.error_messages), assembled.errors)
+            eff_balance = assembled.autochess_balance_overrides
+            eff_rules = [*assembled.autochess_rule_overrides, *eff_rules]
+            eff_client = None  # already merged inside assembled.autochess_client_overrides
+            extra_pre_lua = ""  # already merged inside assembled.extra_pre_lua
+
+        catalog = AutoChessCatalog.load(
+            activity_table_path=activity_table_path,
+            balance_overrides=eff_balance or None,
+            version_id=version_id,
+        )
+        srv_cfg = AutoChessServerConfig(
+            version_id=catalog.version_id,
+            mode_id=mode_id,
+            stage_id=stage_id,
+            band_id=band_id,
+            boss_id=boss_id,
+            hidden_boss_id=hidden_boss_id,
+            seed=seed,
+            player_uid=player_uid,
+            nick_name=nick_name,
+            skin_id=skin_id,
+            enemy_types=enemy_types,
+            balance_overrides=eff_balance or None,
+            rule_overrides=eff_rules,
+            squad_overrides=squad_overrides,
+            banned_bond_ids=banned_bond_ids,
+            diy_selections=diy_selections,
+            default_potential_rank=default_potential_rank,
+        )
+        server = AutoChessServerThread(catalog, srv_cfg, host="127.0.0.1", port=0)
+        address = server.start()
+        try:
+            spec = build_autochess_battle_spec(
+                catalog,
+                address,
+                srv_cfg,
+                stage_id=server.controller.match.stage_id,
+                boss_id=server.controller.match.boss_id,
+                hidden_boss_id=server.controller.match.hidden_boss_id,
+                active_bonds=server.controller.match.active_bond_ids,
+                preload_all_shop_operators=preload_all_shop_operators,
+                preload_operator_limit=preload_operator_limit,
+                preload_traps=preload_traps,
+                client_overrides=eff_client,
+                assembled=assembled,
+                extra_pre_lua=extra_pre_lua,
+            )
+            battle = BattleSession.start(
+                spec=spec,
+                headless=headless,
+                offscreen_gpu=offscreen_gpu,
+                window_size=window_size,
+                renderer=renderer,
+                pause_on_start=False,  # AutoChess requires live Update() to drive TCP Service + UI
+                trace=True,
+                ensure_lab=True,
+                worker_slot=worker_slot,
+                timeout=timeout,
+                progress=progress,
+            )
+        except Exception:
+            server.stop()
+            raise
+        return cls(catalog=catalog, server=server, battle=battle, spec=spec)
+
+    def close(self) -> None:
+        try:
+            self.battle.close()
+        finally:
+            self.server.stop()
+
+    def __enter__(self) -> AutoChessSession:
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()

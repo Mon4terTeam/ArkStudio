@@ -55,6 +55,7 @@ FLATBUFFER_TABLES: dict[str, tuple[str, str, bool]] = {
     "enemy_handbook_table": ("enemy_handbook_table.json", "Torappu.EnemyHandBookDataGroup", False),
     "buff_table": ("buff_table.json", "Torappu.BuffData", True),
     "favor_table": ("favor_table.json", "Torappu.FavorTable", False),
+    "activity_table": ("activity_table.json", "Torappu.ActivityTable", False),
 }
 
 RAW_ASSETS = {"buff_template_data"}

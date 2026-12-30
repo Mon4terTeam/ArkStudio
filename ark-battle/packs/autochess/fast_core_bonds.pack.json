@@ -1,0 +1,50 @@
+{
+  "schema": "ark-pack-v1",
+  "id": "ac.mod.fast_core_bonds",
+  "version": "1.0.0",
+  "name": "核心盟约 2 人激活",
+  "description": "将全部 10 个核心盟约的激活人数从 3 人降为 2 人（服务端判定与客户端展示同步生效）。",
+  "kind": "mode_mod",
+  "tags": ["autochess", "bond"],
+  "modes": ["autochess"],
+  "requires": [],
+  "conflicts": [],
+  "priority": 10,
+  "contributions": {
+    "autochess": {
+      "server": {
+        "rule_overrides": [
+          {
+            "name": "ac.mod.fast_core_bonds",
+            "bond_threshold_deltas": {
+              "yanShip": -1,
+              "sargonShip": -1,
+              "victoriaShip": -1,
+              "kjeragShip": -1,
+              "egirShip": -1,
+              "siracusaShip": -1,
+              "kazimierzShip": -1,
+              "ursusShip": -1,
+              "iberiaShip": -1,
+              "lethaniaShip": -1
+            }
+          }
+        ]
+      },
+      "client": {
+        "bond_overrides": {
+          "yanShip": { "activeCount": 2 },
+          "sargonShip": { "activeCount": 2 },
+          "victoriaShip": { "activeCount": 2 },
+          "kjeragShip": { "activeCount": 2 },
+          "egirShip": { "activeCount": 2 },
+          "siracusaShip": { "activeCount": 2 },
+          "kazimierzShip": { "activeCount": 2 },
+          "ursusShip": { "activeCount": 2 },
+          "iberiaShip": { "activeCount": 2 },
+          "lethaniaShip": { "activeCount": 2 }
+        }
+      }
+    }
+  }
+}

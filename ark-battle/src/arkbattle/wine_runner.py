@@ -890,6 +890,38 @@ class WinePlayerRunner:
                 headless=spec.headless,
             )
 
+        # Provide a short drive_c symlink alias for prepared resources under Wine so
+        # deeply nested official AB paths (e.g. AutoChess sub-scenes, ~180 chars) stay
+        # strictly below Windows MAX_PATH (260) and never trigger \\?\ + 8.3 issues.
+        if not self.is_windows:
+            try:
+                inv_path = self.runtime_dir / "prepared-resources.json"
+                if inv_path.is_file():
+                    import json as _json
+
+                    inv_data = _json.loads(inv_path.read_text(encoding="utf-8"))
+                    res_root = inv_data.get("resource_root")
+                    if isinstance(res_root, str) and res_root:
+                        if len(res_root) >= 3 and res_root[1:3] in (":\\", ":/") and res_root[0].upper() == "Z":
+                            res_root_p = Path(res_root[2:].replace("\\", "/"))
+                        else:
+                            res_root_p = Path(res_root.replace("\\", "/"))
+                        if not res_root_p.is_absolute():
+                            res_root_p = (self.runtime_dir / res_root_p).resolve()
+                        if res_root_p.is_dir():
+                            alias_link = self.wineprefix / "drive_c" / "arkres"
+                            if alias_link.is_symlink():
+                                if alias_link.resolve() != res_root_p.resolve():
+                                    alias_link.unlink()
+                                    alias_link.symlink_to(res_root_p)
+                            elif not alias_link.exists():
+                                alias_link.parent.mkdir(parents=True, exist_ok=True)
+                                alias_link.symlink_to(res_root_p)
+                            if alias_link.is_symlink():
+                                env["ARK_UNITY_RESOURCE_ALIAS"] = r"C:\arkres"
+            except Exception:
+                pass
+
         player_exe = self.runtime_dir / "ArkStudioPlayer.exe"
         player_args = [
             "--battle-config",

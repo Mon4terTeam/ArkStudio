@@ -1,5 +1,18 @@
 {
   "schema": "ark-custom-manifest-v2",
+  "pack": {
+    "id": "unit.char_custom_test1",
+    "name": "测试干员 1",
+    "description": "自定义测试干员",
+    "kind": "unit",
+    "tags": [
+      "operator"
+    ],
+    "modes": [
+      "*"
+    ],
+    "requires": []
+  },
   "preload": {
     "effects": [],
     "projectiles": [],

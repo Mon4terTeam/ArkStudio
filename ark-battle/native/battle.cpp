@@ -55,14 +55,18 @@ std::string Utf8(const std::filesystem::path& path) {
 
 std::filesystem::path UnityResourceRoot(const std::filesystem::path& root) {
     // Unity's asset-bundle loader can fail on long paths even when the host can read them.
+    // Only substitute 8.3 short paths when they keep the longest nested AutoChess sub-scene
+    // path (~180 chars) under MAX_PATH (260); otherwise keep the canonical path so \\?\ works.
     auto value = root.native();
-    const auto size = GetShortPathNameW(root.c_str(), nullptr, 0);
-    if (size != 0) {
-        std::wstring alias(size, L'\0');
-        const auto written = GetShortPathNameW(root.c_str(), alias.data(), size);
-        if (written != 0 && written < size && written < value.size()) {
-            alias.resize(written);
-            value = std::move(alias);
+    if (value.size() >= 75) {
+        const auto size = GetShortPathNameW(root.c_str(), nullptr, 0);
+        if (size != 0) {
+            std::wstring alias(size, L'\0');
+            const auto written = GetShortPathNameW(root.c_str(), alias.data(), size);
+            if (written != 0 && written < size && written < value.size() && written < 75) {
+                alias.resize(written);
+                value = std::move(alias);
+            }
         }
     }
     if (value.starts_with(L"\\\\?\\UNC\\")) {
@@ -150,11 +154,18 @@ struct BattleStartup::Impl {
     Object* pool_asset_loader = nullptr;
     Object* gather_wait = nullptr;
     Object* gather_wrapped_routine = nullptr;
+    Object* sub_scene_wait = nullptr;
+    Object* sub_scene_wrapped_routine = nullptr;
+    Object* multi_scene_holder = nullptr;
+    Object* additive_ui_operation = nullptr;
     Object* scene_operation = nullptr;
     bool bootstrap_empty_scene_pending = false;
     bool custom_map_use_native_scene = false;
     ULONGLONG gather_started_ms = 0;
+    ULONGLONG autochess_connect_started_ms = 0;
     bool gather_running = false;
+    bool sub_scene_running = false;
+    bool autochess_service_started = false;
     bool finish_hook_installed = false;
     bool seed_hook_installed = false;
     bool random_target_hook_installed = false;
@@ -342,8 +353,18 @@ struct BattleStartup::Impl {
         const auto& verified_root = prepared_resources.resource_root;
         const auto link = data_directory.parent_path() / L"resources";
         std::error_code link_error;
-        const auto& access_root = link.native().size() < verified_root.native().size() &&
+        std::filesystem::path access_root = link.native().size() < verified_root.native().size() &&
             std::filesystem::equivalent(link, verified_root, link_error) ? link : verified_root;
+        wchar_t env_alias[MAX_PATH]{};
+        const DWORD alias_len = GetEnvironmentVariableW(L"ARK_UNITY_RESOURCE_ALIAS", env_alias, MAX_PATH);
+        if (alias_len > 0 && alias_len < MAX_PATH) {
+            std::filesystem::path alias_path(env_alias);
+            std::error_code alias_err;
+            if (alias_path.native().size() < access_root.native().size() &&
+                std::filesystem::equivalent(alias_path, verified_root, alias_err)) {
+                access_root = std::move(alias_path);
+            }
+        }
         const auto unity_root = UnityResourceRoot(access_root);
         auto* paths = Type("Torappu", "RuntimePaths", "Torappu.Common");
         auto* streaming = String(Utf8(unity_root / "StreamingAssets"));
@@ -919,6 +940,204 @@ end)
         if (!configuration.sandbox.enabled) return true;
         return configuration.sandbox.game_mode == "ROGUELIKE" ||
                configuration.sandbox.game_mode == "ROGUELIKE_DUEL";
+    }
+
+    bool IsAutoChessMode() const noexcept {
+        return configuration.sandbox.enabled && configuration.sandbox.autochess.enabled;
+    }
+
+    void EnsureAutoChessEnvironment() {
+        const auto& ac = configuration.sandbox.autochess;
+        if (!activity_table_loaded) {
+            step = "load_activity_db";
+            auto* table = Instance("Torappu", "ActivityDB");
+            if (!ReadBox<bool>(*runtime, Static(Type("Torappu.DB", "DBLoader"), "LoadTable", {table}))) {
+                throw std::runtime_error("Original ActivityDB load failed");
+            }
+            step = "load_cooperate_battle_db";
+            auto* coop_table = Instance("Torappu.Battle", "CooperateBattleDB");
+            if (!ReadBox<bool>(*runtime, Static(Type("Torappu.DB", "DBLoader"), "LoadTable", {coop_table}))) {
+                throw std::runtime_error("Original CooperateBattleDB load failed");
+            }
+            activity_table_loaded = true;
+        }
+        step = "configure_autochess_clock_and_identity";
+        std::int64_t sync_ts = ac.sync_timestamp;
+        Token(nullptr, native::MethodId::DateTimeUtilSyncTime, {&sync_ts});
+        engine::BattleHookBus::Instance().SetAutoChessOverride(true, ac.version_id);
+
+        // Populate U8SDKInterface.m_instance via pure-managed SDKInterfaceDefault (avoids U8SDK.dll P/Invoke)
+        // and set m_authStatus.uid directly without hooking COMDAT-folded get_uid().
+        if (auto* u8_cls = runtime->TryFindClass("U8.SDK", "U8SDKInterface", "Hypergryph.OneChannel")) {
+            Object* u8 = runtime->GetStaticField<Object*>(u8_cls, "m_instance");
+            if (u8 == nullptr) {
+                if (auto* def_cls = runtime->TryFindClass("U8.SDK", "SDKInterfaceDefault", "Hypergryph.OneChannel")) {
+                    u8 = KeepEnvironment(New(def_cls, false));
+                    runtime->SetStaticField(u8_cls, "m_instance", u8);
+                }
+            }
+            if (u8 != nullptr) {
+                if (auto* auth_box = runtime->GetFieldValue(u8, "m_authStatus")) {
+                    auto* auth_cls = runtime->GetObjectClass(auth_box);
+                    SetText(auth_box, "uid", ac.player_uid);
+                    runtime->SetField(u8, "m_authStatus", runtime->Unbox(auth_box), runtime->ValueSize(auth_cls));
+                }
+            }
+        }
+
+        // Defensively ensure PlayerData.instance.data.autochessPerm is populated so UI skin/version queries never NRE.
+        try {
+            if (auto* pd_cls = runtime->TryFindClass("Torappu", "PlayerData")) {
+                if (auto* pd = Static(pd_cls, "get_instance")) {
+                    auto* data = Call(pd, "get_data");
+                    if (data == nullptr) {
+                        data = New(Type("Torappu", "PlayerDataModel"));
+                        SetReference(pd, "m_data", data);
+                    }
+                    if (data != nullptr) {
+                        auto* perm = runtime->GetField<Object*>(data, "autochessPerm");
+                        if (perm == nullptr) {
+                            perm = New(Type("Torappu", "PlayerAutoChessPerm"));
+                            SetReference(data, "autochessPerm", perm);
+                        }
+                        SetText(perm, "latestVersion", ac.version_id);
+                        SetText(perm, "skinSelect", ac.skin_id);
+                        auto* seasons = runtime->GetField<Object*>(perm, "seasons");
+                        if (seasons == nullptr) {
+                            seasons = NewField(perm, "seasons");
+                            SetReference(perm, "seasons", seasons);
+                        }
+                        auto* season_info = New(Type("Torappu", "PlayerAutoChessPerm+SeasonInfo"));
+                        SetText(season_info, "versionId", ac.version_id);
+                        Call(seasons, "set_Item", {String(ac.activity_id), season_info});
+                    }
+                }
+            }
+        } catch (const std::exception& err) {
+            PlayerLog(log, "autochess_player_data_init_warn=" + std::string(err.what()));
+        }
+    }
+
+    void StartAutoChessServiceAndUi() {
+        const auto& ac = configuration.sandbox.autochess;
+        step = "start_autochess_reconnect_service";
+        auto* entry_cls = Type("Torappu.SocketNetwork.SvrCom", "CommonJoinEntry");
+        auto* entry_box = New(entry_cls, false);
+        SetText(entry_box, "id", ac.scene_id);
+        SetText(entry_box, "svrAddress", ac.server_address);
+        SetText(entry_box, "svrToken", ac.server_token);
+        SetReference(entry_box, "onJoinDone", nullptr);
+
+        auto* param = New(Type("Torappu.UI.AutoChess.Server", "AutoChessServiceParam"));
+        auto* setting_cls = Type("Torappu.UI.AutoChess.Server", "AutoChessService+Setting");
+        const auto setting_size = runtime->ValueSize(setting_cls);
+        std::vector<std::byte> default_setting(setting_size);
+        runtime->GetStaticField(setting_cls, "Default", default_setting.data(), default_setting.size());
+        runtime->SetField(param, "setting", default_setting.data(), default_setting.size());
+        SetText(param, "activityId", ac.activity_id);
+
+        Token(nullptr, native::MethodId::AutoChessServiceStartReconnectBattle,
+              {runtime->Unbox(entry_box), param});
+        autochess_service_started = true;
+        autochess_connect_started_ms = GetTickCount64();
+
+        auto* ui_page_ctrl = runtime->GetStaticField<Object*>(
+            Type("Torappu.UI", "UIPageController"), "s_instance");
+        if (!IsAlive(ui_page_ctrl)) {
+            step = "load_battle_additive_modules";
+            auto additive_mode = Enum("UnityEngine.SceneManagement", "LoadSceneMode", "Additive",
+                                      "UnityEngine.CoreModule");
+            additive_ui_operation = Keep(Token(nullptr, native::MethodId::LoadSceneAsync,
+                                               {String("battle_additive_modules"), &additive_mode}));
+            if (additive_ui_operation == nullptr) {
+                throw std::runtime_error("SceneManager.LoadSceneAsync(battle_additive_modules, Additive) returned null");
+            }
+        }
+    }
+
+    bool AutoChessServiceAndUiReady() {
+        const auto elapsed = GetTickCount64() - autochess_connect_started_ms;
+        if (additive_ui_operation != nullptr) {
+            if (!ReadBox<bool>(*runtime, Call(additive_ui_operation, "get_isDone"))) {
+                if (elapsed >= 12000) {
+                    throw std::runtime_error("AutoChess timeout: battle_additive_modules LoadSceneAsync not done");
+                }
+                return false;
+            }
+            additive_ui_operation = nullptr;
+        }
+        auto* ui_page_ctrl = runtime->GetStaticField<Object*>(
+            Type("Torappu.UI", "UIPageController"), "s_instance");
+        const bool ui_alive = IsAlive(ui_page_ctrl);
+        const bool ui_inited = ui_alive && runtime->GetField<bool>(ui_page_ctrl, "m_isInited");
+        auto* svc_cls = Type("Torappu.UI.AutoChess.Server", "AutoChessService");
+        Object* svc = nullptr;
+        if (const auto* get_status = runtime->TryFindMethod(svc_cls, "get_status", 0, true)) {
+            svc = runtime->Call(nullptr, get_status);
+        }
+        Object* battle_info = svc != nullptr ? Token(svc, native::MethodId::AutoChessServiceGetBattleInfo, {}) : nullptr;
+        const bool bi_started = battle_info != nullptr && runtime->GetField<bool>(battle_info, "started");
+        auto* mode_obj = battle_info != nullptr ? runtime->GetField<Object*>(battle_info, "modeId") : nullptr;
+        auto* stage_obj = battle_info != nullptr ? runtime->GetField<Object*>(battle_info, "stageId") : nullptr;
+        const std::string synced_mode = mode_obj != nullptr ? runtime->ReadString(mode_obj) : "";
+        const std::string synced_stage = stage_obj != nullptr ? runtime->ReadString(stage_obj) : "";
+        if (ui_inited && bi_started && !synced_mode.empty() && !synced_stage.empty()) {
+            PlayerLog(log, "autochess_all_state_sync_ready mode=" + synced_mode + " stage=" + synced_stage);
+            // IL2CPP inlines _RequestFriendSimpleDatas into _InitData(), but the inlined body checks
+            // __Hotfix0__RequestFriendSimpleDatas before calling UISender.SendRequest (no HTTP in offline mode).
+            ExecuteLua(
+                "xlua.hotfix(CS.Torappu.Battle.AutoChess.AutoChessDataBridgeMultiPlayer, "
+                "'_RequestFriendSimpleDatas', function(self) end)"
+            );
+            return true;
+        }
+        if (elapsed >= 12000) {
+            std::string extra;
+            try {
+                if (svc != nullptr) {
+                    if (auto* mode_obj2 = runtime->GetField<Object*>(svc, "m_mode")) {
+                        if (auto* bsvr = runtime->GetField<Object*>(mode_obj2, "m_battleSvr")) {
+                            const auto bias = runtime->GetField<std::int64_t>(bsvr, "m_svrTimeBias");
+                            const bool conn = ReadBox<bool>(*runtime, Call(bsvr, "get_connected"));
+                            const bool alive = ReadBox<bool>(*runtime, Call(bsvr, "get_alive"));
+                            std::int32_t end_exc = -1, end_param = -1;
+                            if (auto* end_box = runtime->GetFieldValue(bsvr, "m_endInfo")) {
+                                end_exc = runtime->GetField<std::int32_t>(end_box, "exception");
+                                end_param = runtime->GetField<std::int32_t>(end_box, "param");
+                            }
+                            extra = " conn=" + std::to_string(conn) + " alive=" + std::to_string(alive) +
+                                    " bias=" + std::to_string(bias) + " end_exc=" + std::to_string(end_exc) +
+                                    " end_param=" + std::to_string(end_param);
+                        }
+                    }
+                }
+            } catch (const std::exception& e) {
+                extra = std::string(" diag_err=") + e.what();
+            }
+            throw std::runtime_error(
+                "Timed out waiting for AutoChess handshake: ui_alive=" + std::to_string(ui_alive) +
+                " ui_inited=" + std::to_string(ui_inited) +
+                " svc=" + std::to_string(svc != nullptr) +
+                " bi=" + std::to_string(battle_info != nullptr) +
+                " started=" + std::to_string(bi_started) +
+                " mode='" + synced_mode + "' stage='" + synced_stage + "'" + extra);
+        }
+        return false;
+    }
+
+    void StopAutoChessServiceIfActive() noexcept {
+        engine::BattleHookBus::Instance().SetAutoChessOverride(false, "");
+        if (!autochess_service_started || !runtime) return;
+        autochess_service_started = false;
+        try {
+            if (auto* svc_cls = runtime->TryFindClass("Torappu.UI.AutoChess.Server", "AutoChessService")) {
+                if (const auto* stop_m = runtime->TryFindMethod(svc_cls, "Stop", 0, true)) {
+                    runtime->Call(nullptr, stop_m);
+                }
+            }
+        } catch (const std::exception& err) {
+            PlayerLog(log, "autochess_service_stop_warn=" + std::string(err.what()));
+        }
     }
 
     Object* ValidateCharacter(const OperatorInput& input, bool allow_selected_skin) {
@@ -1658,13 +1877,24 @@ end)
                 throw std::runtime_error("Original game tag was not prepared: " + tag_name);
             }
         }
-        auto* player = Keep(Static(Type("Torappu.Battle", "BattleDataConverter"),
-            "ConvertToBattlePlayerData", {characters, level, &difficulty, nullptr,
-                &is_memory, &side, &reset_ids, &submit_predefined_slots}));
-        if (player == nullptr) {
-            throw std::runtime_error("Original BattleDataConverter returned null player data");
+        Object* player = nullptr;
+        if (IsAutoChessMode()) {
+            step = "create_autochess_empty_player_data";
+            player = New(Type("Torappu.Battle", "BattlePlayerData"));
+            runtime->SetField(player, "playerSide", side);
+            SetReference(player, "characters",
+                         Keep(runtime->NewArray(Type("Torappu.Battle", "BattleCharacterData"), 0)));
+            SetReference(player, "tokens",
+                         Keep(runtime->NewArray(Type("Torappu.Battle", "BattleCharacterData"), 0)));
+        } else {
+            player = Keep(Static(Type("Torappu.Battle", "BattleDataConverter"),
+                "ConvertToBattlePlayerData", {characters, level, &difficulty, nullptr,
+                    &is_memory, &side, &reset_ids, &submit_predefined_slots}));
+            if (player == nullptr) {
+                throw std::runtime_error("Original BattleDataConverter returned null player data");
+            }
+            ConfigureRandomTargets(player);
         }
-        ConfigureRandomTargets(player);
 
         auto* input = New(Type("Torappu.Battle", "BattleInOut+InParams"), false);
         if (game_tag != nullptr) {
@@ -1680,6 +1910,29 @@ end)
         runtime->SetField(input, "sysMenuStyle",
             Enum("Torappu.Battle.UI", "BattleSysMenuStyle", "NO_REWARD"));
         runtime->SetField(input, "uploadBattleLog", false);
+
+        if (IsAutoChessMode()) {
+            const auto& ac = configuration.sandbox.autochess;
+            step = "populate_autochess_meta_and_multiscene";
+            auto* act_meta = NewField(input, "actMeta", false);
+            SetText(act_meta, "activityId", ac.activity_id);
+            runtime->SetField(act_meta, "overrideBattleFinish", false);
+            runtime->SetField(act_meta, "backAsHomeAct", false);
+            auto* bundle = New(Type("Torappu", "DataBundle"));
+            Token(bundle, native::MethodId::DataBundleSetString, {String("mode_id"), String(ac.mode_id)});
+            bool is_training = false;
+            Token(bundle, native::MethodId::DataBundleSetBool, {String("is_training"), &is_training});
+            SetReference(act_meta, "meta", bundle);
+            SetValue(input, "actMeta", act_meta);
+
+            auto* holder_cls = Type("Torappu.Battle", "AutoChessMultiSceneHolder");
+            auto* holder = New(holder_cls, false);
+            bool enable_multi = ac.enable_multi_player;
+            Token(holder, native::MethodId::AutoChessMultiSceneHolderCtor,
+                  {String(configuration.level_id), &enable_multi});
+            multi_scene_holder = holder;
+            SetReference(input, "multiSceneHolder", holder);
+        }
 
         step = "populate_game_mode";
         PopulateBattleStage(input);
@@ -1752,13 +2005,55 @@ end)
         auto* level = runtime->GetField<Object*>(prepared_input, "levelData");
         auto* players = runtime->GetField<Object*>(prepared_input, "playerDataList");
         auto difficulty = runtime->GetField<std::int32_t>(prepared_input, "difficulty");
-        auto* routine = Keep(Call(collector, "Gather", {level, players, pool_asset_loader, &difficulty}));
+        Object* routine = nullptr;
+        if (IsAutoChessMode() && multi_scene_holder != nullptr) {
+            auto* preload_levels = Keep(Token(multi_scene_holder,
+                native::MethodId::AutoChessMultiSceneHolderGetPreloadLevelData, {}));
+            if (preload_levels == nullptr) {
+                throw std::runtime_error("AutoChessMultiSceneHolder.GetPreloadLevelData returned null");
+            }
+            routine = Keep(Token(collector, native::MethodId::ResourceCollectorGatherMultiLevelData,
+                {preload_levels, players, pool_asset_loader, &difficulty}));
+        } else {
+            routine = Keep(Call(collector, "Gather", {level, players, pool_asset_loader, &difficulty}));
+        }
         if (routine == nullptr) {
             throw std::runtime_error("Original ResourceCollector.Gather returned no coroutine");
         }
         BeginCoroutineWait(routine, gather_wait, gather_wrapped_routine);
         gather_started_ms = GetTickCount64();
         gather_running = true;
+    }
+
+    void BeginAutoChessSubSceneLoad() {
+        step = "process_autochess_main_level_and_load_subscenes";
+        auto* level = runtime->GetField<Object*>(prepared_input, "levelData");
+        Token(multi_scene_holder, native::MethodId::AutoChessMultiSceneHolderProcessMainLevelData, {&level});
+        SetReference(prepared_input, "levelData", Keep(level));
+        auto* in_out = Instance("Torappu.Battle", "BattleInOut");
+        Call(in_out, "SetInParams", {runtime->Unbox(prepared_input)});
+        auto* routine = Keep(Token(multi_scene_holder,
+            native::MethodId::AutoChessMultiSceneHolderDoSubSceneLoad, {}));
+        if (routine == nullptr) {
+            throw std::runtime_error("AutoChessMultiSceneHolder.DoSubSceneLoad returned no coroutine");
+        }
+        BeginCoroutineWait(routine, sub_scene_wait, sub_scene_wrapped_routine);
+        gather_started_ms = GetTickCount64();
+        sub_scene_running = true;
+    }
+
+    bool SubSceneLoadFinished() {
+        if (!ReadBox<bool>(*runtime, Call(sub_scene_wait, "get_keepWaiting"))) {
+            sub_scene_running = false;
+            sub_scene_wait = nullptr;
+            sub_scene_wrapped_routine = nullptr;
+            return true;
+        }
+        if (GetTickCount64() - gather_started_ms >= kResourceGatherTimeoutMs) {
+            throw std::runtime_error(
+                "AutoChessMultiSceneHolder.DoSubSceneLoad did not complete within 120 seconds");
+        }
+        return false;
     }
 
     bool ResourceGatherFinished() {
@@ -1876,6 +2171,7 @@ end)
 
     bool mode_table_loaded = false;
     bool campaign_table_loaded = false;
+    bool activity_table_loaded = false;
 
     void SetIdleFrameRate(bool idle) {
         const bool interactive = IsInteractivePlayWindow();
@@ -2084,6 +2380,16 @@ end)
                 throw std::runtime_error("Original CampaignDB load failed");
             }
             campaign_table_loaded = true;
+        }
+        multi_scene_holder = nullptr;
+        sub_scene_wait = nullptr;
+        sub_scene_wrapped_routine = nullptr;
+        sub_scene_running = false;
+        additive_ui_operation = nullptr;
+        if (IsAutoChessMode()) {
+            EnsureAutoChessEnvironment();
+        } else {
+            engine::BattleHookBus::Instance().SetAutoChessOverride(false, "");
         }
         presentation_complete = false;
         failure_confirmation_ready = false;
@@ -2355,6 +2661,7 @@ end)
         }
         case 3: {
             if (IsAlive(pool_root)) break;
+            StopAutoChessServiceIfActive();
             engine::BattleHookBus::Instance().ResetAllListeners(runtime);
             auto* in_out = Instance("Torappu.Battle", "BattleInOut");
             Token(in_out, native::MethodId::ClearBattleInOut);
@@ -2365,7 +2672,12 @@ end)
             pool_asset_loader = nullptr;
             gather_wait = nullptr;
             gather_wrapped_routine = nullptr;
+            sub_scene_wait = nullptr;
+            sub_scene_wrapped_routine = nullptr;
+            multi_scene_holder = nullptr;
+            additive_ui_operation = nullptr;
             scene_operation = nullptr;
+            sub_scene_running = false;
             bootstrap_empty_scene_pending = false;
             ReleaseRoots(session_roots);
             ReleaseRoots(cleanup_roots);
@@ -2422,6 +2734,48 @@ end)
     }
 
     void TickInput() {
+        if (IsAutoChessMode()) {
+            switch (input_step) {
+            case 0:
+                StartAutoChessServiceAndUi();
+                ++input_step;
+                break;
+            case 1:
+                step = "wait_autochess_service_and_ui";
+                if (AutoChessServiceAndUiReady()) {
+                    ++input_step;
+                }
+                break;
+            case 2:
+                step = "construct_configured_original_battle_input";
+                BuildInput();
+                ++input_step;
+                break;
+            case 3:
+                PrepareBattleServices();
+                ++input_step;
+                break;
+            case 4:
+                BeginResourceGather();
+                ++input_step;
+                break;
+            case 5:
+                if (!gather_running || ResourceGatherFinished()) {
+                    BeginAutoChessSubSceneLoad();
+                    ++input_step;
+                }
+                break;
+            case 6:
+                if (!sub_scene_running || SubSceneLoadFinished()) {
+                    PreloadResourcesAndLoadMap();
+                    ++input_step;
+                }
+                break;
+            default:
+                throw std::runtime_error("Invalid AutoChess battle input preparation phase");
+            }
+            return;
+        }
         switch (input_step) {
         case 0:
             step = "construct_configured_original_battle_input";
@@ -2490,7 +2844,13 @@ end)
     void PollBattle() {
         if (scene_operation) {
             if (!ReadBox<bool>(*runtime, Call(scene_operation, "get_isDone"))) return;
+            auto* completed_op = scene_operation;
             scene_operation = nullptr;
+            if (multi_scene_holder != nullptr) {
+                step = "autochess_on_main_scene_loaded";
+                Token(multi_scene_holder, native::MethodId::AutoChessMultiSceneHolderOnMainSceneLoaded,
+                      {completed_op});
+            }
             if (bootstrap_empty_scene_pending) {
                 bootstrap_empty_scene_pending = false;
                 step = "bootstrap_empty_battle_scene";
@@ -2512,7 +2872,7 @@ end)
             auto* ui = runtime->GetStaticField<Object*>(Type("Torappu.Battle.UI", "UIController"), "s_instance");
             if (ui != nullptr) {
                 auto* topbar = Call(ui, "get_topbar");
-                auto* pause_mask = Call(topbar, "get_pauseMask");
+                auto* pause_mask = IsAlive(topbar) ? Call(topbar, "get_pauseMask") : nullptr;
                 if (IsAlive(pause_mask)) {
                     // 保留遮罩显示，让原版卡片拖动状态处理暂停中的部署。
                     bool receives_pointer = false;

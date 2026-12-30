@@ -41,7 +41,7 @@ export type SelectionTarget =
   | null;
 
 export type ViewMode = "2d" | "split" | "3d";
-export type EditorMode = "edit" | "play" | "setup";
+export type EditorMode = "edit" | "play" | "autochess" | "setup";
 export type ModalKind = "new" | "open" | "import" | "surface_picker" | null;
 export type WaveScope = { kind: "main" } | { kind: "branch"; name: string };
 export type HoveredRouteTarget = { isExtra: boolean; index: number } | null;

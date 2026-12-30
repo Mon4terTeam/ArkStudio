@@ -22,7 +22,7 @@ from map_editor.project.models import normalize_scene_mode, normalize_scene_name
 
 ensure_sys_paths()
 
-from arkbattle.custom_ops.manifest_io import merge_manifests  # noqa: E402
+from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackRegistry  # noqa: E402
 from custom_map_kit.builder import (  # noqa: E402
     normalize_camera_component,
     normalize_vision_component,
@@ -248,13 +248,23 @@ def prepare_custom_manifest_path(
     repo_root: Path = REPO_ROOT,
     tmp_root: Path = TMP_QA_ROOT,
 ) -> Path | None:
-    """Resolve and merge explicit project ``custom_manifests`` via ``arkbattle.custom_ops.manifest_io``."""
+    """Resolve explicit project ``custom_manifests`` and their pack dependencies via ``LaunchAssembler``."""
     paths_str = normalize_custom_manifests(custom_manifests)
     if not paths_str:
         return None
     resolved = [resolve_repo_manifest_path(raw, repo_root=repo_root) for raw in paths_str]
     merged_dir = (Path(tmp_root).resolve() / "merged_manifests").resolve()
-    return merge_manifests(resolved, merged_dir)
+    assembled = LaunchAssembler(PackRegistry.default()).assemble(
+        AssemblyRequest(
+            mode="standard",
+            pack_refs=resolved,
+            out_dir=merged_dir,
+            validate_assets=False,
+        )
+    )
+    if not assembled.ok:
+        raise ValueError("; ".join(assembled.error_messages))
+    return assembled.merged_manifest_path
 
 
 def _parse_enum_int(val: Any, table: Mapping[str, int], default: int = 0) -> int:

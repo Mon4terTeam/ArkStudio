@@ -111,15 +111,23 @@ class TestSquadCatalog(unittest.TestCase):
         # 0 paths -> None
         self.assertIsNone(merge_explicit_manifests([], out_dir=out_dir))
 
-        # 1 path -> exact resolved path (no copy needed)
+        # 1 path with no requires -> exact resolved path (zero-copy passthrough)
         p_krst = "ark-battle/custom_units/exports/char_krst/char_krst.manifest.json"
         p_cantor = "ark-battle/custom_units/exports/char_custom_ember_cantor/char_custom_ember_cantor.manifest.json"
         p_boss = "ark-battle/custom_units/exports/boss_leizi2/boss_leizi2.manifest.json"
 
-        single = merge_explicit_manifests([p_krst], out_dir=out_dir)
-        self.assertIsNotNone(single)
-        assert single is not None
-        self.assertTrue(single.as_posix().endswith("char_krst/char_krst.manifest.json"))
+        single_plain = merge_explicit_manifests([p_cantor], out_dir=out_dir)
+        self.assertIsNotNone(single_plain)
+        assert single_plain is not None
+        self.assertTrue(single_plain.as_posix().endswith("char_custom_ember_cantor/char_custom_ember_cantor.manifest.json"))
+
+        # 1 path declaring requires=["mech.disorder_ep"] -> auto-pulls shared disorder mechanic pack!
+        single_krst = merge_explicit_manifests([p_krst], out_dir=out_dir)
+        self.assertIsNotNone(single_krst)
+        assert single_krst is not None
+        krst_doc = json.loads(single_krst.read_text(encoding="utf-8"))
+        self.assertEqual([ce["key"] for ce in krst_doc["custom_elements"]], ["disorder"])
+        self.assertIn("mech_disorder_ep", [s["id"] for s in krst_doc["scripts"]])
 
         # 2+ manifests -> merged cleanly in tmp_qa with EVERY rewritten relative path existing on disk
         merged_2 = merge_explicit_manifests([p_krst, p_cantor], out_dir=out_dir)
@@ -133,7 +141,7 @@ class TestSquadCatalog(unittest.TestCase):
         self.assertEqual(doc2["schema"], "ark-custom-manifest-v2")
         op_ids_2 = [o["id"] for o in doc2["operators"]]
         self.assertEqual(op_ids_2, ["char_krst", "char_custom_ember_cantor"])
-        self.assertEqual(len(doc2["scripts"]), 2)
+        self.assertEqual([s["id"] for s in doc2["scripts"]], ["mech_disorder_ep", "char_krst", "char_custom_ember_cantor"])
         for sc in doc2["scripts"]:
             self.assertTrue(sc["source"].strip().startswith("(() =>"), f"Expected IIFE wrap on {sc['id']}")
 

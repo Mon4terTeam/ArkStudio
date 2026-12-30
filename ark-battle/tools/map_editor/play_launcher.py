@@ -15,6 +15,7 @@ from typing import Any
 from map_editor._paths import (
     DEFAULT_MERGED_MANIFESTS_DIR,
     DEFAULT_PLAY_RUNTIME_DIR,
+    REPO_ROOT,
     ensure_sys_paths,
     rel_to_repo,
     resolve_repo_manifest_path,
@@ -31,9 +32,11 @@ from arkbattle.client_tables import (  # noqa: E402
     load_roguelike_stages,
     load_stage_index,
 )
-from arkbattle.custom_ops.manifest_io import (  # noqa: E402
-    collect_manifest_asset_paths,
-    merge_manifests,
+from arkbattle.packs import (  # noqa: E402
+    AssembledLaunch,
+    AssemblyRequest,
+    LaunchAssembler,
+    PackRegistry,
 )
 from arkbattle.prepare import BattleSpec, prepare_battle_config  # noqa: E402
 from arkbattle.sandbox import resolve_stage_spec  # noqa: E402
@@ -48,15 +51,17 @@ MAX_SQUAD_SIZE = 12
 VALID_PLAY_TARGETS: frozenset[str] = frozenset({"project", "official", "crisis"})
 
 
-def merge_explicit_manifests(
+def assemble_play_packs(
     manifest_paths: Sequence[str | Path],
     out_dir: Path = DEFAULT_MERGED_MANIFESTS_DIR,
     *,
+    pack_refs: Sequence[str] = (),
+    mode: str = "standard",
     selected_operator_skills: Mapping[str, int] | None = None,
     only_operator_ids: set[str] | None = None,
-) -> Path | None:
-    """Validate workspace containment and merge explicit manifests via ``arkbattle.custom_ops.manifest_io``."""
-    resolved_paths: list[Path] = []
+) -> AssembledLaunch:
+    """Validate explicit manifests & pack IDs, resolve DAG dependencies, and materialize via ``LaunchAssembler``."""
+    resolved_refs: list[str | Path] = []
     seen_paths: set[Path] = set()
     for raw in manifest_paths:
         if raw is None or not str(raw).strip():
@@ -64,15 +69,44 @@ def merge_explicit_manifests(
         rp = resolve_repo_manifest_path(raw)
         if rp not in seen_paths:
             seen_paths.add(rp)
-            resolved_paths.append(rp)
-    if not resolved_paths:
+            resolved_refs.append(rp)
+    for pid in pack_refs:
+        s = str(pid or "").strip()
+        if s and s not in resolved_refs:
+            resolved_refs.append(s)
+
+    assembler = LaunchAssembler(PackRegistry.default())
+    return assembler.assemble(
+        AssemblyRequest(
+            mode=mode,
+            pack_refs=resolved_refs,
+            only_operator_ids=only_operator_ids,
+            selected_operator_skills=selected_operator_skills,
+            out_dir=Path(out_dir).resolve(),
+            validate_assets=True,
+        )
+    )
+
+
+def merge_explicit_manifests(
+    manifest_paths: Sequence[str | Path],
+    out_dir: Path = DEFAULT_MERGED_MANIFESTS_DIR,
+    *,
+    selected_operator_skills: Mapping[str, int] | None = None,
+    only_operator_ids: set[str] | None = None,
+) -> Path | None:
+    """Validate workspace containment, resolve pack dependencies, and materialize merged manifest."""
+    if not any(raw is not None and str(raw).strip() for raw in manifest_paths):
         return None
-    return merge_manifests(
-        resolved_paths,
-        Path(out_dir).resolve(),
+    assembled = assemble_play_packs(
+        manifest_paths,
+        out_dir=out_dir,
         selected_operator_skills=selected_operator_skills,
         only_operator_ids=only_operator_ids,
     )
+    if not assembled.ok:
+        raise ValueError("; ".join(assembled.error_messages))
+    return assembled.merged_manifest_path
 
 
 def _resolve_scene_name_for_project(
@@ -247,6 +281,8 @@ class PlaySessionLauncher:
         *,
         squad: Sequence[Mapping[str, Any]],
         extra_manifest_paths: Sequence[str],
+        pack_ids: Sequence[str] = (),
+        mode: str = "standard",
         warnings: list[str],
         errors: list[str],
     ) -> tuple[
@@ -255,7 +291,7 @@ class PlaySessionLauncher:
         list[str],
         list[str],
         list[str],
-        Path | None,
+        AssembledLaunch | None,
     ]:
         official_index = {op["id"]: op for op in list_official_operators()}
         custom_entries = list_custom_operators()
@@ -478,24 +514,24 @@ class PlaySessionLauncher:
             if rel not in combined_manifest_rels:
                 combined_manifest_rels.append(rel)
 
-        merged_path: Path | None = None
-        if combined_manifest_rels and not errors:
+        assembled: AssembledLaunch | None = None
+        clean_pack_ids = [str(p).strip() for p in pack_ids if str(p or "").strip()]
+        if (combined_manifest_rels or clean_pack_ids) and not errors:
             try:
                 only_ops: set[str] | None = {c["id"] for c in custom_ops} if squad else None
-                merged_path = merge_explicit_manifests(
+                assembled = assemble_play_packs(
                     combined_manifest_rels,
                     out_dir=self.merged_manifests_dir,
+                    pack_refs=clean_pack_ids,
+                    mode=mode,
                     selected_operator_skills=selected_custom_skills or None,
                     only_operator_ids=only_ops,
                 )
+                warnings.extend(assembled.warning_messages)
+                if not assembled.ok:
+                    errors.extend(assembled.error_messages)
             except (FileNotFoundError, PermissionError, ValueError) as exc:
-                errors.append(f"合并自定义清单失败: {exc}")
-
-        if merged_path is not None and merged_path.is_file():
-            mdoc = json.loads(merged_path.read_text(encoding="utf-8"))
-            for label, abs_ref in collect_manifest_asset_paths(mdoc, merged_path.parent):
-                if not abs_ref.exists():
-                    errors.append(f"清单引用资源缺失: {label} -> {abs_ref}")
+                errors.append(f"装配扩展包与清单失败: {exc}")
 
         return (
             official_ops,
@@ -503,7 +539,7 @@ class PlaySessionLauncher:
             project_manifest_rels,
             squad_manifest_rels,
             combined_manifest_rels,
-            merged_path,
+            assembled,
         )
 
     def _prepare_plan(
@@ -512,12 +548,13 @@ class PlaySessionLauncher:
         project: Mapping[str, Any],
         squad: Sequence[Mapping[str, Any]],
         project_custom_manifests: Sequence[str],
+        pack_ids: Sequence[str] = (),
         compile_project_fn: Callable[..., CompiledProject],
         mode: str,
         display_override: str | None = None,
         difficulty: str = "NORMAL",
         selected_affix_ids: Sequence[str] | None = None,
-    ) -> tuple[dict[str, Any], CompiledProject, Path | None]:
+    ) -> tuple[dict[str, Any], CompiledProject, AssembledLaunch | None]:
         errors: list[str] = []
         warnings: list[str] = []
 
@@ -542,13 +579,16 @@ class PlaySessionLauncher:
             project_manifest_rels,
             squad_manifest_rels,
             combined_manifest_rels,
-            merged_path,
+            assembled,
         ) = self._prepare_squad_and_manifests(
             squad=squad,
             extra_manifest_paths=(*compiled.manifest_paths, *project_custom_manifests),
+            pack_ids=pack_ids,
+            mode="standard",
             warnings=warnings,
             errors=errors,
         )
+        merged_path = assembled.merged_manifest_path if assembled is not None else None
 
         proj_name = str(project.get("name") or "untitled").strip() or "untitled"
         mat = (compiled.level_doc.get("mapData") or {}).get("map") or []
@@ -585,12 +625,13 @@ class PlaySessionLauncher:
                 "merged_path": str(merged_path) if merged_path is not None else None,
                 "merged_rel_path": rel_to_repo(merged_path) if merged_path is not None else None,
             },
+            "mount_plan": assembled.summary(repo_root=REPO_ROOT) if assembled is not None else None,
             "display_available": eff_display is not None,
             "display": eff_display,
             "warnings": warnings,
             "errors": errors,
         }
-        return plan, compiled, merged_path
+        return plan, compiled, assembled
 
     def _prepare_official_plan(
         self,
@@ -598,10 +639,11 @@ class PlaySessionLauncher:
         stage_id: str | None,
         squad: Sequence[Mapping[str, Any]],
         project_custom_manifests: Sequence[str],
+        pack_ids: Sequence[str] = (),
         mode: str,
         display_override: str | None = None,
         difficulty: str = "NORMAL",
-    ) -> tuple[dict[str, Any], str, Path | None]:
+    ) -> tuple[dict[str, Any], str, AssembledLaunch | None]:
         errors: list[str] = []
         warnings: list[str] = []
 
@@ -614,13 +656,16 @@ class PlaySessionLauncher:
             project_manifest_rels,
             squad_manifest_rels,
             combined_manifest_rels,
-            merged_path,
+            assembled,
         ) = self._prepare_squad_and_manifests(
             squad=squad,
             extra_manifest_paths=project_custom_manifests,
+            pack_ids=pack_ids,
+            mode="standard",
             warnings=warnings,
             errors=errors,
         )
+        merged_path = assembled.merged_manifest_path if assembled is not None else None
         eff_display = self._resolve_display(display_override)
 
         plan: dict[str, Any] = {
@@ -650,12 +695,13 @@ class PlaySessionLauncher:
                 "merged_path": str(merged_path) if merged_path is not None else None,
                 "merged_rel_path": rel_to_repo(merged_path) if merged_path is not None else None,
             },
+            "mount_plan": assembled.summary(repo_root=REPO_ROOT) if assembled is not None else None,
             "display_available": eff_display is not None,
             "display": eff_display,
             "warnings": warnings,
             "errors": errors,
         }
-        return plan, battle_stage_arg, merged_path
+        return plan, battle_stage_arg, assembled
 
     def _prepare_crisis_plan(
         self,
@@ -663,11 +709,12 @@ class PlaySessionLauncher:
         stage_id: str | None,
         squad: Sequence[Mapping[str, Any]],
         project_custom_manifests: Sequence[str],
+        pack_ids: Sequence[str] = (),
         mode: str,
         display_override: str | None = None,
         difficulty: str = "NORMAL",
         selected_affix_ids: Sequence[str] | None = None,
-    ) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]], Path | None]:
+    ) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]], AssembledLaunch | None]:
         errors: list[str] = []
         warnings: list[str] = []
 
@@ -686,13 +733,16 @@ class PlaySessionLauncher:
             project_manifest_rels,
             squad_manifest_rels,
             combined_manifest_rels,
-            merged_path,
+            assembled,
         ) = self._prepare_squad_and_manifests(
             squad=squad,
             extra_manifest_paths=project_custom_manifests,
+            pack_ids=pack_ids,
+            mode="crisis",
             warnings=warnings,
             errors=errors,
         )
+        merged_path = assembled.merged_manifest_path if assembled is not None else None
         eff_display = self._resolve_display(display_override)
 
         plan: dict[str, Any] = {
@@ -726,12 +776,13 @@ class PlaySessionLauncher:
                 "merged_path": str(merged_path) if merged_path is not None else None,
                 "merged_rel_path": rel_to_repo(merged_path) if merged_path is not None else None,
             },
+            "mount_plan": assembled.summary(repo_root=REPO_ROOT) if assembled is not None else None,
             "display_available": eff_display is not None,
             "display": eff_display,
             "warnings": warnings,
             "errors": errors,
         }
-        return plan, crisis_stage, rune_packages, merged_path
+        return plan, crisis_stage, rune_packages, assembled
 
     def launch(
         self,
@@ -742,6 +793,7 @@ class PlaySessionLauncher:
         squad: Sequence[Mapping[str, Any]] = (),
         compile_project_fn: Callable[..., CompiledProject] | None = None,
         project_custom_manifests: Sequence[str] = (),
+        pack_ids: Sequence[str] = (),
         mode: str = "playable_window",
         display: str | None = None,
         seed: int = 123456,
@@ -765,7 +817,7 @@ class PlaySessionLauncher:
         official_stage_arg: str | None = None
         crisis_stage: dict[str, Any] | None = None
         crisis_rune_packages: list[dict[str, Any]] = []
-        merged_path: Path | None = None
+        assembled: AssembledLaunch | None = None
 
         if eff_target == "project":
             if not isinstance(project, Mapping):
@@ -776,10 +828,11 @@ class PlaySessionLauncher:
                 compile_fn: Callable[..., CompiledProject] = default_compile_project
             else:
                 compile_fn = compile_project_fn
-            plan, compiled, merged_path = self._prepare_plan(
+            plan, compiled, assembled = self._prepare_plan(
                 project=project,
                 squad=squad,
                 project_custom_manifests=project_custom_manifests,
+                pack_ids=pack_ids,
                 compile_project_fn=compile_fn,
                 mode=eff_mode,
                 display_override=display,
@@ -787,19 +840,21 @@ class PlaySessionLauncher:
                 selected_affix_ids=selected_affix_ids,
             )
         elif eff_target == "official":
-            plan, official_stage_arg, merged_path = self._prepare_official_plan(
+            plan, official_stage_arg, assembled = self._prepare_official_plan(
                 stage_id=stage_id,
                 squad=squad,
                 project_custom_manifests=project_custom_manifests,
+                pack_ids=pack_ids,
                 mode=eff_mode,
                 display_override=display,
                 difficulty=eff_difficulty,
             )
         else:  # eff_target == "crisis"
-            plan, crisis_stage, crisis_rune_packages, merged_path = self._prepare_crisis_plan(
+            plan, crisis_stage, crisis_rune_packages, assembled = self._prepare_crisis_plan(
                 stage_id=stage_id,
                 squad=squad,
                 project_custom_manifests=project_custom_manifests,
+                pack_ids=pack_ids,
                 mode=eff_mode,
                 display_override=display,
                 difficulty=eff_difficulty,
@@ -856,7 +911,6 @@ class PlaySessionLauncher:
                     challenge=(eff_difficulty == "FOUR_STAR"),
                     scene_name=plan["stage"]["scene_name"],
                     operators=official_specs,
-                    custom_manifest_path=merged_path,
                     rune_packages=compiled.rune_packages or None,
                     seed=int(seed),
                     skip_avg=True,
@@ -868,7 +922,6 @@ class PlaySessionLauncher:
                     stage=official_stage_arg,
                     challenge=(eff_difficulty == "FOUR_STAR"),
                     operators=official_specs,
-                    custom_manifest_path=merged_path,
                     seed=int(seed),
                     skip_avg=True,
                     fast_opening=False,
@@ -879,11 +932,13 @@ class PlaySessionLauncher:
                     stage=str(crisis_stage["level_id"]),
                     rune_packages=crisis_rune_packages or None,
                     operators=official_specs,
-                    custom_manifest_path=merged_path,
                     seed=int(seed),
                     skip_avg=True,
                     fast_opening=False,
                 )
+
+            if assembled is not None:
+                battle_spec = assembled.apply_to_battle_spec(battle_spec)
 
             config_path, _prep_meta, _n2i, _stage_obj = prepare_battle_config(
                 battle_spec,

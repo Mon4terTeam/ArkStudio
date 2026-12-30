@@ -278,13 +278,31 @@ const rangeCells = computed(() => {
   return props.operatorData.ranges[rid] ?? null
 })
 
+const wikiMdPath = computed(() => {
+  const p = node.value?.wikiPath
+  if (!p) return null
+  const clean = p.replace(/^\/+/, '').replace(/\.html$/, '')
+  return clean.endsWith('.md') ? clean : `${clean}.md`
+})
+
 const wikiUrl = computed(() => {
   const p = node.value?.wikiPath
   if (!p) return null
   const normalized = p.startsWith('/') ? p : `/${p}`
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/blueprint')) {
+    return `/#/wiki/${wikiMdPath.value}`
+  }
   const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
   return `http://${host}:5173${normalized}`
 })
+
+function onWikiLinkClick(ev: MouseEvent) {
+  if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return
+  if (typeof window !== 'undefined' && window.parent && window.parent !== window && wikiMdPath.value) {
+    ev.preventDefault()
+    window.parent.postMessage({ type: 'arkstudio:open-wiki', path: wikiMdPath.value }, '*')
+  }
+}
 
 const buffBlackboardEntries = computed(() => {
   const bb = buffSubgraph.value?.blackboard
@@ -412,6 +430,7 @@ async function copyRawJson() {
             target="_blank"
             rel="noopener noreferrer"
             class="ins-link-btn ins-btn-wiki"
+            @click="onWikiLinkClick"
           >
             ↗ 打开主 Wiki 机制词条
           </a>

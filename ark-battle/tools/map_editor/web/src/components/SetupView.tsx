@@ -11,12 +11,10 @@ import {
   Wrench,
 } from "lucide-react";
 import { editorApi, type SetupStatusResponse } from "../api/client";
-import { useSessionStore } from "../store/sessionStore";
-import { useWorkspaceStore } from "../store/workspaceStore";
+import { usePlatformRouter } from "../shell/router";
 
 export const SetupView: React.FC = () => {
-  const setEditorMode = useWorkspaceStore((s) => s.setEditorMode);
-  const bootstrap = useSessionStore((s) => s.bootstrap);
+  const navigate = usePlatformRouter((s) => s.navigate);
   const [status, setStatus] = useState<SetupStatusResponse | null>(null);
   const [clientInput, setClientInput] = useState("");
   const [loading, setLoading] = useState(true);
@@ -93,9 +91,8 @@ export const SetupView: React.FC = () => {
     }
   };
 
-  const enterEditor = () => {
-    setEditorMode("edit");
-    void bootstrap();
+  const enterHome = () => {
+    navigate("home");
   };
 
   if (loading && !status) {
@@ -155,11 +152,11 @@ export const SetupView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={enterEditor}
+              onClick={enterHome}
               className="h-8 px-3 rounded-md bg-sky-600 hover:bg-sky-500 text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>进入主界面</span>
+              <span>返回主页</span>
             </button>
           </div>
         </div>
