@@ -9,6 +9,8 @@ import {
   Dices,
   Heart,
   Loader2,
+  LogIn,
+  LogOut,
   Package,
   Play,
   RefreshCw,
@@ -31,6 +33,9 @@ import {
   type AutoChessDiyCandidateItem,
   type AutoChessDiySelection,
   type AutoChessPresetItem,
+  type AutoChessRemoteInspectResponse,
+  type AutoChessRemotePackSummary,
+  type AutoChessRemoteRoomConfig,
   type AutoChessStatusResponse,
   type MountPlanResponse,
   type PackSummaryItem,
@@ -48,8 +53,12 @@ function randomSeed(): number {
   return Math.floor(Math.random() * 900000) + 1000;
 }
 
+type PlayRole = "solo" | "host" | "join";
 type RightTab = "band" | "ban" | "diy" | "squad";
 type BanMode = "standard" | "custom" | "none";
+
+const REMOTE_ADDR_STORAGE_KEY = "arkstudio.autochess.remote_addr";
+const REMOTE_NICK_STORAGE_KEY = "arkstudio.autochess.remote_nick";
 
 const TIER_ROMAN: Record<number, string> = {
   1: "Ⅰ",
@@ -69,10 +78,41 @@ export const AutoChessView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Core match config
+  const [playRole, setPlayRole] = useState<PlayRole>("solo");
   const [versionId, setVersionId] = useState<string>("");
   const [modeId, setModeId] = useState("mode_single_20");
   const [hostNickName, setHostNickName] = useState<string>("房主");
   const [dedicatedOnly, setDedicatedOnly] = useState<boolean>(false);
+
+  // Remote LAN client state ("多人 · 加入房间")
+  const [remoteAddress, setRemoteAddress] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(REMOTE_ADDR_STORAGE_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [joinNickName, setJoinNickName] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(REMOTE_NICK_STORAGE_KEY) || "队友";
+    } catch {
+      return "队友";
+    }
+  });
+  const [remoteInspect, setRemoteInspect] = useState<AutoChessRemoteInspectResponse | null>(null);
+  const [remoteInspecting, setRemoteInspecting] = useState(false);
+  const [remoteInspectError, setRemoteInspectError] = useState<string | null>(null);
+  const [remoteDiyOverlay, setRemoteDiyOverlay] = useState<AutoChessDiyCandidateItem[] | null>(null);
+
+  // Security confirmation modal state before downloading/loading any untrusted remote packs
+  const [packWarningModal, setPackWarningModal] = useState<{
+    mode: "pre_join" | "mid_lobby";
+    roomAddress: string;
+    packs: AutoChessRemotePackSummary[];
+    fingerprint: string;
+  } | null>(null);
+  const [packRiskAck, setPackRiskAck] = useState(false);
+
   const [stageId, setStageId] = useState("act3autochess_m01");
   const [bandId, setBandId] = useState("band_amiya");
   const [bossId, setBossId] = useState("");
@@ -237,12 +277,73 @@ export const AutoChessView: React.FC = () => {
   }, [packSelectionKey]);
 
   useEffect(() => {
-    if (!status?.running && status?.phase !== "lobby") return;
+    if (!status?.running && status?.phase !== "lobby" && status?.phase !== "remote_lobby") return;
     const timer = window.setInterval(() => {
       void pollStatus();
     }, 1200);
     return () => window.clearInterval(timer);
   }, [status?.running, status?.phase, pollStatus]);
+
+  // Keep playRole aligned when returning to page with an active lobby or remote session
+  useEffect(() => {
+    if (status?.phase === "lobby") {
+      setPlayRole("host");
+    } else if (status?.phase === "remote_lobby" || (status?.running && status.remote && !status.match)) {
+      setPlayRole("join");
+    }
+  }, [status?.phase, status?.running, status?.remote, status?.match]);
+
+  const isJoinRole = playRole === "join";
+  const effectiveRemoteConfig: AutoChessRemoteRoomConfig | null = useMemo(() => {
+    if (!isJoinRole) return null;
+    return status?.remote?.room_config ?? remoteInspect?.room_config ?? null;
+  }, [isJoinRole, status?.remote?.room_config, remoteInspect?.room_config]);
+
+  // Sync local catalog version to host's version when in join mode
+  const remoteVersionId = effectiveRemoteConfig?.version_id || "";
+  useEffect(() => {
+    if (!isJoinRole || !remoteVersionId) return;
+    if (catalog && catalog.version_id !== remoteVersionId) {
+      void loadCatalog(remoteVersionId, undefined, true);
+    }
+  }, [isJoinRole, remoteVersionId, catalog, loadCatalog]);
+
+  // Auto-open security confirmation modal if remote server added/changed packs while waiting in lobby
+  const awaitingTrustFp =
+    status?.remote?.state === "awaiting_pack_trust" ? status.remote.pack_fingerprint || "changed" : "";
+  useEffect(() => {
+    if (!awaitingTrustFp || !status?.remote) return;
+    setPackWarningModal((prev) => {
+      if (prev && prev.mode === "mid_lobby" && prev.fingerprint === awaitingTrustFp) return prev;
+      setPackRiskAck(false);
+      return {
+        mode: "mid_lobby",
+        roomAddress: status.remote!.room_address,
+        packs: status.remote!.synced_packs || [],
+        fingerprint: awaitingTrustFp,
+      };
+    });
+  }, [awaitingTrustFp, status?.remote]);
+  // Refresh host DIY candidate overlay if host changes mounted packs while client is in remote_lobby
+  const remotePackIdsKey = (effectiveRemoteConfig?.pack_ids ?? []).join(",");
+  const activeRemoteAddr = status?.remote?.room_address || "";
+  useEffect(() => {
+    if (!isJoinRole || !activeRemoteAddr) return;
+    let cancelled = false;
+    void editorApi
+      .inspectRemoteAutoChessRoom(activeRemoteAddr)
+      .then((res) => {
+        if (cancelled) return;
+        setRemoteInspect(res);
+        setRemoteDiyOverlay(res.diy_candidates_overlay ?? null);
+      })
+      .catch(() => {
+        /* ignore transient refresh */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isJoinRole, activeRemoteAddr, remotePackIdsKey]);
 
   // Fetch authoritative standard BAN plan whenever mode/banSeed/groupChoice/version changes
   useEffect(() => {
@@ -280,8 +381,8 @@ export const AutoChessView: React.FC = () => {
   );
 
   const isMultiMode = useMemo(
-    () => Boolean(selectedMode?.is_multi || modeId.startsWith("mode_multi_")),
-    [selectedMode, modeId]
+    () => playRole === "host" || Boolean(selectedMode?.is_multi || modeId.startsWith("mode_multi_")),
+    [playRole, selectedMode, modeId]
   );
 
   const singleModes = useMemo(
@@ -292,6 +393,21 @@ export const AutoChessView: React.FC = () => {
   const multiModes = useMemo(
     () => (catalog?.modes ?? []).filter((m) => Boolean(m.is_multi) || m.mode_id.startsWith("mode_multi_")),
     [catalog?.modes]
+  );
+
+  const switchPlayRole = useCallback(
+    (next: PlayRole) => {
+      if (status?.running || status?.phase === "lobby" || status?.phase === "remote_lobby") return;
+      setPlayRole(next);
+      if (next === "solo") {
+        const target = singleModes.find((m) => m.mode_id === "mode_single_20") || singleModes[0];
+        if (target) setModeId(target.mode_id);
+      } else {
+        const target = multiModes.find((m) => m.mode_id === "mode_multi_abyss") || multiModes[0];
+        if (target) setModeId(target.mode_id);
+      }
+    },
+    [status?.running, status?.phase, singleModes, multiModes]
   );
 
   const copyText = useCallback(
@@ -311,9 +427,15 @@ export const AutoChessView: React.FC = () => {
     [selectedMode]
   );
 
-  // Effective banned & active bond sets across all 3 ban modes
+  // Effective banned & active bond sets across all 3 ban modes (or host-synced in join mode)
   const effectiveBannedBonds = useMemo<Set<string>>(() => {
     const s = new Set<string>(modeInactiveSet);
+    if (isJoinRole) {
+      for (const b of effectiveRemoteConfig?.banned_bond_ids ?? []) {
+        s.add(b);
+      }
+      return s;
+    }
     if (banMode === "standard" && banPlan) {
       for (const b of banPlan.banned_bonds) s.add(b);
     } else if (banMode === "custom") {
@@ -322,7 +444,7 @@ export const AutoChessView: React.FC = () => {
       }
     }
     return s;
-  }, [banMode, banPlan, customBannedBonds, modeInactiveSet, bondMap]);
+  }, [isJoinRole, effectiveRemoteConfig, banMode, banPlan, customBannedBonds, modeInactiveSet, bondMap]);
 
   const effectiveActiveBonds = useMemo<Set<string>>(() => {
     const s = new Set<string>();
@@ -355,11 +477,16 @@ export const AutoChessView: React.FC = () => {
     [catalog?.preset_operators, isBondListBanned]
   );
 
+  const activeDiyCandidates = useMemo(
+    () => (isJoinRole && remoteDiyOverlay ? remoteDiyOverlay : (catalog?.diy_candidates ?? [])),
+    [isJoinRole, remoteDiyOverlay, catalog?.diy_candidates]
+  );
+
   const diyCandidateMap = useMemo(() => {
     const m = new Map<string, AutoChessDiyCandidateItem>();
-    for (const c of catalog?.diy_candidates ?? []) m.set(c.char_id, c);
+    for (const c of activeDiyCandidates) m.set(c.char_id, c);
     return m;
-  }, [catalog?.diy_candidates]);
+  }, [activeDiyCandidates]);
 
   const normalBosses = useMemo(
     () => (catalog?.bosses ?? []).filter((b) => !b.is_hidden),
@@ -389,7 +516,7 @@ export const AutoChessView: React.FC = () => {
   );
 
   const filteredDiyCandidates = useMemo(() => {
-    const list = catalog?.diy_candidates ?? [];
+    const list = activeDiyCandidates;
     const q = diySearch.trim().toLowerCase();
     return list.filter((c) => {
       if (diyBondFilter === "SYS" && !c.is_system_custom) return false;
@@ -403,7 +530,7 @@ export const AutoChessView: React.FC = () => {
         c.bond_ids.some((b) => (bondMap.get(b)?.name || b).toLowerCase().includes(q))
       );
     });
-  }, [catalog?.diy_candidates, diySearch, diyBondFilter, bondMap]);
+  }, [activeDiyCandidates, diySearch, diyBondFilter, bondMap]);
 
   const filteredPresetOps = useMemo(() => {
     const list = catalog?.preset_operators ?? [];
@@ -677,23 +804,264 @@ export const AutoChessView: React.FC = () => {
   };
 
   const handleOpenLobby = async () => {
+    const payload = buildLaunchPayload();
+    if (!payload) return;
     setLaunching(true);
     try {
-      const res = await editorApi.openAutoChessLobby({
-        mode_id: modeId,
-        stage_id: stageId,
-        band_id: bandId,
-        nick_name: hostNickName.trim() || "房主",
-        dedicated_only: dedicatedOnly,
-      });
+      const res = await editorApi.openAutoChessLobby(payload);
       setStatus(res);
-      showToast("局域网房间已开放，队友加入后随时可点开始", "ok");
+      showToast("联机房间已开放，队友输入房间地址即可同步规则并加入", "ok");
     } catch (e) {
       showToast(`开放房间失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
       setLaunching(false);
     }
   };
+
+  // Auto-push host config edits to waiting lobby so joining teammates see live updates
+  const hostLobbySyncKey = useMemo(() => {
+    if (status?.phase !== "lobby") return "";
+    return JSON.stringify({
+      versionId,
+      modeId,
+      stageId,
+      bandId,
+      bossId,
+      hiddenBossId,
+      selectedEnemyTypes,
+      seed,
+      defaultPotentialRank,
+      banMode,
+      banSeed,
+      banGroupChoice,
+      banned: Array.from(effectiveBannedBonds).sort(),
+      diy: validDiySelections,
+      squadOverrides,
+      selectedPackIds,
+      concurrentEpScope,
+      sandboxEnabled,
+      bonusGold,
+      coinCarryOver,
+      infiniteRefresh,
+      freeUpgrade,
+      godMode,
+      startShopLevel,
+      hostNickName,
+    });
+  }, [
+    status?.phase,
+    versionId,
+    modeId,
+    stageId,
+    bandId,
+    bossId,
+    hiddenBossId,
+    selectedEnemyTypes,
+    seed,
+    defaultPotentialRank,
+    banMode,
+    banSeed,
+    banGroupChoice,
+    effectiveBannedBonds,
+    validDiySelections,
+    squadOverrides,
+    selectedPackIds,
+    concurrentEpScope,
+    sandboxEnabled,
+    bonusGold,
+    coinCarryOver,
+    infiniteRefresh,
+    freeUpgrade,
+    godMode,
+    startShopLevel,
+    hostNickName,
+  ]);
+
+  useEffect(() => {
+    if (!hostLobbySyncKey || status?.phase !== "lobby") return;
+    const timer = window.setTimeout(() => {
+      const payload = buildLaunchPayload();
+      if (!payload) return;
+      void editorApi.updateAutoChessLobby(payload).catch(() => {
+        /* ignore transient lobby update */
+      });
+    }, 400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hostLobbySyncKey]);
+
+  const handleInspectRemote = async (addrOverride?: string) => {
+    const addr = (addrOverride ?? remoteAddress).trim();
+    if (!addr) {
+      showToast("请先输入房主提供的房间地址（例如 192.168.1.102:19101）", "err");
+      return;
+    }
+    try {
+      window.localStorage.setItem(REMOTE_ADDR_STORAGE_KEY, addr);
+    } catch {
+      /* ignore storage errors */
+    }
+    setRemoteInspecting(true);
+    setRemoteInspectError(null);
+    try {
+      const res = await editorApi.inspectRemoteAutoChessRoom(addr);
+      setRemoteInspect(res);
+      setRemoteDiyOverlay(res.diy_candidates_overlay ?? null);
+      showToast(`已同步房间配置（${res.room_address} · ${res.members.length}/${res.max_players} 人）`, "ok");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setRemoteInspectError(msg);
+      showToast(`读取房间失败：${msg}`, "err");
+    } finally {
+      setRemoteInspecting(false);
+    }
+  };
+
+  const executeJoinRemote = async (
+    addr: string,
+    nick: string,
+    trustRemotePacks: boolean,
+    trustedFingerprint: string
+  ) => {
+    setLaunching(true);
+    setRemoteInspectError(null);
+    try {
+      const res = await editorApi.joinRemoteAutoChessRoom({
+        address: addr,
+        nick_name: nick,
+        band_id: bandId,
+        diy_selections: validDiySelections,
+        squad_overrides: Object.keys(squadOverrides).length > 0 ? squadOverrides : undefined,
+        trust_remote_packs: trustRemotePacks,
+        trusted_pack_fingerprint: trustedFingerprint || undefined,
+      });
+      setStatus(res);
+      showToast("已加入远程房间大厅，等待开局", "ok");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setRemoteInspectError(msg);
+      showToast(`加入房间失败：${msg}`, "err");
+    } finally {
+      setLaunching(false);
+    }
+  };
+
+  const handleJoinRemote = async () => {
+    const addr = remoteAddress.trim();
+    if (!addr) {
+      showToast("请先输入服务端 / 房间地址", "err");
+      return;
+    }
+    const nick = joinNickName.trim() || "队友";
+    try {
+      window.localStorage.setItem(REMOTE_ADDR_STORAGE_KEY, addr);
+      window.localStorage.setItem(REMOTE_NICK_STORAGE_KEY, nick);
+    } catch {
+      /* ignore storage errors */
+    }
+    setLaunching(true);
+    setRemoteInspectError(null);
+    try {
+      // Always fetch latest room info before joining so we inspect any unsandboxed remote packs first
+      const insp = await editorApi.inspectRemoteAutoChessRoom(addr);
+      setRemoteInspect(insp);
+      setRemoteDiyOverlay(insp.diy_candidates_overlay ?? null);
+      if (insp.requires_pack_trust) {
+        setPackRiskAck(false);
+        setPackWarningModal({
+          mode: "pre_join",
+          roomAddress: insp.room_address,
+          packs: insp.pack_summaries || [],
+          fingerprint: insp.pack_fingerprint || "",
+        });
+        setLaunching(false);
+        return;
+      }
+      setLaunching(false);
+      await executeJoinRemote(addr, nick, false, "");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setRemoteInspectError(msg);
+      showToast(`连接房间失败：${msg}`, "err");
+      setLaunching(false);
+    }
+  };
+
+  const handleConfirmPackWarning = async () => {
+    if (!packWarningModal || !packRiskAck) return;
+    const modal = packWarningModal;
+    setPackWarningModal(null);
+    setPackRiskAck(false);
+    if (modal.mode === "pre_join") {
+      const addr = remoteAddress.trim();
+      const nick = joinNickName.trim() || "队友";
+      await executeJoinRemote(addr, nick, true, modal.fingerprint);
+      return;
+    }
+    setLaunching(true);
+    try {
+      const res = await editorApi.confirmRemoteAutoChessPacks({
+        trusted_pack_fingerprint: modal.fingerprint,
+      });
+      setStatus(res);
+      showToast("已确认扩展包风险，正在同步并启动游戏", "ok");
+    } catch (e) {
+      showToast(`确认失败：${e instanceof Error ? e.message : String(e)}`, "err");
+    } finally {
+      setLaunching(false);
+    }
+  };
+
+  const handleCancelPackWarning = async () => {
+    const mode = packWarningModal?.mode;
+    setPackWarningModal(null);
+    setPackRiskAck(false);
+    if (mode === "mid_lobby") {
+      await handleLeaveRemote();
+    }
+  };
+
+  const handleLeaveRemote = async () => {
+    setStopping(true);
+    try {
+      const res = await editorApi.leaveRemoteAutoChessRoom();
+      setStatus(res);
+      showToast("已退出远程联机房间", "info");
+    } catch (e) {
+      showToast(`退出失败：${e instanceof Error ? e.message : String(e)}`, "err");
+    } finally {
+      setStopping(false);
+    }
+  };
+
+  // Auto-sync client's band/DIY/squad/nick while waiting in remote_lobby
+  const remoteLoadoutSyncKey = useMemo(() => {
+    if (status?.phase !== "remote_lobby" || status.remote?.state !== "waiting") return "";
+    return JSON.stringify({
+      joinNickName,
+      bandId,
+      diy: validDiySelections,
+      squadOverrides,
+    });
+  }, [status?.phase, status?.remote?.state, joinNickName, bandId, validDiySelections, squadOverrides]);
+
+  useEffect(() => {
+    if (!remoteLoadoutSyncKey || status?.phase !== "remote_lobby") return;
+    const timer = window.setTimeout(() => {
+      void editorApi
+        .updateRemoteAutoChessLoadout({
+          nick_name: joinNickName.trim() || "队友",
+          band_id: bandId,
+          diy_selections: validDiySelections,
+          squad_overrides: Object.keys(squadOverrides).length > 0 ? squadOverrides : undefined,
+        })
+        .catch(() => {
+          /* ignore transient sync error */
+        });
+    }, 400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remoteLoadoutSyncKey]);
 
   const handleStartLobby = async () => {
     const payload = buildLaunchPayload();
@@ -726,7 +1094,7 @@ export const AutoChessView: React.FC = () => {
       const wasLobby = status?.phase === "lobby";
       const res = await editorApi.stopAutoChess();
       setStatus(res);
-      showToast(wasLobby ? "已关闭局域网联机房间" : "已停止卫戍协议对局与本地服务", "info");
+      showToast(wasLobby ? "已关闭联机房间" : "已停止卫戍协议对局与本地服务", "info");
     } catch (e) {
       showToast(`停止失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
@@ -797,6 +1165,16 @@ export const AutoChessView: React.FC = () => {
                   <span>关闭房间</span>
                 </button>
               </>
+            ) : status?.phase === "remote_lobby" && status.remote ? (
+              <button
+                type="button"
+                onClick={() => void handleLeaveRemote()}
+                disabled={stopping}
+                className="h-9 px-4 rounded-md bg-rose-600/90 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
+                <span>退出房间</span>
+              </button>
             ) : status?.running ? (
               <button
                 type="button"
@@ -807,6 +1185,16 @@ export const AutoChessView: React.FC = () => {
                 {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
                 <span>停止当前对局</span>
               </button>
+            ) : isJoinRole ? (
+              <button
+                type="button"
+                onClick={() => void handleJoinRemote()}
+                disabled={launching || !remoteAddress.trim()}
+                className="h-9 px-5 rounded-md bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
+                <span>加入房间</span>
+              </button>
             ) : isMultiMode ? (
               <button
                 type="button"
@@ -815,7 +1203,7 @@ export const AutoChessView: React.FC = () => {
                 className="h-9 px-5 rounded-md bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
-                <span>{dedicatedOnly ? "开放独立服务端房间" : "开放局域网房间"}</span>
+                <span>{dedicatedOnly ? "开放独立服务端房间" : "开放联机房间"}</span>
               </button>
             ) : (
               <button
@@ -831,92 +1219,81 @@ export const AutoChessView: React.FC = () => {
           </div>
         </div>
 
-        {/* Presets */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          {catalog.presets.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => applyPreset(p)}
-              className="text-left p-3 rounded-lg bg-[#121926] hover:bg-[#182235] border border-[#233044] hover:border-amber-500/40 transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                <span className="truncate">{p.name}</span>
-              </div>
-              <div className="mt-1 text-[11px] text-slate-400 line-clamp-2">{p.description}</div>
-            </button>
-          ))}
-        </div>
+        {/* Presets (host/solo only) */}
+        {!isJoinRole && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            {catalog.presets.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p)}
+                className="text-left p-3 rounded-lg bg-[#121926] hover:bg-[#182235] border border-[#233044] hover:border-amber-500/40 transition-colors cursor-pointer"
+              >
+                <div className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                  <span className="truncate">{p.name}</span>
+                </div>
+                <div className="mt-1 text-[11px] text-slate-400 line-clamp-2">{p.description}</div>
+              </button>
+            ))}
+          </div>
+        )}
 
-        {/* Dynamic LAN Waiting Lobby Card */}
+        {/* Dynamic LAN Waiting Lobby Card (Host) */}
         {status?.phase === "lobby" && status.lobby && (
           <div className="p-4 rounded-xl bg-[#0e1a2b] border border-sky-500/45 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-sky-300">
                 <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
                 <span>
-                  局域网联机等待大厅 · 已加入 {status.lobby.member_count} / {status.lobby.max_players} 人（几人加入就几人开局）
+                  联机等待大厅 · 已加入 {status.lobby.member_count} / {status.lobby.max_players} 人（几人加入就几人开局）
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
-                {status.lobby.join_url && (
-                  <button
-                    type="button"
-                    onClick={() => void copyText(status.lobby!.join_url!, "Join URL")}
-                    className="px-2 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-[11px] text-sky-200 flex items-center gap-1 cursor-pointer"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>复制 Join URL</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void pollStatus()}
-                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 flex items-center gap-1 cursor-pointer"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>刷新</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => void pollStatus()}
+                className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>刷新</span>
+              </button>
             </div>
 
-            {status.lobby.windows_join_cmd && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded bg-[#080d17] border border-[#1d2b40] space-y-1">
-                  <div className="flex items-center justify-between text-[10px] text-slate-400">
-                    <span>Windows 队友加入命令（运行后自动进入大厅等待开局）</span>
-                    <button
-                      type="button"
-                      onClick={() => void copyText(status.lobby!.windows_join_cmd!, "Windows 加入命令")}
-                      className="text-sky-300 hover:text-sky-200 flex items-center gap-0.5 cursor-pointer"
-                    >
-                      <Copy className="w-3 h-3" />
-                      <span>复制</span>
-                    </button>
+            {status.lobby.room_address && (
+              <div className="p-3 rounded-lg bg-[#080d17] border border-sky-500/35 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-[11px] text-slate-400">
+                    房间地址（队友在 ArkStudio 卫戍协议切到「多人 · 加入房间」输入即可加入，禁用/种子/扩展包自动同步）
                   </div>
-                  <div className="font-mono text-[11px] text-emerald-200 break-all select-all">
-                    {status.lobby.windows_join_cmd}
+                  <div className="font-mono text-sm font-bold text-sky-200 select-all">
+                    {status.lobby.room_address}
                   </div>
                 </div>
-                {status.lobby.mac_join_cmd && (
-                  <div className="p-2.5 rounded bg-[#080d17] border border-[#1d2b40] space-y-1">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
-                      <span>Mac / Linux 队友加入命令</span>
-                      <button
-                        type="button"
-                        onClick={() => void copyText(status.lobby!.mac_join_cmd!, "Mac/Linux 加入命令")}
-                        className="text-sky-300 hover:text-sky-200 flex items-center gap-0.5 cursor-pointer"
-                      >
-                        <Copy className="w-3 h-3" />
-                        <span>复制</span>
-                      </button>
-                    </div>
-                    <div className="font-mono text-[11px] text-amber-200 break-all select-all">
-                      {status.lobby.mac_join_cmd}
-                    </div>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => void copyText(status.lobby!.room_address!, "房间地址")}
+                  className="h-8 px-3 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs text-sky-100 font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>复制房间地址</span>
+                </button>
+              </div>
+            )}
+
+            {(status.lobby.room_config?.pack_summaries?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-slate-400 flex items-center gap-1">
+                  <Package className="w-3 h-3 text-sky-400" />
+                  <span>开局将自动向队友下发扩展包：</span>
+                </span>
+                {status.lobby.room_config!.pack_summaries!.map((pk) => (
+                  <span
+                    key={pk.id}
+                    className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/40 text-sky-100"
+                  >
+                    {pk.name}
+                  </span>
+                ))}
               </div>
             )}
 
@@ -932,6 +1309,7 @@ export const AutoChessView: React.FC = () => {
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono truncate">
                       {m.is_host ? "房主（本机）" : m.remote_ip || `UID ${m.uid}`}
+                      {m.diy_count ? ` · 自选${m.diy_count}` : ""}
                     </div>
                   </div>
                   {m.is_host ? (
@@ -956,6 +1334,128 @@ export const AutoChessView: React.FC = () => {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Remote LAN Client Waiting / Syncing Card */}
+        {status?.phase === "remote_lobby" && status.remote && (
+          <div className="p-4 rounded-xl bg-[#0e1e26] border border-emerald-500/45 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  {status.remote.state === "awaiting_pack_trust"
+                    ? "服务端已开局并附带未确认的扩展包 · 等待你的安全风险确认"
+                    : status.remote.state === "syncing"
+                      ? "服务端已开局 · 正在同步扩展包与配置…"
+                      : status.remote.state === "launching"
+                        ? "同步完成 · 正在启动本地游戏窗口…"
+                        : status.remote.state === "error"
+                          ? "远程联机状态异常"
+                          : `已加入房间 ${status.remote.room_address} · 等待服务端开始对局`}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-[11px] text-emerald-200 font-mono">
+                  P{status.remote.wire_index} · {status.remote.nick_name}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void pollStatus()}
+                className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>刷新</span>
+              </button>
+            </div>
+
+            {status.remote.error && (
+              <div className="p-2.5 rounded-lg bg-rose-950/45 border border-rose-500/45 text-xs text-rose-200 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{status.remote.error}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+              {status.remote.members.map((m) => (
+                <div
+                  key={m.uid}
+                  className={`p-2.5 rounded border flex items-center justify-between gap-2 ${
+                    m.uid === status.remote?.uid
+                      ? "bg-emerald-950/35 border-emerald-400/60"
+                      : "bg-[#0b1524] border-[#22344f]"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-100 truncate">
+                      P{m.wire_index} · {m.nick_name}
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-mono truncate">
+                      {m.is_host ? "房主" : m.uid === status.remote?.uid ? "本机" : m.remote_ip || `UID ${m.uid}`}
+                      {m.diy_count ? ` · 自选${m.diy_count}` : ""}
+                    </div>
+                  </div>
+                  {m.is_host ? (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 shrink-0">
+                      房主
+                    </span>
+                  ) : m.uid === status.remote?.uid ? (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 shrink-0">
+                      我
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+
+            <div className="text-[11px] text-slate-400">
+              等待期间你仍可在右侧随时调整自己的「开局策略」「自选编队」与「预设调配」，修改会自动同步给房主。
+            </div>
+          </div>
+        )}
+
+        {/* Remote LAN Client Running Card */}
+        {status?.running && status.remote && !status.match && (
+          <div className="p-4 rounded-xl bg-[#111c2b] border border-emerald-500/40 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  远程联机对局运行中 · P{status.remote.wire_index} {status.remote.nick_name}
+                </span>
+                <span className="text-slate-400 font-normal font-mono">
+                  (房间 {status.remote.room_address}
+                  {status.remote.tcp_address ? ` / TCP ${status.remote.tcp_address}` : ""}
+                  {status.pid ? ` / PID ${status.pid}` : ""})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void pollStatus()}
+                className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>刷新状态</span>
+              </button>
+            </div>
+            {status.remote.synced_packs.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-slate-400 flex items-center gap-1">
+                  <Package className="w-3 h-3 text-emerald-400" />
+                  <span>
+                    已从房主同步 {status.remote.synced_packs.length} 个扩展包
+                    {status.remote.synced_asset_count > 0 ? `（含 ${status.remote.synced_asset_count} 个资源文件）` : ""}：
+                  </span>
+                </span>
+                {status.remote.synced_packs.map((pk) => (
+                  <span
+                    key={pk.id}
+                    className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-100"
+                  >
+                    {pk.name}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -991,64 +1491,24 @@ export const AutoChessView: React.FC = () => {
                   <div className="flex items-center gap-2 text-sky-300 font-semibold">
                     <Wifi className="w-3.5 h-3.5" />
                     <span>
-                      局域网联机房间（在线 {status.lan.online_count}/{status.lan.player_count} · 加载完成{" "}
+                      多人联机房间（在线 {status.lan.online_count}/{status.lan.player_count} · 加载完成{" "}
                       {status.lan.loading_ready_count}/{status.lan.player_count}）
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-300">
-                    <span>TCP: {status.lan.tcp_address}</span>
-                    {status.lan.join_url && (
+                    <span>房间: {status.lan.room_address || status.lan.tcp_address}</span>
+                    {status.lan.room_address && (
                       <button
                         type="button"
-                        onClick={() => void copyText(status.lan!.join_url!, "Join URL")}
+                        onClick={() => void copyText(status.lan!.room_address!, "房间地址")}
                         className="px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-200 flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
-                        <span>复制 Join URL</span>
+                        <span>复制房间地址</span>
                       </button>
                     )}
                   </div>
                 </div>
-
-                {status.lan.windows_join_cmd && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <div className="p-2 rounded bg-[#080d17] border border-[#1d2b40] space-y-1">
-                      <div className="flex items-center justify-between text-[10px] text-slate-400">
-                        <span>Windows 队友加入命令（ArkTest 极简客户端）</span>
-                        <button
-                          type="button"
-                          onClick={() => void copyText(status.lan!.windows_join_cmd!, "Windows 加入命令")}
-                          className="text-sky-300 hover:text-sky-200 flex items-center gap-0.5 cursor-pointer"
-                        >
-                          <Copy className="w-3 h-3" />
-                          <span>复制</span>
-                        </button>
-                      </div>
-                      <div className="font-mono text-[11px] text-emerald-200 break-all select-all">
-                        {status.lan.windows_join_cmd}
-                      </div>
-                    </div>
-
-                    {status.lan.mac_join_cmd && (
-                      <div className="p-2 rounded bg-[#080d17] border border-[#1d2b40] space-y-1">
-                        <div className="flex items-center justify-between text-[10px] text-slate-400">
-                          <span>Mac / Linux 队友加入命令</span>
-                          <button
-                            type="button"
-                            onClick={() => void copyText(status.lan!.mac_join_cmd!, "Mac/Linux 加入命令")}
-                            className="text-sky-300 hover:text-sky-200 flex items-center gap-0.5 cursor-pointer"
-                          >
-                            <Copy className="w-3 h-3" />
-                            <span>复制</span>
-                          </button>
-                        </div>
-                        <div className="font-mono text-[11px] text-amber-200 break-all select-all">
-                          {status.lan.mac_join_cmd}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
 
                 {status.match.players && status.match.players.length > 1 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -1163,76 +1623,58 @@ export const AutoChessView: React.FC = () => {
               </div>
 
               <div className="space-y-2.5 text-xs">
-                {catalog.versions && catalog.versions.length > 0 && (
-                  <label className="block space-y-1">
-                    <span className="text-slate-400 flex items-center justify-between">
-                      <span>规则版本</span>
-                      {versionSwitching && <Loader2 className="w-3 h-3 animate-spin text-amber-400" />}
-                    </span>
-                    <select
-                      value={versionId || catalog.version_id}
-                      onChange={(e) => void handleVersionChange(e.target.value)}
-                      disabled={versionSwitching || Boolean(status?.running)}
-                      className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-amber-500/40 text-amber-100 disabled:opacity-50"
-                    >
-                      {catalog.versions.map((v) => (
-                        <option key={v.version_id} value={v.version_id}>
-                          {v.label} ({v.version_id})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
                 {multiModes.length > 0 && (
                   <div className="space-y-2 p-2.5 rounded-lg bg-[#0b111c] border border-[#223048]">
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-3 gap-1.5">
                       <button
                         type="button"
-                        onClick={() => {
-                          if (isMultiMode) {
-                            const target =
-                              singleModes.find((m) => m.mode_id === "mode_single_20") || singleModes[0];
-                            if (target) setModeId(target.mode_id);
-                          }
-                        }}
-                        className={`h-8 rounded text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                          !isMultiMode
+                        disabled={Boolean(status?.running || status?.phase === "lobby" || status?.phase === "remote_lobby")}
+                        onClick={() => switchPlayRole("solo")}
+                        className={`h-8 px-1.5 rounded text-[11px] font-medium flex items-center justify-center gap-1 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                          playRole === "solo"
                             ? "bg-amber-500/20 border border-amber-400/60 text-amber-200"
                             : "bg-[#111927] border border-[#24324a] text-slate-400 hover:text-slate-200"
                         }`}
                       >
-                        <Shield className="w-3.5 h-3.5" />
-                        <span>单人 · 规程 20</span>
+                        <Shield className="w-3 h-3 shrink-0" />
+                        <span className="truncate">单人 · 规程20</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (!isMultiMode) {
-                            const target =
-                              multiModes.find((m) => m.mode_id === "mode_multi_abyss") || multiModes[0];
-                            if (target) setModeId(target.mode_id);
-                          }
-                        }}
-                        className={`h-8 rounded text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                          isMultiMode
+                        disabled={Boolean(status?.running || status?.phase === "lobby" || status?.phase === "remote_lobby")}
+                        onClick={() => switchPlayRole("host")}
+                        className={`h-8 px-1.5 rounded text-[11px] font-medium flex items-center justify-center gap-1 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                          playRole === "host"
                             ? "bg-sky-500/20 border border-sky-400/60 text-sky-200"
                             : "bg-[#111927] border border-[#24324a] text-slate-400 hover:text-slate-200"
                         }`}
                       >
-                        <Wifi className="w-3.5 h-3.5" />
-                        <span>多人联机 · 终极模拟</span>
+                        <Wifi className="w-3 h-3 shrink-0" />
+                        <span className="truncate">多人 · 创建</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(status?.running || status?.phase === "lobby" || status?.phase === "remote_lobby")}
+                        onClick={() => switchPlayRole("join")}
+                        className={`h-8 px-1.5 rounded text-[11px] font-medium flex items-center justify-center gap-1 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                          playRole === "join"
+                            ? "bg-emerald-500/20 border border-emerald-400/60 text-emerald-200"
+                            : "bg-[#111927] border border-[#24324a] text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        <LogIn className="w-3 h-3 shrink-0" />
+                        <span className="truncate">多人 · 加入</span>
                       </button>
                     </div>
 
-                    {isMultiMode && (
+                    {playRole === "host" && (
                       <div className="space-y-2 pt-1 border-t border-[#1e2a3d]">
                         <div className="grid grid-cols-1 gap-2">
                           <label className="block space-y-1">
                             <span className="text-[11px] text-slate-400 flex items-center justify-between">
                               <span>房主昵称</span>
                               <span className="text-[10px] text-sky-300/80">
-                                开放房间后按实际加入人数（1~4人）直接开局
+                                开放房间后按实际加入人数（1~4人）开局
                               </span>
                             </span>
                             <input
@@ -1251,145 +1693,325 @@ export const AutoChessView: React.FC = () => {
                             onChange={(e) => setDedicatedOnly(e.target.checked)}
                             className="accent-sky-400"
                           />
-                          <span>仅开启局域网独立服务端（不启动本机游戏窗口）</span>
+                          <span>仅开启独立服务端（不启动本机游戏窗口）</span>
                         </label>
+                      </div>
+                    )}
+
+                    {playRole === "join" && (
+                      <div className="space-y-2 pt-1 border-t border-[#1e2a3d]">
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">
+                            服务端 / 房间地址（支持局域网 IP、公网域名或完整 URL）
+                          </span>
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              value={remoteAddress}
+                              disabled={status?.phase === "remote_lobby" || Boolean(status?.running)}
+                              onChange={(e) => setRemoteAddress(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") void handleInspectRemote();
+                              }}
+                              placeholder="例如 192.168.1.102:19101 或 https://example.com/room"
+                              className="flex-1 h-8 px-2.5 rounded bg-[#0c111b] border border-emerald-500/40 text-slate-100 font-mono text-[11px] disabled:opacity-55"
+                            />
+                            <button
+                              type="button"
+                              disabled={remoteInspecting || !remoteAddress.trim()}
+                              onClick={() => void handleInspectRemote()}
+                              className="h-8 px-2.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-45 border border-emerald-400/50 text-emerald-100 text-[11px] font-medium flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              {remoteInspecting ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <RefreshCw className="w-3 h-3" />
+                              )}
+                              <span>连接读取</span>
+                            </button>
+                          </div>
+                        </label>
+
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">我的联机昵称</span>
+                          <input
+                            type="text"
+                            value={joinNickName}
+                            disabled={Boolean(status?.running)}
+                            onChange={(e) => setJoinNickName(e.target.value)}
+                            placeholder="队友"
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-55"
+                          />
+                        </label>
+
+                        {remoteInspectError && (
+                          <div className="p-2 rounded bg-rose-950/40 border border-rose-500/40 text-[11px] text-rose-200">
+                            {remoteInspectError}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
                 )}
 
-                <label className="block space-y-1">
-                  <span className="text-slate-400">作战地图</span>
-                  <select
-                    value={stageId}
-                    onChange={(e) => setStageId(e.target.value)}
-                    className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                  >
-                    {catalog.stages.map((s) => (
-                      <option key={s.stage_id} value={s.stage_id}>
-                        {s.name || s.stage_id} ({s.stage_id.replace("act3autochess_", "")})
-                        {s.preview?.feature_summary ? ` · ${s.preview.feature_summary}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {isJoinRole ? (
+                  effectiveRemoteConfig ? (
+                    <div className="space-y-3 pt-1">
+                      <div className="p-3 rounded-lg bg-[#0b1522] border border-emerald-500/35 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-emerald-200">已同步房主房间配置</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200">
+                            {effectiveRemoteConfig.version_id || catalog.version_id}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300">
+                          <div>
+                            <span className="text-slate-400">难度：</span>
+                            <span>终极模拟（15回合）</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">对局种子：</span>
+                            <span className="font-mono text-sky-200">{effectiveRemoteConfig.seed ?? "-"}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">盟约禁用：</span>
+                            <span className="text-rose-200">
+                              {effectiveRemoteConfig.ban_mode === "none"
+                                ? "全开不禁"
+                                : `${bannedCoreCount}核+${bannedSubCount}副`}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">默认潜能：</span>
+                            <span>
+                              {(effectiveRemoteConfig.default_potential_rank ?? 5) >= 5 ? "满潜（潜能 6）" : "初始（潜能 1）"}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">常规领袖：</span>
+                            <span>
+                              {effectiveRemoteConfig.boss_id
+                                ? normalBosses.find((b) => b.boss_id === effectiveRemoteConfig.boss_id)?.name ||
+                                  effectiveRemoteConfig.boss_id
+                                : "按种子随机"}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">隐秘核心：</span>
+                            <span>
+                              {effectiveRemoteConfig.hidden_boss_id
+                                ? hiddenBosses.find((b) => b.boss_id === effectiveRemoteConfig.hidden_boss_id)?.name ||
+                                  effectiveRemoteConfig.hidden_boss_id
+                                : "按种子随机"}
+                            </span>
+                          </div>
+                        </div>
 
-                {/* Visual 9x4 Tactical Map Preview + 10-Map Gallery Picker */}
-                <AutoChessMapPreview
-                  stages={catalog.stages}
-                  stageId={stageId}
-                  onSelectStage={setStageId}
-                />
+                        {Boolean(effectiveRemoteConfig.sandbox_overrides?.enabled) && (
+                          <div className="pt-1 border-t border-[#1e2d42] text-[11px] text-amber-300">
+                            房主已开启沙盒规则（开局同步生效）
+                          </div>
+                        )}
+                      </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">常规领袖 Boss</span>
-                    <select
-                      value={bossId}
-                      onChange={(e) => setBossId(e.target.value)}
-                      className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                    >
-                      <option value="">按种子随机</option>
-                      {normalBosses.map((b) => (
-                        <option key={b.boss_id} value={b.boss_id}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">R15 隐秘核心</span>
-                    <select
-                      value={hiddenBossId}
-                      onChange={(e) => setHiddenBossId(e.target.value)}
-                      disabled={(selectedMode?.max_rounds ?? 14) < 15}
-                      className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 disabled:opacity-45"
-                    >
-                      <option value="">按种子随机</option>
-                      {hiddenBosses.map((b) => (
-                        <option key={b.boss_id} value={b.boss_id}>
-                          {b.name}（隐秘）
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">干员默认潜能</span>
-                    <select
-                      value={defaultPotentialRank}
-                      onChange={(e) => setDefaultPotentialRank(parseInt(e.target.value, 10))}
-                      className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                    >
-                      <option value={5}>满潜（潜能 6）</option>
-                      <option value={0}>初始（潜能 1）</option>
-                    </select>
-                  </label>
-
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">对局随机种子</span>
-                    <div className="flex gap-1">
-                      <input
-                        type="number"
-                        value={seed}
-                        onChange={(e) => {
-                          const v = parseInt(e.target.value, 10);
-                          setSeed(Number.isNaN(v) ? 0 : v);
-                        }}
-                        className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                      <AutoChessMapPreview
+                        stages={catalog.stages}
+                        stageId={effectiveRemoteConfig.stage_id || stageId}
+                        readOnly
                       />
-                      <button
-                        type="button"
-                        title="随机种子"
-                        onClick={() => setSeed(randomSeed())}
-                        className="h-8 px-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
-                      >
-                        <Dices className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </label>
-                </div>
 
-                {/* Special enemy type override */}
-                {catalog.enemy_types && catalog.enemy_types.length > 0 && (
-                  <div className="space-y-1.5 pt-0.5">
-                    <div className="flex items-center justify-between text-slate-400">
-                      <span>特训敌人类型（不选则按种子随机）</span>
-                      {selectedEnemyTypes.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedEnemyTypes([])}
-                          className="text-[11px] text-amber-400 hover:underline cursor-pointer"
+                      <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-1.5">
+                        <div className="flex items-center justify-between text-xs font-medium text-slate-200">
+                          <span className="flex items-center gap-1.5">
+                            <Package className="w-3.5 h-3.5 text-sky-400" />
+                            <span>房主挂载扩展包</span>
+                          </span>
+                          <span className="text-[10px] text-emerald-300">自动下发 · 本地无需安装</span>
+                        </div>
+                        {(effectiveRemoteConfig.pack_summaries?.length ?? 0) === 0 ? (
+                          <div className="text-[11px] text-slate-500">房主当前未挂载额外扩展包（原版规则）。</div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {effectiveRemoteConfig.pack_summaries!.map((pk) => (
+                              <div
+                                key={pk.id}
+                                className="p-2 rounded bg-[#0f1929] border border-sky-500/35 text-[11px]"
+                              >
+                                <div className="font-medium text-sky-100">{pk.name}</div>
+                                {pk.description && (
+                                  <div className="text-[10px] text-slate-400 mt-0.5">{pk.description}</div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-lg bg-[#0b111c] border border-dashed border-[#263752] text-[11px] text-slate-400 space-y-1.5 leading-relaxed">
+                      <div className="text-slate-200 font-medium">如何加入远程联机房间：</div>
+                      <div>1. 获取房主或独立服务端提供的房间地址（支持内网 IP:端口、公网域名或 https:// 反代地址）。</div>
+                      <div>2. 在上方填入地址并点击「连接读取」，即可同步房间地图、禁用盟约、种子与扩展包清单。</div>
+                      <div>3. 在右侧选好自己的开局策略与自选编队，点击右上角「加入房间」（若服务端挂载了扩展包会弹出安全风险提示，确认后才会下载并启动游戏）。</div>
+                    </div>
+                  )
+                ) : (
+                  <>
+                    {catalog.versions && catalog.versions.length > 0 && (
+                      <label className="block space-y-1">
+                        <span className="text-slate-400 flex items-center justify-between">
+                          <span>规则版本</span>
+                          {versionSwitching && <Loader2 className="w-3 h-3 animate-spin text-amber-400" />}
+                        </span>
+                        <select
+                          value={versionId || catalog.version_id}
+                          onChange={(e) => void handleVersionChange(e.target.value)}
+                          disabled={versionSwitching || Boolean(status?.running)}
+                          className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-amber-500/40 text-amber-100 disabled:opacity-50"
                         >
-                          重置随机
-                        </button>
-                      )}
+                          {catalog.versions.map((v) => (
+                            <option key={v.version_id} value={v.version_id}>
+                              {v.label} ({v.version_id})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+
+                    <label className="block space-y-1">
+                      <span className="text-slate-400">作战地图</span>
+                      <select
+                        value={stageId}
+                        onChange={(e) => setStageId(e.target.value)}
+                        className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                      >
+                        {catalog.stages.map((s) => (
+                          <option key={s.stage_id} value={s.stage_id}>
+                            {s.name || s.stage_id} ({s.stage_id.replace("act3autochess_", "")})
+                            {s.preview?.feature_summary ? ` · ${s.preview.feature_summary}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    {/* Visual 9x4 Tactical Map Preview + 10-Map Gallery Picker */}
+                    <AutoChessMapPreview
+                      stages={catalog.stages}
+                      stageId={stageId}
+                      onSelectStage={setStageId}
+                    />
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block space-y-1">
+                        <span className="text-slate-400">常规领袖 Boss</span>
+                        <select
+                          value={bossId}
+                          onChange={(e) => setBossId(e.target.value)}
+                          className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                        >
+                          <option value="">按种子随机</option>
+                          {normalBosses.map((b) => (
+                            <option key={b.boss_id} value={b.boss_id}>
+                              {b.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="text-slate-400">R15 隐秘核心</span>
+                        <select
+                          value={hiddenBossId}
+                          onChange={(e) => setHiddenBossId(e.target.value)}
+                          disabled={(selectedMode?.max_rounds ?? 14) < 15}
+                          className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 disabled:opacity-45"
+                        >
+                          <option value="">按种子随机</option>
+                          {hiddenBosses.map((b) => (
+                            <option key={b.boss_id} value={b.boss_id}>
+                              {b.name}（隐秘）
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {catalog.enemy_types.map((et) => {
-                        const picked = selectedEnemyTypes.includes(et.type);
-                        const shortName = et.name.replace(/^特训敌人[·・]/, "");
-                        return (
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block space-y-1">
+                        <span className="text-slate-400">干员默认潜能</span>
+                        <select
+                          value={defaultPotentialRank}
+                          onChange={(e) => setDefaultPotentialRank(parseInt(e.target.value, 10))}
+                          className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                        >
+                          <option value={5}>满潜（潜能 6）</option>
+                          <option value={0}>初始（潜能 1）</option>
+                        </select>
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="text-slate-400">对局随机种子</span>
+                        <div className="flex gap-1">
+                          <input
+                            type="number"
+                            value={seed}
+                            onChange={(e) => {
+                              const v = parseInt(e.target.value, 10);
+                              setSeed(Number.isNaN(v) ? 0 : v);
+                            }}
+                            className="w-full h-8 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                          />
                           <button
-                            key={et.type}
                             type="button"
-                            title={et.description}
-                            onClick={() => toggleEnemyType(et.type)}
-                            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer transition-colors ${
-                              picked
-                                ? "bg-sky-500/20 border-sky-400 text-sky-200"
-                                : "bg-[#0c111b] border-[#24324a] text-slate-400 hover:text-slate-200"
-                            }`}
+                            title="随机种子"
+                            onClick={() => setSeed(randomSeed())}
+                            className="h-8 px-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
                           >
-                            {shortName}
+                            <Dices className="w-3.5 h-3.5" />
                           </button>
-                        );
-                      })}
+                        </div>
+                      </label>
                     </div>
-                  </div>
+
+                    {/* Special enemy type override */}
+                    {catalog.enemy_types && catalog.enemy_types.length > 0 && (
+                      <div className="space-y-1.5 pt-0.5">
+                        <div className="flex items-center justify-between text-slate-400">
+                          <span>特训敌人类型（不选则按种子随机）</span>
+                          {selectedEnemyTypes.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEnemyTypes([])}
+                              className="text-[11px] text-amber-400 hover:underline cursor-pointer"
+                            >
+                              重置随机
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {catalog.enemy_types.map((et) => {
+                            const picked = selectedEnemyTypes.includes(et.type);
+                            const shortName = et.name.replace(/^特训敌人[·・]/, "");
+                            return (
+                              <button
+                                key={et.type}
+                                type="button"
+                                title={et.description}
+                                onClick={() => toggleEnemyType(et.type)}
+                                className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer transition-colors ${
+                                  picked
+                                    ? "bg-sky-500/20 border-sky-400 text-sky-200"
+                                    : "bg-[#0c111b] border-[#24324a] text-slate-400 hover:text-slate-200"
+                                }`}
+                              >
+                                {shortName}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <div className="pt-1 text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 border-t border-[#1e2a3d]">
@@ -1474,6 +2096,83 @@ export const AutoChessView: React.FC = () => {
             {/* TAB 1: BAN 盟约 */}
             {rightTab === "ban" && (
               <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-4">
+                {isJoinRole ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-emerald-200 font-medium">
+                        {effectiveRemoteConfig
+                          ? `房主同步的本局禁用盟约（${
+                              effectiveRemoteConfig.ban_mode === "none"
+                                ? "全开不禁"
+                                : effectiveRemoteConfig.ban_mode === "custom"
+                                  ? "自选禁用"
+                                  : `随机 5+5 · 种子 ${effectiveRemoteConfig.ban_seed ?? "-"}`
+                            }）`
+                          : "请先连接读取房主房间以同步本局禁用盟约"}
+                      </span>
+                      <span className="text-[11px] text-slate-400">由房主统一控制</span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] text-slate-400">
+                        核心盟约（出战{" "}
+                        <strong className="text-sky-300">
+                          {coreBonds.filter((b) => !effectiveBannedBonds.has(b.bond_id)).length}
+                        </strong>{" "}
+                        / 禁用 <strong className="text-rose-300">{bannedCoreCount}</strong>）
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {coreBonds.map((bo) => {
+                          const banned = effectiveBannedBonds.has(bo.bond_id);
+                          return (
+                            <span
+                              key={bo.bond_id}
+                              title={`${bo.name}（${bo.chess_count} 名预设干员）· ${stripRichTags(bo.desc)}`}
+                              className={`px-2.5 py-1 rounded-md text-xs border flex items-center gap-1 ${
+                                banned
+                                  ? "bg-rose-950/40 border-rose-500/45 text-rose-300 line-through"
+                                  : "bg-sky-500/15 border-sky-400/50 text-sky-100"
+                              }`}
+                            >
+                              <span className="text-[10px] opacity-80">{banned ? "✕" : "✓"}</span>
+                              <span>{bo.name}</span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] text-slate-400">
+                        附加盟约（已禁 <strong className="text-rose-300">{bannedSubCount}</strong> 个）
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {subBonds.map((bo) => {
+                          const perm = !bo.bannable;
+                          const banned = effectiveBannedBonds.has(bo.bond_id);
+                          return (
+                            <span
+                              key={bo.bond_id}
+                              title={`${bo.name} · ${stripRichTags(bo.desc)}`}
+                              className={`px-2.5 py-1 rounded-md text-xs border flex items-center gap-1 ${
+                                banned
+                                  ? "bg-rose-950/40 border-rose-500/45 text-rose-300 line-through"
+                                  : perm
+                                    ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
+                                    : "bg-slate-800/80 border-slate-600 text-slate-200"
+                              }`}
+                            >
+                              {!perm && <span className="text-[10px] opacity-80">{banned ? "✕" : "✓"}</span>}
+                              <span>{bo.name}</span>
+                              {perm ? " · 常驻" : ""}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs">
                     {(
@@ -1763,6 +2462,8 @@ export const AutoChessView: React.FC = () => {
                     不禁用任何盟约。
                   </div>
                 )}
+                  </>
+                )}
 
                 {/* Banned Preset Operators Preview */}
                 <div className="pt-2 border-t border-[#1f2c42] space-y-2">
@@ -2004,7 +2705,7 @@ export const AutoChessView: React.FC = () => {
                       onChange={(e) => setDiyBondFilter(e.target.value)}
                       className="h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-xs text-slate-200"
                     >
-                      <option value="ALL">全部候选 ({catalog.diy_candidates.length})</option>
+                      <option value="ALL">全部候选 ({activeDiyCandidates.length})</option>
                       <option value="emptyShip">协防干员</option>
                       <option value="SYS">精英原型干员</option>
                       {coreBonds.map((b) => (
@@ -2218,7 +2919,9 @@ export const AutoChessView: React.FC = () => {
               </section>
             )}
 
-            {/* Packs & Sandbox Rules (moved to right column for balanced height) */}
+            {/* Packs, Sandbox Rules & Advanced JSON (Host / Solo only; in Join mode these are synced from Host) */}
+            {!isJoinRole && (
+              <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
               {/* Unified Pack Mount Picker (`ark-pack-v1`) */}
               <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
@@ -2474,9 +3177,113 @@ export const AutoChessView: React.FC = () => {
                 </div>
               )}
             </section>
+              </>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Unsandboxed Remote Pack Security Warning Modal */}
+      {packWarningModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg rounded-xl bg-[#121722] border border-rose-500/60 shadow-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-rose-950/60 border-b border-rose-500/40 flex items-center gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+              <div>
+                <h2 className="text-sm font-bold text-rose-100">
+                  安全警告：即将从远程服务端下载并加载扩展包
+                </h2>
+                <div className="text-[11px] text-rose-200/80 font-mono">
+                  目标服务端：{packWarningModal.roomAddress}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs text-slate-200">
+              <div className="p-3 rounded-lg bg-amber-950/40 border border-amber-500/45 text-amber-100 space-y-1.5 leading-relaxed">
+                <div className="font-semibold text-amber-200">
+                  {packWarningModal.mode === "mid_lobby"
+                    ? "检测到服务端在开局时新增或变更了以下扩展包，已自动暂停下载并等待你确认："
+                    : "该远程房间挂载了自定义扩展包，开局时会自动下载其清单、脚本与资源文件到本地并运行："}
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-100/90">
+                  <li>
+                    <strong>扩展包机制当前未做任何安全沙箱限制</strong>，可能包含客户端 Lua 注入脚本、原生配置覆写及外部资源。
+                  </li>
+                  <li>
+                    加载来自不可信服务端/房主的扩展包，<strong>可能会引发任意代码执行、程序崩溃、本地文件损坏或其它任何危险情况</strong>。
+                  </li>
+                  <li>
+                    请<strong>仅在你完全信任该服务端运营方或房主</strong>的前提下继续操作；如有疑虑，请立即取消。
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-[11px] text-slate-400 font-medium">
+                  即将下载 / 加载的扩展包清单（{packWarningModal.packs.length} 项）：
+                </div>
+                <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                  {packWarningModal.packs.length === 0 ? (
+                    <div className="p-2 rounded bg-[#0b1019] border border-[#24324a] text-[11px] text-slate-300">
+                      服务端附加了自定义清单或规则覆盖（未命名扩展包）
+                    </div>
+                  ) : (
+                    packWarningModal.packs.map((pk) => (
+                      <div
+                        key={pk.id}
+                        className="p-2.5 rounded-lg bg-[#0b1019] border border-rose-500/30 space-y-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-100">{pk.name}</span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {pk.id}
+                            {pk.version ? ` v${pk.version}` : ""}
+                          </span>
+                        </div>
+                        {pk.description && (
+                          <div className="text-[11px] text-slate-400">{pk.description}</div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#0c121e] border border-[#25354f] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={packRiskAck}
+                  onChange={(e) => setPackRiskAck(e.target.checked)}
+                  className="mt-0.5 accent-rose-500"
+                />
+                <span className="text-[11px] text-slate-200 leading-snug">
+                  我已充分了解上述安全风险（扩展包无沙箱限制，可能产生任何危险后果），我完全信任此服务端并自愿继续。
+                </span>
+              </label>
+            </div>
+
+            <div className="px-5 py-3 bg-[#0c111b] border-t border-[#1f2b3e] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCancelPackWarning()}
+                className="h-8 px-3.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer"
+              >
+                {packWarningModal.mode === "mid_lobby" ? "拒绝并退出房间" : "取消加入"}
+              </button>
+              <button
+                type="button"
+                disabled={!packRiskAck || launching}
+                onClick={() => void handleConfirmPackWarning()}
+                className="h-8 px-4 rounded-md bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                <span>确认风险并继续</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -22,12 +22,9 @@ from typing import Any
 
 
 def _normalize_base_url(url: str) -> str:
-    norm = url.strip().rstrip("/")
-    if not norm.startswith("http://") and not norm.startswith("https://"):
-        norm = "http://" + norm
-    if norm.endswith("/join-info"):
-        norm = norm[: -len("/join-info")]
-    return norm
+    from arkbattle.autochess.lan_server import normalize_remote_base_url
+
+    return normalize_remote_base_url(url)
 
 
 def fetch_join_info(url: str) -> dict[str, Any]:
@@ -61,12 +58,46 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height", type=int, default=720, help="Window height")
     parser.add_argument("--wait-exit", action="store_true", help="Wait for player process to exit")
     parser.add_argument("--no-preload-ops", action="store_true", help="Skip operator preload (fast smoke test)")
+    parser.add_argument(
+        "--trust-remote-packs",
+        action="store_true",
+        help="Acknowledge risk and allow downloading/executing unsandboxed packs from this remote server",
+    )
     args = parser.parse_args(argv)
+
+    script_dir = Path(__file__).resolve().parent
+    src_dir = script_dir.parent / "src"
+    if src_dir.is_dir() and str(src_dir) not in sys.path:
+        sys.path.insert(0, str(src_dir))
 
     base_url = _normalize_base_url(args.join_url)
     info = fetch_join_info(args.join_url)
     if not info.get("ok"):
         raise SystemExit(f"Server returned error: {info}")
+
+    def _check_pack_trust(desc: dict[str, Any]) -> None:
+        rc = desc.get("room_config") or {}
+        pb = desc.get("pack_bundle") or {}
+        packs = pb.get("packs") or desc.get("pack_summaries") or rc.get("pack_summaries") or []
+        has_custom = bool(packs or pb.get("manifest_doc") or desc.get("manifest_doc") or pb.get("assets") or rc.get("pack_ids"))
+        if not has_custom or args.trust_remote_packs:
+            return
+        print("\n" + "=" * 72, flush=True)
+        print("[安全警告 / SECURITY WARNING] 远程服务端挂载了扩展包！", flush=True)
+        print("当前扩展包未做任何安全沙箱限制，加载不可信来源的扩展包可能导致：", flush=True)
+        print("  - 任意脚本/代码执行、游戏崩溃、本地数据损坏或其它危险情况。", flush=True)
+        for p in packs:
+            if isinstance(p, dict):
+                print(f"  * {p.get('name') or p.get('id')} ({p.get('id')})", flush=True)
+        print("=" * 72, flush=True)
+        if not sys.stdin.isatty():
+            raise SystemExit("拒绝自动加载未确认的远端扩展包；如确认信任此服务端，请追加 --trust-remote-packs 参数。")
+        ans = input("仅在完全信任该服务端时输入 yes 继续（其它任意输入取消）: ").strip().lower()
+        if ans != "yes":
+            raise SystemExit("已取消加入。")
+        args.trust_remote_packs = True
+
+    _check_pack_trust(info)
 
     uid = args.uid.strip()
     # Dynamic LAN Lobby handshake: register seat & wait until host clicks Start!
@@ -125,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
             uid = "100002"
 
     # Configure isolated state & dependencies BEFORE importing arkbattle
-    script_dir = Path(__file__).resolve().parent
+    _check_pack_trust(info)
     if args.state_dir:
         os.environ["ARKSTUDIO_STATE_ROOT"] = str(Path(args.state_dir).resolve())
     local_deps = script_dir / "dependencies"
@@ -134,21 +165,19 @@ def main(argv: list[str] | None = None) -> int:
     # Keep short NTFS junction alias inside our lan-client directory on Windows so AutoChess subscenes stay << MAX_PATH (260)
     os.environ.setdefault("ARK_UNITY_ALIAS_DIR", str(script_dir))
 
+    from arkbattle.autochess.lan_server import sync_remote_pack_bundle
     from arkbattle.prepare import BattleSpec, prepare_battle_config
     from arkbattle.client_tables import STATE
     from arkbattle.wine_runner import PlayerLaunchSpec, WinePlayerRunner
 
     state_root = Path(args.state_dir).resolve() if args.state_dir else STATE
-    custom_manifest_path: Path | None = None
-    manifest_doc = info.get("manifest_doc")
-    if isinstance(manifest_doc, dict) and manifest_doc:
-        m_dir = (state_root / "sandbox-inputs").resolve()
-        m_dir.mkdir(parents=True, exist_ok=True)
-        custom_manifest_path = m_dir / f"lan_manifest_{args.slot}.json"
-        custom_manifest_path.write_text(
-            json.dumps(manifest_doc, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+    # Re-fetch per-player join-info (?uid=...) so our DIY slots get exact client Lua overrides
+    try:
+        with urllib.request.urlopen(f"{base_url}/join-info?uid={uid}", timeout=15) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        pass
+    custom_manifest_path = sync_remote_pack_bundle(base_url, info, state_root)
 
     operators = [] if args.no_preload_ops else list(info.get("preload_operators") or [])
     spec = BattleSpec(

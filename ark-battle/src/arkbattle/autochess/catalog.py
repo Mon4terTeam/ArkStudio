@@ -219,6 +219,7 @@ class CharShopChessSpec:
     shop_level_sort_id: int
     default_skill_index: int
     default_uni_equip_id: str | None
+    tmpl_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1200,7 +1201,14 @@ def _extract_autochess_roots(
     if not isinstance(activity, Mapping):
         raise AutoChessCatalogError("activity_table.json is missing Activity / activity")
 
-    ac_group = get_ci(activity, "Autochess", "AUTOCHESS", "AUTOCHESS_SEASON", "autochess")
+    ac_group = get_ci(
+        activity,
+        "Autochess",
+        "AUTOCHESS",
+        "AUTOCHESS_SEASON",
+        "autochess",
+        "defaultAutoChessData",
+    )
     if not isinstance(ac_group, Mapping):
         raise AutoChessCatalogError(
             "activity_table.json is missing Activity.Autochess / activity.AUTOCHESS[_SEASON]"
@@ -1900,6 +1908,7 @@ class AutoChessCatalog:
                 shop_level_sort_id=_to_int(get_ci(cs, "ShopLevelSortId"), 0),
                 default_skill_index=_to_int(get_ci(cs, "DefaultSkillIndex"), 0),
                 default_uni_equip_id=get_ci(cs, "DefaultUniEquipId") or None,
+                tmpl_id=str(get_ci(cs, "TmplId") or "").strip() or None,
             )
 
         normal_lookup_raw = get_ci(v31, "ChessNormalIdLookupDict", default={}) or {}

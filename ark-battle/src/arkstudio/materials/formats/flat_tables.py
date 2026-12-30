@@ -259,6 +259,8 @@ class FlatTableReader:
                 "Torappu.ListDict`2",
             ):
                 return self.dictionary(position, arguments, path)
+            if definition == "Torappu.VersionPatchData`1":
+                return self.dictionary(position, ["System.String", arguments[0]], path)
             if definition == "System.Nullable`1":
                 return self.value(position, arguments[0], path)
             if definition == "System.Collections.Generic.KeyValuePair`2":
@@ -282,6 +284,12 @@ class FlatTableReader:
                     ),
                 }
             raise ValueError(f"Unsupported constructed type at {path}: {name}")
+        if name in (
+            "Newtonsoft.Json.Linq.JObject",
+            "Newtonsoft.Json.Linq.JToken",
+            "Newtonsoft.Json.Linq.JArray",
+        ):
+            return None
         info = self.type_info(name)
         self.visited_types.add(name)
         if info["parent"] and generic_parts(info["parent"]):
@@ -302,11 +310,35 @@ class FlatTableReader:
     def vector(self, position, element, path):
         vector = self.indirect(position)
         count = self.unpack("I", vector)
+        elem_generic = generic_parts(element)
+        # FlatBuffers wraps nested vectors/dictionaries inside a 1-field wrapper table.
+        is_nested_container = element.endswith("[]") or (
+            elem_generic is not None
+            and elem_generic[0]
+            in (
+                "System.Collections.Generic.List`1",
+                "System.Collections.Generic.HashSet`1",
+                "System.Collections.Generic.Dictionary`2",
+                "Torappu.ListDict`2",
+                "Torappu.VersionPatchData`1",
+            )
+        )
+        if is_nested_container:
+            if vector + 4 + count * 4 > len(self.data):
+                raise ValueError(f"Vector exceeds bounds at {path}")
+            return [
+                self.value(
+                    self.field(self.indirect(vector + 4 + i * 4), 0),
+                    element,
+                    f"{path}[{i}]",
+                )
+                for i in range(count)
+            ]
         scalar = SCALARS.get(element)
         if (
             scalar is None
             and not element.endswith("[]")
-            and generic_parts(element) is None
+            and elem_generic is None
             and element != "System.String"
         ):
             enum = self.type_info(element)["enum"]

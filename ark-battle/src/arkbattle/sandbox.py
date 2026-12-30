@@ -408,8 +408,13 @@ def resolve_operator_spec(item: str | dict, common_operators: dict) -> dict:
 
     char_id = entry["id"]
     base_id = entry.get("base_id") or char_id
-    template_id = spec.get("template_id")
-    if template_id == char_id or not template_id:
+    template_id = spec.get("template_id") or entry.get("template_id")
+    if not template_id:
+        if base_id != char_id:
+            template_id = char_id
+        elif len(entry.get("template_ids") or ()) > 1:
+            template_id = entry.get("default_template_id") or char_id
+    elif template_id == char_id and base_id == char_id and len(entry.get("template_ids") or ()) <= 1:
         template_id = None
     phases = entry.get("phases") or []
     max_phase = len(phases) - 1 if phases else 0
@@ -767,10 +772,14 @@ def _prepare_sandbox_battle_locked(
     mgr = AssetManager(state=state, runtime_paths=paths)
     try:
         common = mgr.catalog_common(version)
+        common_ops_all = {
+            **common.data["operators"],
+            **(common.data.get("templates") or {}),
+        }
         args = mgr._request(None, version=version, topic_id="rogue_6", progress=progress)
 
         resolved_ops = [
-            resolve_operator_spec(op, common.data["operators"])
+            resolve_operator_spec(op, common_ops_all)
             for op in sandbox_config.get("operators", [])
         ]
         normalized_sandbox_config = dict(sandbox_config)
@@ -944,7 +953,7 @@ def _prepare_sandbox_battle_locked(
             }
             for vop_raw in extra_visual_operators or []:
                 try:
-                    vop = resolve_operator_spec(vop_raw, common.data["operators"])
+                    vop = resolve_operator_spec(vop_raw, common_ops_all)
                     vkey = (vop["id"], str(vop.get("skin_id") or ""))
                     if vkey not in planned_visual_ops:
                         planned_visual_ops.add(vkey)
@@ -956,10 +965,10 @@ def _prepare_sandbox_battle_locked(
                 if not sk_s or sk_s.startswith(("token_", "trap_")):
                     continue
                 base_cid = sk_s.split("#", 1)[0].split("@", 1)[0]
-                if base_cid in common.data["operators"]:
+                if base_cid in common_ops_all:
                     try:
                         vspec: str | dict = {"id": base_cid, "skin_id": sk_s} if ("#" in sk_s or "@" in sk_s) else base_cid
-                        vop = resolve_operator_spec(vspec, common.data["operators"])
+                        vop = resolve_operator_spec(vspec, common_ops_all)
                         vkey = (vop["id"], str(vop.get("skin_id") or ""))
                         if vkey not in planned_visual_ops:
                             planned_visual_ops.add(vkey)

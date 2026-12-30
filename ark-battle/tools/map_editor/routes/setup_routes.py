@@ -205,6 +205,7 @@ def collect_setup_status() -> dict[str, Any]:
         and (client_data_dir / "character_table.json").is_file()
         and (client_data_dir / "enemy_handbook_table.json").is_file()
         and (client_data_dir / "buff_template_data").is_file()
+        and (client_data_dir / "activity_table.json").is_file()
     )
     themes_ok, themes_count, themes_total, cf_ok, skins_ok, themes_dir = _is_theme_packs_ready()
     cf_mark = "✓" if cf_ok else "✗"
@@ -609,6 +610,7 @@ def handle_setup_post(
                 cd_dir is None
                 or not (cd_dir / "character_table.json").is_file()
                 or not (cd_dir / "buff_template_data").is_file()
+                or not (cd_dir / "activity_table.json").is_file()
             ):
                 set_step("[5/6] 提取游戏数据表", "client_data")
                 _step_extract_data(client_path, log)

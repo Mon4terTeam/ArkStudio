@@ -301,6 +301,7 @@ class AutoChessServerConfig:
     balance_overrides: dict[str, Any] | None = None
     rule_overrides: list[EffectRuleOverride] = field(default_factory=list)
     squad_overrides: dict[str, dict[str, Any]] | None = None
+    squad_overrides_by_player: dict[int, dict[str, dict[str, Any]]] | None = None
     banned_bond_ids: list[str] | None = None
     diy_selections: list[dict[str, Any]] | dict[int, list[dict[str, Any]]] | None = None
     default_potential_rank: int = 5
@@ -569,9 +570,11 @@ class AutoChessMatchController:
 
     def build_static_players(self) -> list[AutoChessBattlePlayerStaticInfo]:
         out: list[AutoChessBattlePlayerStaticInfo] = []
-        squad_ov = self.config.squad_overrides or {}
+        default_squad_ov = self.config.squad_overrides or {}
+        by_player_squad_ov = self.config.squad_overrides_by_player or {}
 
         for idx, player in sorted(self.match.players.items()):
+            squad_ov = by_player_squad_ov.get(idx) if idx in by_player_squad_ov else default_squad_ov
             squad: list[AutoChessBattleSquadSlot] = []
             banned_ids_by_bond: dict[str, list[int]] = {
                 bid: [] for bid in self.match.banned_bond_ids
@@ -600,7 +603,7 @@ class AutoChessMatchController:
                     char_id = str(ov.get("char_id") or cshop.char_id)
                     if not char_id:
                         continue
-                    tmpl_id = str(ov.get("tmpl_id") or "")
+                    tmpl_id = str(ov.get("tmpl_id") or cshop.tmpl_id or "")
                     skill_idx = int(ov.get("skill_index", cshop.default_skill_index))
                     pot_rank = int(ov.get("potential_rank", self.config.default_potential_rank))
                     equip_id = str(

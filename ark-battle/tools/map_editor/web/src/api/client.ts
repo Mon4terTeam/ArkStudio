@@ -457,15 +457,12 @@ export const editorApi = {
     return apiPost<AutoChessStatusResponse>("/api/autochess/launch", payload);
   },
 
-  async openAutoChessLobby(payload: {
-    mode_id: string;
-    stage_id: string;
-    band_id: string;
-    nick_name?: string;
-    dedicated_only?: boolean;
-    lan_http_port?: number;
-  }): Promise<AutoChessStatusResponse> {
+  async openAutoChessLobby(payload: AutoChessLaunchRequest): Promise<AutoChessStatusResponse> {
     return apiPost<AutoChessStatusResponse>("/api/autochess/lobby/open", payload);
+  },
+
+  async updateAutoChessLobby(payload: AutoChessLaunchRequest): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/lobby/update", payload);
   },
 
   async startAutoChessLobby(payload: AutoChessLaunchRequest): Promise<AutoChessStatusResponse> {
@@ -474,6 +471,41 @@ export const editorApi = {
 
   async kickAutoChessLobbyMember(uid: string): Promise<AutoChessStatusResponse> {
     return apiPost<AutoChessStatusResponse>("/api/autochess/lobby/kick", { uid });
+  },
+
+  async inspectRemoteAutoChessRoom(address: string): Promise<AutoChessRemoteInspectResponse> {
+    return apiPost<AutoChessRemoteInspectResponse>("/api/autochess/remote/inspect", { address });
+  },
+
+  async joinRemoteAutoChessRoom(payload: {
+    address: string;
+    nick_name?: string;
+    band_id?: string;
+    diy_selections?: AutoChessDiySelection[];
+    squad_overrides?: Record<string, { skill_index?: number; current_equip?: string; potential_rank?: number }>;
+    trust_remote_packs?: boolean;
+    trusted_pack_fingerprint?: string;
+  }): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/remote/join", payload);
+  },
+
+  async confirmRemoteAutoChessPacks(payload: {
+    trusted_pack_fingerprint?: string;
+  }): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/remote/confirm-packs", payload);
+  },
+
+  async updateRemoteAutoChessLoadout(payload: {
+    nick_name?: string;
+    band_id?: string;
+    diy_selections?: AutoChessDiySelection[];
+    squad_overrides?: Record<string, { skill_index?: number; current_equip?: string; potential_rank?: number }>;
+  }): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/remote/update", payload);
+  },
+
+  async leaveRemoteAutoChessRoom(): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/remote/leave", {});
   },
 
   async stopAutoChess(): Promise<AutoChessStatusResponse> {
@@ -744,6 +776,7 @@ export interface AutoChessLanInfo {
   enabled: boolean;
   dedicated_only: boolean;
   advertise_host: string;
+  room_address?: string | null;
   tcp_address: string;
   tcp_port: number;
   http_port: number | null;
@@ -752,8 +785,31 @@ export interface AutoChessLanInfo {
   player_count: number;
   online_count: number;
   loading_ready_count: number;
-  windows_join_cmd: string | null;
-  mac_join_cmd: string | null;
+}
+
+export interface AutoChessRemotePackSummary {
+  id: string;
+  name: string;
+  version?: string;
+  description?: string;
+}
+
+export interface AutoChessRemoteRoomConfig {
+  version_id?: string;
+  mode_id?: string;
+  stage_id?: string;
+  boss_id?: string | null;
+  hidden_boss_id?: string | null;
+  enemy_types?: string[];
+  seed?: number;
+  default_potential_rank?: number;
+  ban_mode?: "standard" | "custom" | "none";
+  ban_seed?: number;
+  ban_group_choice?: number;
+  banned_bond_ids?: string[];
+  pack_ids?: string[];
+  pack_summaries?: AutoChessRemotePackSummary[];
+  sandbox_overrides?: Record<string, unknown>;
 }
 
 export interface AutoChessLobbyMemberItem {
@@ -762,6 +818,7 @@ export interface AutoChessLobbyMemberItem {
   uid: string;
   nick_name: string;
   band_id: string;
+  diy_count?: number;
   is_host: boolean;
   remote_ip: string;
   joined_at: number;
@@ -772,27 +829,64 @@ export interface AutoChessLobbyInfo {
   phase: string;
   advertise_host: string;
   http_port: number | null;
+  room_address?: string | null;
   join_url: string | null;
   status_url: string | null;
   mode_id: string;
   stage_id: string;
+  room_config?: AutoChessRemoteRoomConfig;
   max_players: number;
   member_count: number;
   include_host_seat: boolean;
   members: AutoChessLobbyMemberItem[];
-  windows_join_cmd: string | null;
-  mac_join_cmd: string | null;
+}
+
+export interface AutoChessRemoteInspectResponse {
+  ok: boolean;
+  base_url: string;
+  room_address: string;
+  phase: string;
+  room_config: AutoChessRemoteRoomConfig;
+  mode_id: string;
+  stage_id: string;
+  version_id: string | null;
+  members: AutoChessLobbyMemberItem[];
+  max_players: number;
+  pack_summaries: AutoChessRemotePackSummary[];
+  requires_pack_trust: boolean;
+  pack_fingerprint: string;
+  diy_candidates_overlay?: AutoChessDiyCandidateItem[] | null;
+}
+
+export interface AutoChessRemoteClientState {
+  state: "waiting" | "awaiting_pack_trust" | "syncing" | "launching" | "playing" | "error";
+  base_url: string;
+  room_address: string;
+  uid: string;
+  wire_index: number;
+  nick_name: string;
+  band_id: string;
+  tcp_address: string | null;
+  synced_packs: AutoChessRemotePackSummary[];
+  synced_asset_count: number;
+  requires_pack_trust?: boolean;
+  pack_fingerprint?: string;
+  room_config: AutoChessRemoteRoomConfig;
+  members: AutoChessLobbyMemberItem[];
+  max_players: number;
+  error: string | null;
 }
 
 export interface AutoChessStatusResponse {
   ok: boolean;
-  phase?: "idle" | "lobby" | "running";
+  phase?: "idle" | "lobby" | "remote_lobby" | "running";
   running: boolean;
   pid: number | null;
   exit_code: number | null;
   server_address: string | null;
   lobby?: AutoChessLobbyInfo | null;
   lan?: AutoChessLanInfo | null;
+  remote?: AutoChessRemoteClientState | null;
   meta: Record<string, unknown>;
   match: {
     version_id?: string;

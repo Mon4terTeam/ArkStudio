@@ -77,6 +77,7 @@ SCALAR_FORMATS = {
 
 # Direct V1 table consumers and explicitly selected nested types.
 TABLE_SCHEMA_ROOTS = (
+    "Torappu.ActivityTable",
     "Torappu.Audio.Middleware.Data.TorappuAudioData",
     "Torappu.Battle.LevelScriptDataMap",
     "Torappu.BattleEquipPack",

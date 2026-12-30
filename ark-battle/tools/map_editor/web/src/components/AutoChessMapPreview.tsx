@@ -7,13 +7,15 @@ const MAP_IMG_BASE = `${import.meta.env.BASE_URL}autochess-maps/`;
 interface AutoChessMapPreviewProps {
   stages: AutoChessStageItem[];
   stageId: string;
-  onSelectStage: (stageId: string) => void;
+  onSelectStage?: (stageId: string) => void;
+  readOnly?: boolean;
 }
 
 export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
   stages,
   stageId,
   onSelectStage,
+  readOnly = false,
 }) => {
   const [showGallery, setShowGallery] = useState(false);
 
@@ -29,7 +31,7 @@ export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
   const imgUrl = `${MAP_IMG_BASE}${currentStage.stage_id}.webp`;
 
   const stepStage = (delta: number) => {
-    if (stages.length === 0) return;
+    if (readOnly || !onSelectStage || stages.length === 0) return;
     const next = (currentIdx + delta + stages.length) % stages.length;
     onSelectStage(stages[next].stage_id);
   };
@@ -48,36 +50,38 @@ export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            title="上一张地图"
-            onClick={() => stepStage(-1)}
-            className="h-6 w-6 rounded bg-[#141d2e] hover:bg-[#1e2c44] border border-[#263650] text-slate-300 flex items-center justify-center cursor-pointer"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            title="下一张地图"
-            onClick={() => stepStage(1)}
-            className="h-6 w-6 rounded bg-[#141d2e] hover:bg-[#1e2c44] border border-[#263650] text-slate-300 flex items-center justify-center cursor-pointer"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowGallery((v) => !v)}
-            className={`h-6 px-2 rounded border text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
-              showGallery
-                ? "bg-sky-500/20 border-sky-400/60 text-sky-200"
-                : "bg-[#141d2e] hover:bg-[#1e2c44] border-[#263650] text-slate-300"
-            }`}
-          >
-            <Grid3X3 className="w-3 h-3" />
-            <span>{showGallery ? "收起总览" : `全部 ${stages.length} 张`}</span>
-          </button>
-        </div>
+        {!readOnly && onSelectStage && (
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              title="上一张地图"
+              onClick={() => stepStage(-1)}
+              className="h-6 w-6 rounded bg-[#141d2e] hover:bg-[#1e2c44] border border-[#263650] text-slate-300 flex items-center justify-center cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              title="下一张地图"
+              onClick={() => stepStage(1)}
+              className="h-6 w-6 rounded bg-[#141d2e] hover:bg-[#1e2c44] border border-[#263650] text-slate-300 flex items-center justify-center cursor-pointer"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowGallery((v) => !v)}
+              className={`h-6 px-2 rounded border text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                showGallery
+                  ? "bg-sky-500/20 border-sky-400/60 text-sky-200"
+                  : "bg-[#141d2e] hover:bg-[#1e2c44] border-[#263650] text-slate-300"
+              }`}
+            >
+              <Grid3X3 className="w-3 h-3" />
+              <span>{showGallery ? "收起总览" : `全部 ${stages.length} 张`}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Static Official 3D Map Preview */}
@@ -102,7 +106,7 @@ export const AutoChessMapPreview: React.FC<AutoChessMapPreviewProps> = ({
       </div>
 
       {/* All-10 Static Visual Picker Gallery */}
-      {showGallery && (
+      {!readOnly && onSelectStage && showGallery && (
         <div className="pt-2 border-t border-[#1e2b40] grid grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-0.5">
           {stages.map((st) => {
             const active = st.stage_id === stageId;

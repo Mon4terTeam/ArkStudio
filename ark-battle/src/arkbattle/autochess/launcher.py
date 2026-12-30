@@ -399,10 +399,11 @@ def collect_shop_preload_operators(
             continue
         if not is_derived_hidden and catalog.is_char_banned_by_bonds(cid, eff_active_bonds):
             continue
-        if not cshop.char_id or cshop.char_id in seen_chars:
+        eff_char_id = cshop.tmpl_id or cshop.char_id
+        if not eff_char_id or eff_char_id in seen_chars:
             continue
-        seen_chars.add(cshop.char_id)
-        ov = sq_ov.get(cid) or sq_ov.get(cshop.char_id) or {}
+        seen_chars.add(eff_char_id)
+        ov = sq_ov.get(cid) or sq_ov.get(eff_char_id) or sq_ov.get(cshop.char_id) or {}
         skill_idx = max(0, int(ov.get("skill_index", cshop.default_skill_index)))
         equip_id = str(
             ov.get("current_equip")
@@ -410,9 +411,11 @@ def collect_shop_preload_operators(
             else (cshop.default_uni_equip_id or "")
         )
         entry: dict[str, Any] = {
-            "id": cshop.char_id,
+            "id": eff_char_id,
             "skill_index": skill_idx,
         }
+        if cshop.tmpl_id:
+            entry["template_id"] = cshop.tmpl_id
         if equip_id:
             entry["module"] = {"id": equip_id, "level": 3}
         if ov.get("skin_id"):

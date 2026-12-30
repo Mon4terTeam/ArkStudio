@@ -245,7 +245,10 @@ def load_material_catalog(state: Path = STATE) -> tuple[Any, dict[str, Any]]:
     mgr = AssetManager(state=state_resolved)
     try:
         common = mgr.catalog_common(version)
-        common_ops = common.data["operators"]
+        common_ops = {
+            **common.data["operators"],
+            **(common.data.get("templates") or {}),
+        }
     finally:
         mgr.close()
     with _CACHE_LOCK:
