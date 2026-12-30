@@ -163,14 +163,19 @@ def recalculate_bonds(
         else list(catalog.get_mode_active_bonds(match.mode_id) or catalog.bonds.keys())
     )
 
+    sb = catalog.balance.sandbox
+    uncap_layers = bool(sb.enabled and sb.remove_bond_layer_cap)
+    global_th_delta = int(sb.bond_threshold_delta) if (sb.enabled and sb.bond_threshold_delta) else 0
+
     # Ensure every tracked bond has a BondRuntimeState
     for bid in bond_ids:
         if bid not in player.bonds and bid in catalog.bonds:
             spec = catalog.bonds[bid]
+            eff_max = 32767 if (uncap_layers and spec.max_layer > 0) else spec.max_layer
             player.bonds[bid] = BondRuntimeState(
                 bond_id=bid,
                 bond_identifier=spec.identifier,
-                max_layer=spec.max_layer,
+                max_layer=eff_max,
             )
 
     # Pass 1: raw counts for every bond
@@ -203,14 +208,14 @@ def recalculate_bonds(
         cnt = raw_counts.get(bid, 0)
         if mani_bonus > 0 and spec.is_power and cnt >= 1:
             cnt += mani_bonus
-        th_delta = 0
+        th_delta = global_th_delta
         for ov in match.rule_overrides:
             deltas = getattr(ov, "bond_threshold_deltas", None)
             if isinstance(deltas, dict) and bid in deltas:
                 th_delta += int(deltas[bid])
         state = player.bonds[bid]
         state.bond_identifier = spec.identifier
-        state.max_layer = spec.max_layer
+        state.max_layer = 32767 if (uncap_layers and spec.max_layer > 0) else spec.max_layer
         state.count = cnt
         state.active = _evaluate_bond_activation(spec, cnt, threshold_delta=th_delta)
 
@@ -259,13 +264,18 @@ def add_bond_layer(
     if spec is None:
         return BondLayerResult(bond_id=bond_id, requested_delta=delta, applied_delta=0, new_layer=0, new_temp_layer=0)
 
+    sb = catalog.balance.sandbox
+    uncap_layers = bool(sb.enabled and sb.remove_bond_layer_cap)
+    eff_max = 32767 if (uncap_layers and spec.max_layer > 0) else spec.max_layer
+
     if bond_id not in player.bonds:
         player.bonds[bond_id] = BondRuntimeState(
             bond_id=bond_id,
             bond_identifier=spec.identifier,
-            max_layer=spec.max_layer,
+            max_layer=eff_max,
         )
     bstate = player.bonds[bond_id]
+    bstate.max_layer = eff_max
 
     if delta <= 0 or spec.no_stack:
         return BondLayerResult(
@@ -275,8 +285,8 @@ def add_bond_layer(
             new_layer=bstate.layer,
             new_temp_layer=bstate.temp_layer,
         )
+    mult = float(sb.bond_layer_multiplier) if (sb.enabled and sb.bond_layer_multiplier != 1.0) else 1.0
     if match.rule_overrides:
-        mult = 1.0
         for ov in match.rule_overrides:
             m_map = getattr(ov, "bond_layer_multipliers", None)
             if isinstance(m_map, dict):
@@ -284,8 +294,8 @@ def add_bond_layer(
                     mult *= float(m_map[bond_id])
                 elif "*" in m_map:
                     mult *= float(m_map["*"])
-        if mult != 1.0:
-            delta = max(1, int(round(delta * mult)))
+    if mult != 1.0:
+        delta = max(1, int(round(delta * mult)))
     if require_active and not bstate.active:
         return BondLayerResult(
             bond_id=bond_id,

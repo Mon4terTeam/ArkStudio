@@ -416,12 +416,24 @@ class ConstDataSpec:
 @dataclass
 class SandboxOverrides:
     enabled: bool = False
-    infinite_refresh: bool = False
+    # 经济与商店
     bonus_gold: int = 0
-    start_shop_level: int = 1
+    round_gold_override: int | None = None
+    round_gold_curve: tuple[int, ...] = ()
     coin_carry_over: bool = False
-    god_mode_no_hp_loss: bool = False
+    infinite_refresh: bool = False
+    refresh_price_override: int | None = None
     free_upgrade: bool = False
+    start_shop_level: int = 1
+    # 盟约与阵容
+    remove_bond_layer_cap: bool = False
+    bond_layer_multiplier: float = 1.0
+    bond_threshold_delta: int = 0
+    char_merge_count: int | None = None
+    extra_deploy_limit: int = 0
+    # 耐久与 Boss
+    bonus_hp: int = 0
+    god_mode_no_hp_loss: bool = False
     boss_hp_scale: float = 1.0
 
 
@@ -806,6 +818,13 @@ class ServerBalanceConfig:
         return self.difficulty_schedule.get(mode_id)
 
     def get_round_gold(self, mode_id: str, round_num: int) -> int:
+        sb = self.sandbox
+        if sb.enabled:
+            if sb.round_gold_curve:
+                idx = max(0, min(len(sb.round_gold_curve) - 1, int(round_num) - 1))
+                return max(0, int(sb.round_gold_curve[idx]))
+            if sb.round_gold_override is not None:
+                return max(0, int(sb.round_gold_override))
         mode_curve = self.round_base_gold_by_mode.get(mode_id)
         if mode_curve:
             if round_num in mode_curve:
@@ -1047,16 +1066,42 @@ def _load_server_balance(
     )
     band_random_exclude = frozenset(_to_str_tuple(raw.get("band_random_exclude_effect_ids")))
 
-    sb_raw = raw.get("sandbox_overrides", {})
+    sb_raw = raw.get("sandbox_overrides", {}) if isinstance(raw.get("sandbox_overrides"), Mapping) else {}
+    raw_curve = sb_raw.get("round_gold_curve")
+    parsed_curve: tuple[int, ...] = ()
+    if isinstance(raw_curve, (list, tuple)):
+        vals: list[int] = []
+        for x in raw_curve:
+            try:
+                vals.append(max(0, int(x)))
+            except (TypeError, ValueError):
+                continue
+        parsed_curve = tuple(vals)
+    raw_gold_ov = sb_raw.get("round_gold_override")
+    gold_ov = max(0, int(raw_gold_ov)) if raw_gold_ov is not None and str(raw_gold_ov).strip() != "" else None
+    raw_ref_ov = sb_raw.get("refresh_price_override")
+    ref_ov = max(0, min(20, int(raw_ref_ov))) if raw_ref_ov is not None and str(raw_ref_ov).strip() != "" else None
+    raw_merge_cnt = sb_raw.get("char_merge_count")
+    merge_cnt = max(2, min(6, int(raw_merge_cnt))) if raw_merge_cnt is not None and str(raw_merge_cnt).strip() != "" else None
+
     sandbox = SandboxOverrides(
         enabled=bool(sb_raw.get("enabled", False)),
-        infinite_refresh=bool(sb_raw.get("infinite_refresh", False)),
-        bonus_gold=int(sb_raw.get("bonus_gold", 0)),
-        start_shop_level=int(sb_raw.get("start_shop_level", 1)),
+        bonus_gold=int(sb_raw.get("bonus_gold", 0) or 0),
+        round_gold_override=gold_ov,
+        round_gold_curve=parsed_curve,
         coin_carry_over=bool(sb_raw.get("coin_carry_over", False)),
-        god_mode_no_hp_loss=bool(sb_raw.get("god_mode_no_hp_loss", False)),
+        infinite_refresh=bool(sb_raw.get("infinite_refresh", False)),
+        refresh_price_override=ref_ov,
         free_upgrade=bool(sb_raw.get("free_upgrade", False)),
-        boss_hp_scale=max(0.01, float(sb_raw.get("boss_hp_scale", 1.0))),
+        start_shop_level=max(1, min(6, int(sb_raw.get("start_shop_level", 1) or 1))),
+        remove_bond_layer_cap=bool(sb_raw.get("remove_bond_layer_cap", False)),
+        bond_layer_multiplier=max(0.1, min(20.0, float(sb_raw.get("bond_layer_multiplier", 1.0) or 1.0))),
+        bond_threshold_delta=max(-3, min(3, int(sb_raw.get("bond_threshold_delta", 0) or 0))),
+        char_merge_count=merge_cnt,
+        extra_deploy_limit=max(-5, min(24, int(sb_raw.get("extra_deploy_limit", 0) or 0))),
+        bonus_hp=max(-24, min(500, int(sb_raw.get("bonus_hp", 0) or 0))),
+        god_mode_no_hp_loss=bool(sb_raw.get("god_mode_no_hp_loss", False)),
+        boss_hp_scale=max(0.05, min(20.0, float(sb_raw.get("boss_hp_scale", 1.0) or 1.0))),
     )
 
     return ServerBalanceConfig(

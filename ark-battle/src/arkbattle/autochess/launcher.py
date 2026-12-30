@@ -247,11 +247,27 @@ local function __ac_apply_to_actdata(vdata)
       end
     end
 
+    if type(cfg.char_chess_upgrade_num) == 'table' and vdata.charChessDataDict ~= nil then
+      for cid, num in pairs(cfg.char_chess_upgrade_num) do
+        local ok_c, cdata = vdata.charChessDataDict:TryGetValue(cid)
+        if ok_c and cdata ~= nil and tonumber(num) ~= nil then
+          cdata.upgradeNum = tonumber(num)
+        end
+      end
+    end
+
     if type(cfg.bond_overrides) == 'table' and vdata.bondInfoDict ~= nil then
       for bid, kv in pairs(cfg.bond_overrides) do
         local ok_b, bdata = vdata.bondInfoDict:TryGetValue(bid)
         if ok_b and bdata ~= nil then
-          if kv.activeCount ~= nil then bdata.activeCount = kv.activeCount; applied.bonds = applied.bonds + 1 end
+          if kv.activeCount ~= nil then
+            bdata.activeCount = kv.activeCount
+            if bdata.activeParamList ~= nil and bdata.activeParamList.Count >= 1 then
+              pcall(function() bdata.activeParamList[0] = tostring(kv.activeCount) end)
+            end
+            applied.bonds = applied.bonds + 1
+          end
+          if kv.maxLayer ~= nil then bdata.maxLayer = kv.maxLayer; applied.bonds = applied.bonds + 1 end
           if kv.maxInactiveBondCount ~= nil then bdata.maxInactiveBondCount = kv.maxInactiveBondCount; applied.bonds = applied.bonds + 1 end
           if kv.noStack ~= nil then bdata.noStack = kv.noStack; applied.bonds = applied.bonds + 1 end
           if kv.name ~= nil then bdata.name = tostring(kv.name); applied.bonds = applied.bonds + 1 end
@@ -474,6 +490,66 @@ def collect_shop_preload_traps(catalog: AutoChessCatalog) -> list[str]:
     return traps
 
 
+def build_sandbox_client_overrides(catalog: AutoChessCatalog) -> dict[str, Any]:
+    """Derive Unity client ActivityDB patches from active SandboxOverrides.
+
+    Covers:
+      - ``remove_bond_layer_cap``: lifts per-battle/per-round ``max_add_count_per_battle`` /
+        ``max_add`` caps on all in-battle ``ADD_BOND`` garrisons (75+ garrisons) and any
+        positive ``BondInfo.maxLayer``.
+      - ``bond_layer_multiplier``: scales ``bond_add_count`` on in-battle ``ADD_BOND``
+        garrisons to match server-side multiplier.
+      - ``bond_threshold_delta``: shifts ``BondInfo.activeCount`` & ``activeParamList[0]``.
+      - ``char_merge_count``: updates ``CharChessData.upgradeNum`` for 2-to-1 golden merge UI.
+    """
+    sb = catalog.balance.sandbox
+    if not sb.enabled:
+        return {}
+    out: dict[str, Any] = {}
+    bond_ov: dict[str, dict[str, Any]] = {}
+    garrison_bb: dict[str, dict[str, Any]] = {}
+
+    if sb.remove_bond_layer_cap:
+        for bid, bspec in catalog.bonds.items():
+            if bspec.max_layer > 0 and not bspec.no_stack:
+                bond_ov.setdefault(bid, {})["maxLayer"] = 32767
+        for gid, gspec in catalog.garrisons.items():
+            if gspec.event_type != "IN_BATTLE" or gspec.effect_type != "ADD_BOND":
+                continue
+            for cap_key in ("max_add_count_per_battle", "max_add"):
+                if cap_key in gspec.blackboard and float(gspec.blackboard[cap_key]) > 0:
+                    garrison_bb.setdefault(gid, {})[cap_key] = 9999.0
+
+    if sb.bond_layer_multiplier != 1.0:
+        mult = float(sb.bond_layer_multiplier)
+        for gid, gspec in catalog.garrisons.items():
+            if gspec.event_type != "IN_BATTLE" or gspec.effect_type != "ADD_BOND":
+                continue
+            if "bond_add_count" in gspec.blackboard and float(gspec.blackboard["bond_add_count"]) > 0:
+                scaled = max(1, int(round(float(gspec.blackboard["bond_add_count"]) * mult)))
+                garrison_bb.setdefault(gid, {})["bond_add_count"] = float(scaled)
+
+    if sb.bond_threshold_delta != 0:
+        for bid, bspec in catalog.bonds.items():
+            if bspec.active_count > 0:
+                bond_ov.setdefault(bid, {})["activeCount"] = max(1, bspec.active_count + int(sb.bond_threshold_delta))
+
+    if bond_ov:
+        out["bond_overrides"] = bond_ov
+    if garrison_bb:
+        out["garrison_blackboards"] = garrison_bb
+    if sb.char_merge_count is not None:
+        upg_map: dict[str, int] = {}
+        for cid, cspec in catalog.char_chesses.items():
+            if not cspec.is_golden and cspec.upgrade_num > 0:
+                eff = max(2, min(cspec.upgrade_num, int(sb.char_merge_count)))
+                if eff != cspec.upgrade_num:
+                    upg_map[cid] = eff
+        if upg_map:
+            out["char_chess_upgrade_num"] = upg_map
+    return out
+
+
 def build_autochess_battle_spec(
     catalog: AutoChessCatalog,
     server_address: str,
@@ -522,6 +598,9 @@ def build_autochess_battle_spec(
     merged_client_overrides: dict[str, Any] = {}
     if catalog.default_client_overrides:
         merged_client_overrides = _deep_merge(merged_client_overrides, catalog.default_client_overrides)
+    sb_client_ov = build_sandbox_client_overrides(catalog)
+    if sb_client_ov:
+        merged_client_overrides = _deep_merge(merged_client_overrides, sb_client_ov)
     if assembled is not None and assembled.autochess_client_overrides:
         merged_client_overrides = _deep_merge(merged_client_overrides, assembled.autochess_client_overrides)
     if client_overrides:

@@ -43,6 +43,7 @@ from arkbattle.autochess.catalog import AutoChessCatalog
 from arkbattle.autochess.effects import EffectRuleOverride
 from arkbattle.autochess.launcher import (
     build_client_override_lua,
+    build_sandbox_client_overrides,
     collect_mode_wave_levels,
     collect_shop_preload_operators,
     collect_shop_preload_traps,
@@ -524,9 +525,20 @@ class AutoChessLanHost:
         # Build client override Lua (resolving DIY slots for the requested player or all players)
         merged_client: dict[str, Any] = {}
         if self.catalog.default_client_overrides:
-            merged_client.update(self.catalog.default_client_overrides)
+            merged_client.update(copy.deepcopy(dict(self.catalog.default_client_overrides)))
+        sb_client_ov = build_sandbox_client_overrides(self.catalog)
+        if sb_client_ov:
+            for k, v in sb_client_ov.items():
+                if isinstance(v, Mapping) and isinstance(merged_client.get(k), Mapping):
+                    merged_client[k] = {**dict(merged_client[k]), **dict(v)}
+                else:
+                    merged_client[k] = copy.deepcopy(v)
         if self._eff_client_overrides:
-            merged_client.update(self._eff_client_overrides)
+            for k, v in self._eff_client_overrides.items():
+                if isinstance(v, Mapping) and isinstance(merged_client.get(k), Mapping):
+                    merged_client[k] = {**dict(merged_client[k]), **dict(v)}
+                else:
+                    merged_client[k] = copy.deepcopy(v)
         p_idx = player_index if (player_index is not None and player_index in match.players) else 0
         p_obj = match.players.get(p_idx)
         diy_char_garrisons = merged_client.get("diy_char_garrisons")

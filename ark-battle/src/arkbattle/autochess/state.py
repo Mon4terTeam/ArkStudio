@@ -507,17 +507,19 @@ class AutoChessMatch:
             base_equip_pool[tid] = catalog.get_equip_pool_initial_count(tid)
 
         # Initialize players
-        start_lv = (
-            max(1, min(6, catalog.balance.sandbox.start_shop_level))
-            if catalog.balance.sandbox.enabled
-            else 1
-        )
+        sb = catalog.balance.sandbox
+        start_lv = max(1, min(6, sb.start_shop_level)) if sb.enabled else 1
         shop_spec = catalog.get_shop_level_spec(mode_id, start_lv)
+        uncap_bond_layers = bool(sb.enabled and sb.remove_bond_layer_cap)
+        base_deploy_cnt = min(
+            36,
+            max(1, catalog.const_data.max_battle_chess_cnt + (sb.extra_deploy_limit if sb.enabled else 0)),
+        )
         players: dict[int, PlayerState] = {}
         for idx, uid in enumerate(player_uids):
             b_id = band_ids[idx] if idx < len(band_ids) else band_ids[0]
             band = catalog.bands.get(b_id)
-            hp = band.total_hp if band is not None else 25
+            hp = max(1, (band.total_hp if band is not None else 25) + (sb.bonus_hp if sb.enabled else 0))
             skill_state: PlayerSkillState | None = None
             if band is not None and band.effect_id in catalog.skills:
                 sk = catalog.skills[band.effect_id]
@@ -541,6 +543,7 @@ class AutoChessMatch:
             bond_states: dict[str, BondRuntimeState] = {}
             for bid in active_bonds:
                 bspec = catalog.bonds[bid]
+                eff_max_layer = 32767 if (uncap_bond_layers and bspec.max_layer > 0) else bspec.max_layer
                 bond_states[bid] = BondRuntimeState(
                     bond_id=bid,
                     bond_identifier=bspec.identifier,
@@ -548,7 +551,7 @@ class AutoChessMatch:
                     count=0,
                     layer=0,
                     temp_layer=0,
-                    max_layer=bspec.max_layer,
+                    max_layer=eff_max_layer,
                 )
 
             # Resolve per-player DIY selections (independent per-player pool, 5阶<=2 + 6阶<=2)
@@ -613,7 +616,7 @@ class AutoChessMatch:
                 upgrade_price=shop_spec.initial_upgrade_price,
                 bonds=bond_states,
                 player_skill=skill_state,
-                max_deploy_cnt=catalog.const_data.max_battle_chess_cnt,
+                max_deploy_cnt=base_deploy_cnt,
                 player_group=idx // 2,
                 equip_pool=dict(base_equip_pool),
                 diy_slots=player_diy_slots,

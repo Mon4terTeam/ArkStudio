@@ -1097,8 +1097,14 @@ class AutoChessMatchController:
 
     def build_preparation_status(self, player: PlayerState) -> AutoChessBattlePreparationStatus:
         balance = self.catalog.balance
-        sandbox_inf = balance.sandbox.enabled and balance.sandbox.infinite_refresh
-        refresh_price = 0 if sandbox_inf else self.catalog.const_data.shop_refresh_price
+        sb = balance.sandbox
+        sandbox_inf = sb.enabled and sb.infinite_refresh
+        if sandbox_inf:
+            refresh_price = 0
+        elif sb.enabled and sb.refresh_price_override is not None:
+            refresh_price = max(0, int(sb.refresh_price_override))
+        else:
+            refresh_price = self.catalog.const_data.shop_refresh_price
 
         front_offer = player.pending_choices[0] if player.pending_choices else None
         if front_offer is not None and front_offer.offer_kind in ("comb", "buff"):

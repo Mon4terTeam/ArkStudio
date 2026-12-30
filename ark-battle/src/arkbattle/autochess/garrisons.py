@@ -287,10 +287,15 @@ def _h_gain_equip(match: AutoChessMatch, player: PlayerState, source: ChessInst,
         res.equips_gained.append(eq_id)
 
 
+def _uncap_bond_layers(match: AutoChessMatch) -> bool:
+    sb = match.catalog.balance.sandbox
+    return bool(sb.enabled and sb.remove_bond_layer_cap)
+
+
 def _h_add_bond_method(match: AutoChessMatch, player: PlayerState, source: ChessInst, spec: GarrisonSpec, ctx: dict[str, Any], res: GarrisonDispatchResult) -> None:
     method = spec.inferred_add_method or "deck_count"
     multi = spec.bb_int("multi", 1)
-    max_cap = spec.bb_int("max", 0)
+    max_cap = 0 if _uncap_bond_layers(match) else spec.bb_int("max", 0)
     targets = _target_bond_ids_for_garrison(match, player, spec, source)
 
     if method == "deck_count":
@@ -384,7 +389,7 @@ def _h_pool_equip(match: AutoChessMatch, player: PlayerState, source: ChessInst,
 def _h_add_activated_bond_by_alive_char(match: AutoChessMatch, player: PlayerState, source: ChessInst, spec: GarrisonSpec, ctx: dict[str, Any], res: GarrisonDispatchResult) -> None:
     alive_cnt = int(ctx.get("alive_count", len(player.board_chesses())))
     per = spec.bb_int("count", 1)
-    max_cap = spec.bb_int("max_count", 0)
+    max_cap = 0 if _uncap_bond_layers(match) else spec.bb_int("max_count", 0)
     delta = alive_cnt * per
     if max_cap > 0:
         delta = min(delta, max_cap)
@@ -418,7 +423,7 @@ def _h_most_bond(match: AutoChessMatch, player: PlayerState, source: ChessInst, 
 
 def _h_add_refresh_cnt_multiplier_bond_layer(match: AutoChessMatch, player: PlayerState, source: ChessInst, spec: GarrisonSpec, ctx: dict[str, Any], res: GarrisonDispatchResult) -> None:
     mult = spec.bb_int("multiplier", 1)
-    max_cap = spec.bb_int("max_layer", 0)
+    max_cap = 0 if _uncap_bond_layers(match) else spec.bb_int("max_layer", 0)
     delta = player.round_refreshes * mult
     if max_cap > 0:
         delta = min(delta, max_cap)
@@ -481,7 +486,7 @@ def _h_once_gold(match: AutoChessMatch, player: PlayerState, source: ChessInst, 
 def _h_add_bond_round_coin_cost(match: AutoChessMatch, player: PlayerState, source: ChessInst, spec: GarrisonSpec, ctx: dict[str, Any], res: GarrisonDispatchResult) -> None:
     unit_cost = max(1, spec.bb_int("count", 3))
     layer_per = spec.bb_int("layer", 2)
-    max_cap = spec.bb_int("max", 0)
+    max_cap = 0 if _uncap_bond_layers(match) else spec.bb_int("max", 0)
     delta = (player.round_gold_spent // unit_cost) * layer_per
     if max_cap > 0:
         delta = min(delta, max_cap)
@@ -540,7 +545,7 @@ def _h_self_sell_price_fixed(match: AutoChessMatch, player: PlayerState, source:
 
 def _h_add_bond_board_sell_price(match: AutoChessMatch, player: PlayerState, source: ChessInst, spec: GarrisonSpec, ctx: dict[str, Any], res: GarrisonDispatchResult) -> None:
     multi = spec.bb_int("multi", 1)
-    max_cap = spec.bb_int("max", 12)
+    max_cap = 0 if _uncap_bond_layers(match) else spec.bb_int("max", 12)
     total_sell = sum(_get_effective_sell_price(match, c) for c in player.board_chesses())
     delta = total_sell * multi
     if max_cap > 0:
@@ -555,7 +560,7 @@ def _h_add_bond_upgrade_layer(match: AutoChessMatch, player: PlayerState, source
     max_extra = spec.bb_int("max_count", 11)
     family_key = _garrison_family_key(spec.garrison_id)
     prev = player.garrison_player_trigger_counts.get(family_key, 0)
-    delta = base + min(max_extra, prev * step)
+    delta = base + (prev * step if _uncap_bond_layers(match) else min(max_extra, prev * step))
     player.garrison_player_trigger_counts[family_key] = prev + 1
     source.garrison_trigger_counts[spec.garrison_id] = prev + 1
     require_active = _garrison_requires_active(spec)

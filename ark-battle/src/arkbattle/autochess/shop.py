@@ -89,6 +89,15 @@ class ShopActionResult:
 # ---------------------------------------------------------------------------
 
 
+def _effective_char_upgrade_num(catalog: Any, spec: Any) -> int:
+    if spec is None or spec.upgrade_num <= 0:
+        return 0
+    sb = catalog.balance.sandbox
+    if sb.enabled and sb.char_merge_count is not None:
+        return max(2, min(int(spec.upgrade_num), int(sb.char_merge_count)))
+    return int(spec.upgrade_num)
+
+
 def take_from_pool(pool: dict[str, int], chess_id: str, count: int = 1) -> int:
     """Deduct up to ``count`` copies from shared pool; returns actual deducted count."""
     avail = pool.get(chess_id, 0)
@@ -269,7 +278,7 @@ def release_dead_player_pools(
         base_id = catalog.resolve_normal_chess_id(unit.chess_id)
         base_spec = catalog.char_chesses.get(base_id)
         copies = (
-            base_spec.upgrade_num
+            _effective_char_upgrade_num(catalog, base_spec)
             if (unit.is_golden and base_spec and base_spec.upgrade_num > 0)
             else 1
         )
@@ -478,7 +487,12 @@ def refresh_shop(
             player.free_refresh_count -= 1
             cost = 0
         else:
-            cost = catalog.const_data.shop_refresh_price
+            sb = balance.sandbox
+            cost = (
+                max(0, int(sb.refresh_price_override))
+                if (sb.enabled and sb.refresh_price_override is not None)
+                else catalog.const_data.shop_refresh_price
+            )
             if player.gold < cost:
                 return player.shop_slots
             player.gold -= cost
@@ -768,16 +782,19 @@ def _try_merge_chars(
     if gold_id not in catalog.char_chesses:
         return []
 
+    needed = _effective_char_upgrade_num(catalog, spec)
+    if needed <= 0:
+        return []
     merges: list[MergeEvent] = []
     while True:
         copies = [c for c in player.chesses.values() if c.chess_id == base_chess_id and not c.is_golden]
-        if len(copies) < spec.upgrade_num:
+        if len(copies) < needed:
             break
 
         # Prefer keeping a BOARD copy as the survivor so grid_pos & direction stay intact
         copies.sort(key=lambda c: (0 if c.position_type == PositionType.BOARD else 1, c.inst_id))
         survivor = copies[0]
-        consumed = copies[1 : spec.upgrade_num]
+        consumed = copies[1:needed]
 
         # Collect attached equips across all merged copies
         all_eq_ids: list[int] = list(survivor.attached_equip_ids)
@@ -1063,9 +1080,10 @@ def _can_buy_into_deck(match: AutoChessMatch, player: PlayerState, slot: ShopSlo
             return True
         # Allow buy when deck is full ONLY if it immediately triggers a golden merge
         spec = match.catalog.char_chesses.get(slot.chess_id)
-        if spec and not spec.is_golden and spec.upgrade_num > 0:
+        needed = _effective_char_upgrade_num(match.catalog, spec)
+        if spec and not spec.is_golden and needed > 0:
             existing = sum(1 for c in player.chesses.values() if c.chess_id == slot.chess_id and not c.is_golden)
-            return (existing + 1) >= spec.upgrade_num
+            return (existing + 1) >= needed
         return False
     else:
         if len(player.unequipped_equips()) < const.max_deck_equipment_chess_cnt:
@@ -1244,7 +1262,11 @@ def sell_chess(
         unit = player.chesses[inst_id]
         base_id = catalog.resolve_normal_chess_id(unit.chess_id)
         base_spec = catalog.char_chesses.get(base_id)
-        copies_to_return = (base_spec.upgrade_num if (unit.is_golden and base_spec and base_spec.upgrade_num > 0) else 1)
+        copies_to_return = (
+            _effective_char_upgrade_num(catalog, base_spec)
+            if (unit.is_golden and base_spec and base_spec.upgrade_num > 0)
+            else 1
+        )
         return_char_to_pool(match, player, base_id, copies_to_return)
 
         # Detach any attached equips back to EQUIP_DECK
@@ -1436,7 +1458,7 @@ def cleanup_round_start_overflow(
         base_id = catalog.resolve_normal_chess_id(overflow_unit.chess_id)
         base_spec = catalog.char_chesses.get(base_id)
         copies = (
-            base_spec.upgrade_num
+            _effective_char_upgrade_num(catalog, base_spec)
             if (overflow_unit.is_golden and base_spec and base_spec.upgrade_num > 0)
             else 1
         )

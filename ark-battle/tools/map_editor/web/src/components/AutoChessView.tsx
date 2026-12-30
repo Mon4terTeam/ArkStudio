@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Ban,
   Check,
+  Code2,
   Coins,
   Copy,
   Crown,
@@ -17,7 +18,6 @@ import {
   Search,
   Shield,
   Sliders,
-  Sparkles,
   Square,
   Users,
   Wifi,
@@ -59,6 +59,135 @@ type BanMode = "standard" | "custom" | "none";
 
 const REMOTE_ADDR_STORAGE_KEY = "arkstudio.autochess.remote_addr";
 const REMOTE_NICK_STORAGE_KEY = "arkstudio.autochess.remote_nick";
+
+interface CustomRulesConfig {
+  enabled: boolean;
+  bonus_gold: number;
+  round_gold_override: number | null;
+  round_gold_curve: number[] | null;
+  coin_carry_over: boolean;
+  infinite_refresh: boolean;
+  refresh_price_override: number | null;
+  free_upgrade: boolean;
+  start_shop_level: number;
+  remove_bond_layer_cap: boolean;
+  bond_layer_multiplier: number;
+  bond_threshold_delta: number;
+  char_merge_count: number | null;
+  extra_deploy_limit: number;
+  bonus_hp: number;
+  god_mode_no_hp_loss: boolean;
+  boss_hp_scale: number;
+}
+
+const DEFAULT_CUSTOM_RULES: CustomRulesConfig = {
+  enabled: false,
+  bonus_gold: 0,
+  round_gold_override: null,
+  round_gold_curve: null,
+  coin_carry_over: false,
+  infinite_refresh: false,
+  refresh_price_override: null,
+  free_upgrade: false,
+  start_shop_level: 1,
+  remove_bond_layer_cap: false,
+  bond_layer_multiplier: 1,
+  bond_threshold_delta: 0,
+  char_merge_count: null,
+  extra_deploy_limit: 0,
+  bonus_hp: 0,
+  god_mode_no_hp_loss: false,
+  boss_hp_scale: 1,
+};
+
+function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRulesConfig {
+  if (!raw || typeof raw !== "object") return { ...DEFAULT_CUSTOM_RULES };
+  const parseOptInt = (v: unknown, min: number, max: number): number | null => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    return Math.max(min, Math.min(max, Math.round(n)));
+  };
+  let curve: number[] | null = null;
+  if (Array.isArray(raw.round_gold_curve) && raw.round_gold_curve.length > 0) {
+    const nums = raw.round_gold_curve
+      .map((x) => Math.max(0, Math.round(Number(x))))
+      .filter((n) => Number.isFinite(n));
+    if (nums.length > 0) curve = nums;
+  }
+  const multRaw = Number(raw.bond_layer_multiplier ?? 1);
+  const bossRaw = Number(raw.boss_hp_scale ?? 1);
+  return {
+    enabled: Boolean(raw.enabled),
+    bonus_gold: Math.max(-50, Math.min(500, Math.round(Number(raw.bonus_gold ?? 0) || 0))),
+    round_gold_override: parseOptInt(raw.round_gold_override, 0, 500),
+    round_gold_curve: curve,
+    coin_carry_over: Boolean(raw.coin_carry_over),
+    infinite_refresh: Boolean(raw.infinite_refresh),
+    refresh_price_override: parseOptInt(raw.refresh_price_override, 0, 20),
+    free_upgrade: Boolean(raw.free_upgrade),
+    start_shop_level: Math.max(1, Math.min(6, Math.round(Number(raw.start_shop_level ?? 1) || 1))),
+    remove_bond_layer_cap: Boolean(raw.remove_bond_layer_cap),
+    bond_layer_multiplier: Number.isFinite(multRaw) ? Math.max(0.1, Math.min(20, multRaw)) : 1,
+    bond_threshold_delta: Math.max(-3, Math.min(3, Math.round(Number(raw.bond_threshold_delta ?? 0) || 0))),
+    char_merge_count: parseOptInt(raw.char_merge_count, 2, 6),
+    extra_deploy_limit: Math.max(-5, Math.min(24, Math.round(Number(raw.extra_deploy_limit ?? 0) || 0))),
+    bonus_hp: Math.max(-24, Math.min(500, Math.round(Number(raw.bonus_hp ?? 0) || 0))),
+    god_mode_no_hp_loss: Boolean(raw.god_mode_no_hp_loss),
+    boss_hp_scale: Number.isFinite(bossRaw) ? Math.max(0.05, Math.min(20, bossRaw)) : 1,
+  };
+}
+
+function summarizeCustomRules(raw?: Record<string, unknown> | null): string[] {
+  const c = normalizeCustomRules(raw);
+  if (!c.enabled) return [];
+  const tags: string[] = [];
+  if (c.round_gold_curve && c.round_gold_curve.length > 0) {
+    tags.push(`资金曲线 [${c.round_gold_curve.slice(0, 4).join(",")}${c.round_gold_curve.length > 4 ? "…" : ""}]`);
+  } else if (c.round_gold_override !== null) {
+    tags.push(`每回合 ${c.round_gold_override} 金`);
+  }
+  if (c.bonus_gold !== 0) tags.push(`每回合 ${c.bonus_gold > 0 ? "+" : ""}${c.bonus_gold} 金`);
+  if (c.coin_carry_over) tags.push("资金保留");
+  if (c.infinite_refresh) tags.push("免费刷新");
+  else if (c.refresh_price_override !== null) tags.push(`刷新 ${c.refresh_price_override} 金`);
+  if (c.free_upgrade) tags.push("免费升本");
+  if (c.start_shop_level > 1) tags.push(`初始 Lv.${c.start_shop_level}`);
+  if (c.remove_bond_layer_cap) tags.push("取消叠层上限");
+  if (c.bond_layer_multiplier !== 1) tags.push(`叠层 ×${c.bond_layer_multiplier}`);
+  if (c.bond_threshold_delta !== 0) {
+    tags.push(`盟约人数 ${c.bond_threshold_delta > 0 ? "+" : ""}${c.bond_threshold_delta}`);
+  }
+  if (c.char_merge_count !== null) tags.push(`${c.char_merge_count} 合 1 精锐`);
+  if (c.extra_deploy_limit !== 0) {
+    tags.push(`上阵 ${c.extra_deploy_limit > 0 ? "+" : ""}${c.extra_deploy_limit}`);
+  }
+  if (c.bonus_hp !== 0) tags.push(`耐久 ${c.bonus_hp > 0 ? "+" : ""}${c.bonus_hp}`);
+  if (c.god_mode_no_hp_loss) tags.push("不扣耐久");
+  if (c.boss_hp_scale !== 1) tags.push(`Boss 血量 ×${c.boss_hp_scale}`);
+  return tags;
+}
+
+function serializeCustomRulesJson(c: CustomRulesConfig): string {
+  const out: Record<string, unknown> = { enabled: c.enabled };
+  if (c.round_gold_override !== null) out.round_gold_override = c.round_gold_override;
+  if (c.round_gold_curve && c.round_gold_curve.length > 0) out.round_gold_curve = c.round_gold_curve;
+  if (c.bonus_gold !== 0) out.bonus_gold = c.bonus_gold;
+  if (c.coin_carry_over) out.coin_carry_over = true;
+  if (c.infinite_refresh) out.infinite_refresh = true;
+  if (c.refresh_price_override !== null) out.refresh_price_override = c.refresh_price_override;
+  if (c.free_upgrade) out.free_upgrade = true;
+  if (c.start_shop_level !== 1) out.start_shop_level = c.start_shop_level;
+  if (c.remove_bond_layer_cap) out.remove_bond_layer_cap = true;
+  if (c.bond_layer_multiplier !== 1) out.bond_layer_multiplier = c.bond_layer_multiplier;
+  if (c.bond_threshold_delta !== 0) out.bond_threshold_delta = c.bond_threshold_delta;
+  if (c.char_merge_count !== null) out.char_merge_count = c.char_merge_count;
+  if (c.extra_deploy_limit !== 0) out.extra_deploy_limit = c.extra_deploy_limit;
+  if (c.bonus_hp !== 0) out.bonus_hp = c.bonus_hp;
+  if (c.god_mode_no_hp_loss) out.god_mode_no_hp_loss = true;
+  if (c.boss_hp_scale !== 1) out.boss_hp_scale = c.boss_hp_scale;
+  return JSON.stringify(out, null, 2);
+}
 
 const TIER_ROMAN: Record<number, string> = {
   1: "Ⅰ",
@@ -146,14 +275,20 @@ export const AutoChessView: React.FC = () => {
   const [squadSearch, setSquadSearch] = useState("");
   const [squadTierFilter, setSquadTierFilter] = useState<number>(0);
 
-  // Sandbox overrides
-  const [sandboxEnabled, setSandboxEnabled] = useState(false);
-  const [bonusGold, setBonusGold] = useState(0);
-  const [coinCarryOver, setCoinCarryOver] = useState(false);
-  const [infiniteRefresh, setInfiniteRefresh] = useState(false);
-  const [freeUpgrade, setFreeUpgrade] = useState(false);
-  const [godMode, setGodMode] = useState(false);
-  const [startShopLevel, setStartShopLevel] = useState(1);
+  // Custom rule overrides (visual + pure JSON bidirectional)
+  const [customRules, setCustomRules] = useState<CustomRulesConfig>({ ...DEFAULT_CUSTOM_RULES });
+  const [rulesJsonMode, setRulesJsonMode] = useState(false);
+  const [rulesJsonText, setRulesJsonText] = useState(() => serializeCustomRulesJson(DEFAULT_CUSTOM_RULES));
+  const [rulesJsonError, setRulesJsonError] = useState<string | null>(null);
+
+  const patchCustomRules = useCallback((patch: Partial<CustomRulesConfig>) => {
+    setCustomRules((prev) => {
+      const next = normalizeCustomRules({ ...prev, ...patch });
+      setRulesJsonText(serializeCustomRulesJson(next));
+      setRulesJsonError(null);
+      return next;
+    });
+  }, []);
 
   // Unified Pack selection (`ark-pack-v1`)
   const [availablePacks, setAvailablePacks] = useState<PackSummaryItem[]>([]);
@@ -676,26 +811,29 @@ export const AutoChessView: React.FC = () => {
   };
 
   const applyPreset = (preset: AutoChessPresetItem) => {
-    setModeId(preset.mode_id);
-    setStageId(preset.stage_id);
-    setBandId(preset.band_id);
-    const sb = preset.sandbox_overrides || {};
-    setSandboxEnabled(Boolean(sb.enabled));
-    setBonusGold(Number(sb.bonus_gold ?? 0));
-    setCoinCarryOver(Boolean(sb.coin_carry_over));
-    setInfiniteRefresh(Boolean(sb.infinite_refresh));
-    setFreeUpgrade(Boolean(sb.free_upgrade));
-    setGodMode(Boolean(sb.god_mode_no_hp_loss));
-    setStartShopLevel(Number(sb.start_shop_level ?? 1));
+    const nextRules = normalizeCustomRules(preset.sandbox_overrides);
+    setCustomRules(nextRules);
+    setRulesJsonText(serializeCustomRulesJson(nextRules));
+    setRulesJsonError(null);
     setRuleOverridesText(JSON.stringify(preset.rule_overrides || [], null, 2));
     setClientOverridesText(JSON.stringify(preset.client_overrides || {}, null, 2));
-    if (
-      (preset.rule_overrides && preset.rule_overrides.length > 0) ||
-      (preset.client_overrides && Object.keys(preset.client_overrides).length > 0)
-    ) {
-      setShowAdvanced(true);
+    showToast(`已切换规则：${preset.name}`, "ok");
+  };
+
+  const handleApplyRulesJson = () => {
+    try {
+      const parsed = JSON.parse(rulesJsonText || "{}");
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        throw new Error("必须是 JSON 对象");
+      }
+      const next = normalizeCustomRules(parsed as Record<string, unknown>);
+      setCustomRules(next);
+      setRulesJsonText(serializeCustomRulesJson(next));
+      setRulesJsonError(null);
+      showToast("已应用规则 JSON", "ok");
+    } catch (e) {
+      setRulesJsonError(e instanceof Error ? e.message : String(e));
     }
-    showToast(`已应用预设：${preset.name}`, "ok");
   };
 
   const bannedCoreCount = useMemo(
@@ -775,13 +913,7 @@ export const AutoChessView: React.FC = () => {
         ? { scope: concurrentEpScope }
         : undefined,
       sandbox_overrides: {
-        enabled: sandboxEnabled,
-        bonus_gold: bonusGold,
-        coin_carry_over: coinCarryOver,
-        infinite_refresh: infiniteRefresh,
-        free_upgrade: freeUpgrade,
-        god_mode_no_hp_loss: godMode,
-        start_shop_level: startShopLevel,
+        ...customRules,
       },
       rule_overrides: parsedRules,
       client_overrides: parsedClient,
@@ -795,7 +927,7 @@ export const AutoChessView: React.FC = () => {
     try {
       const res = await editorApi.launchAutoChess(payload);
       setStatus(res);
-      showToast("卫戍协议已启动，本地对局窗口加载中", "ok");
+      showToast("对局启动中", "ok");
     } catch (e) {
       showToast(`启动失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
@@ -810,9 +942,9 @@ export const AutoChessView: React.FC = () => {
     try {
       const res = await editorApi.openAutoChessLobby(payload);
       setStatus(res);
-      showToast("联机房间已开放，队友输入房间地址即可同步规则并加入", "ok");
+      showToast("房间已创建", "ok");
     } catch (e) {
-      showToast(`开放房间失败：${e instanceof Error ? e.message : String(e)}`, "err");
+      showToast(`创建失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
       setLaunching(false);
     }
@@ -839,13 +971,7 @@ export const AutoChessView: React.FC = () => {
       squadOverrides,
       selectedPackIds,
       concurrentEpScope,
-      sandboxEnabled,
-      bonusGold,
-      coinCarryOver,
-      infiniteRefresh,
-      freeUpgrade,
-      godMode,
-      startShopLevel,
+      customRules,
       hostNickName,
     });
   }, [
@@ -867,13 +993,7 @@ export const AutoChessView: React.FC = () => {
     squadOverrides,
     selectedPackIds,
     concurrentEpScope,
-    sandboxEnabled,
-    bonusGold,
-    coinCarryOver,
-    infiniteRefresh,
-    freeUpgrade,
-    godMode,
-    startShopLevel,
+    customRules,
     hostNickName,
   ]);
 
@@ -1183,7 +1303,7 @@ export const AutoChessView: React.FC = () => {
                 className="h-9 px-4 rounded-md bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
-                <span>停止当前对局</span>
+                <span>停止对局</span>
               </button>
             ) : isJoinRole ? (
               <button
@@ -1203,7 +1323,7 @@ export const AutoChessView: React.FC = () => {
                 className="h-9 px-5 rounded-md bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
-                <span>{dedicatedOnly ? "开放独立服务端房间" : "开放联机房间"}</span>
+                <span>{dedicatedOnly ? "启动独立服务端" : "创建房间"}</span>
               </button>
             ) : (
               <button
@@ -1219,34 +1339,14 @@ export const AutoChessView: React.FC = () => {
           </div>
         </div>
 
-        {/* Presets (host/solo only) */}
-        {!isJoinRole && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-            {catalog.presets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyPreset(p)}
-                className="text-left p-3 rounded-lg bg-[#121926] hover:bg-[#182235] border border-[#233044] hover:border-amber-500/40 transition-colors cursor-pointer"
-              >
-                <div className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                  <span className="truncate">{p.name}</span>
-                </div>
-                <div className="mt-1 text-[11px] text-slate-400 line-clamp-2">{p.description}</div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Dynamic LAN Waiting Lobby Card (Host) */}
+        {/* Waiting Lobby Card (Host) */}
         {status?.phase === "lobby" && status.lobby && (
           <div className="p-4 rounded-xl bg-[#0e1a2b] border border-sky-500/45 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-sky-300">
                 <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
                 <span>
-                  联机等待大厅 · 已加入 {status.lobby.member_count} / {status.lobby.max_players} 人（几人加入就几人开局）
+                  等待大厅 · {status.lobby.member_count} / {status.lobby.max_players} 人
                 </span>
               </div>
               <button
@@ -1260,22 +1360,20 @@ export const AutoChessView: React.FC = () => {
             </div>
 
             {status.lobby.room_address && (
-              <div className="p-3 rounded-lg bg-[#080d17] border border-sky-500/35 flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-0.5 min-w-0">
-                  <div className="text-[11px] text-slate-400">
-                    房间地址（队友在 ArkStudio 卫戍协议切到「多人 · 加入房间」输入即可加入，禁用/种子/扩展包自动同步）
-                  </div>
-                  <div className="font-mono text-sm font-bold text-sky-200 select-all">
+              <div className="px-3 py-2.5 rounded-lg bg-[#080d17] border border-sky-500/35 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-[11px] text-slate-400 shrink-0">房间地址</span>
+                  <span className="font-mono text-sm font-bold text-sky-200 select-all truncate">
                     {status.lobby.room_address}
-                  </div>
+                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void copyText(status.lobby!.room_address!, "房间地址")}
-                  className="h-8 px-3 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs text-sky-100 font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="h-7 px-2.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs text-sky-100 font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>复制房间地址</span>
+                  <Copy className="w-3 h-3" />
+                  <span>复制地址</span>
                 </button>
               </div>
             )}
@@ -1284,7 +1382,7 @@ export const AutoChessView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span className="text-slate-400 flex items-center gap-1">
                   <Package className="w-3 h-3 text-sky-400" />
-                  <span>开局将自动向队友下发扩展包：</span>
+                  <span>已挂载扩展包</span>
                 </span>
                 {status.lobby.room_config!.pack_summaries!.map((pk) => (
                   <span
@@ -1308,8 +1406,8 @@ export const AutoChessView: React.FC = () => {
                       P{m.wire_index} · {m.nick_name}
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono truncate">
-                      {m.is_host ? "房主（本机）" : m.remote_ip || `UID ${m.uid}`}
-                      {m.diy_count ? ` · 自选${m.diy_count}` : ""}
+                      {m.is_host ? "本机" : m.remote_ip || `UID ${m.uid}`}
+                      {m.diy_count ? ` · 自选 ${m.diy_count}` : ""}
                     </div>
                   </div>
                   {m.is_host ? (
@@ -1330,14 +1428,14 @@ export const AutoChessView: React.FC = () => {
               ))}
               {status.lobby.member_count < status.lobby.max_players && (
                 <div className="p-2.5 rounded bg-[#09101b] border border-dashed border-[#24344e] text-[11px] text-slate-500 flex items-center justify-center">
-                  等待更多队友加入…（最多 {status.lobby.max_players} 人）
+                  空位（最多 {status.lobby.max_players} 人）
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {/* Remote LAN Client Waiting / Syncing Card */}
+        {/* Remote Client Waiting / Syncing Card */}
         {status?.phase === "remote_lobby" && status.remote && (
           <div className="p-4 rounded-xl bg-[#0e1e26] border border-emerald-500/45 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1345,14 +1443,14 @@ export const AutoChessView: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span>
                   {status.remote.state === "awaiting_pack_trust"
-                    ? "服务端已开局并附带未确认的扩展包 · 等待你的安全风险确认"
+                    ? "待确认扩展包风险"
                     : status.remote.state === "syncing"
-                      ? "服务端已开局 · 正在同步扩展包与配置…"
+                      ? "正在同步扩展包…"
                       : status.remote.state === "launching"
-                        ? "同步完成 · 正在启动本地游戏窗口…"
+                        ? "正在启动游戏…"
                         : status.remote.state === "error"
-                          ? "远程联机状态异常"
-                          : `已加入房间 ${status.remote.room_address} · 等待服务端开始对局`}
+                          ? "连接异常"
+                          : `等待开局 · ${status.remote.room_address}`}
                 </span>
                 <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-[11px] text-emerald-200 font-mono">
                   P{status.remote.wire_index} · {status.remote.nick_name}
@@ -1391,7 +1489,7 @@ export const AutoChessView: React.FC = () => {
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono truncate">
                       {m.is_host ? "房主" : m.uid === status.remote?.uid ? "本机" : m.remote_ip || `UID ${m.uid}`}
-                      {m.diy_count ? ` · 自选${m.diy_count}` : ""}
+                      {m.diy_count ? ` · 自选 ${m.diy_count}` : ""}
                     </div>
                   </div>
                   {m.is_host ? (
@@ -1407,9 +1505,7 @@ export const AutoChessView: React.FC = () => {
               ))}
             </div>
 
-            <div className="text-[11px] text-slate-400">
-              等待期间你仍可在右侧随时调整自己的「开局策略」「自选编队」与「预设调配」，修改会自动同步给房主。
-            </div>
+            <div className="text-[11px] text-slate-400">右侧策略与编队改动实时同步。</div>
           </div>
         )}
 
@@ -1668,42 +1764,35 @@ export const AutoChessView: React.FC = () => {
                     </div>
 
                     {playRole === "host" && (
-                      <div className="space-y-2 pt-1 border-t border-[#1e2a3d]">
-                        <div className="grid grid-cols-1 gap-2">
-                          <label className="block space-y-1">
-                            <span className="text-[11px] text-slate-400 flex items-center justify-between">
-                              <span>房主昵称</span>
-                              <span className="text-[10px] text-sky-300/80">
-                                开放房间后按实际加入人数（1~4人）开局
-                              </span>
-                            </span>
+                      <div className="space-y-2 pt-1.5 border-t border-[#1e2a3d]">
+                        <div className="flex items-center gap-2">
+                          <label className="flex-1 flex items-center gap-2">
+                            <span className="text-[11px] text-slate-400 shrink-0">房主昵称</span>
                             <input
                               type="text"
                               value={hostNickName}
                               onChange={(e) => setHostNickName(e.target.value)}
                               placeholder="房主"
-                              className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                              className="flex-1 h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
                             />
                           </label>
+                          <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={dedicatedOnly}
+                              onChange={(e) => setDedicatedOnly(e.target.checked)}
+                              className="accent-sky-400"
+                            />
+                            <span>无窗口服务端</span>
+                          </label>
                         </div>
-                        <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={dedicatedOnly}
-                            onChange={(e) => setDedicatedOnly(e.target.checked)}
-                            className="accent-sky-400"
-                          />
-                          <span>仅开启独立服务端（不启动本机游戏窗口）</span>
-                        </label>
                       </div>
                     )}
 
                     {playRole === "join" && (
-                      <div className="space-y-2 pt-1 border-t border-[#1e2a3d]">
+                      <div className="space-y-2 pt-1.5 border-t border-[#1e2a3d]">
                         <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">
-                            服务端 / 房间地址（支持局域网 IP、公网域名或完整 URL）
-                          </span>
+                          <span className="text-[11px] text-slate-400">服务端 / 房间地址</span>
                           <div className="flex gap-1.5">
                             <input
                               type="text"
@@ -1713,7 +1802,7 @@ export const AutoChessView: React.FC = () => {
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") void handleInspectRemote();
                               }}
-                              placeholder="例如 192.168.1.102:19101 或 https://example.com/room"
+                              placeholder="IP:端口 或 https://域名/路径"
                               className="flex-1 h-8 px-2.5 rounded bg-[#0c111b] border border-emerald-500/40 text-slate-100 font-mono text-[11px] disabled:opacity-55"
                             />
                             <button
@@ -1727,20 +1816,20 @@ export const AutoChessView: React.FC = () => {
                               ) : (
                                 <RefreshCw className="w-3 h-3" />
                               )}
-                              <span>连接读取</span>
+                              <span>读取</span>
                             </button>
                           </div>
                         </label>
 
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">我的联机昵称</span>
+                        <label className="flex items-center gap-2">
+                          <span className="text-[11px] text-slate-400 shrink-0">我的昵称</span>
                           <input
                             type="text"
                             value={joinNickName}
                             disabled={Boolean(status?.running)}
                             onChange={(e) => setJoinNickName(e.target.value)}
                             placeholder="队友"
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-55"
+                            className="flex-1 h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-55"
                           />
                         </label>
 
@@ -1759,57 +1848,64 @@ export const AutoChessView: React.FC = () => {
                     <div className="space-y-3 pt-1">
                       <div className="p-3 rounded-lg bg-[#0b1522] border border-emerald-500/35 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-emerald-200">已同步房主房间配置</span>
+                          <span className="text-xs font-semibold text-emerald-200">房间配置（已同步）</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200">
                             {effectiveRemoteConfig.version_id || catalog.version_id}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300">
                           <div>
-                            <span className="text-slate-400">难度：</span>
-                            <span>终极模拟（15回合）</span>
+                            <span className="text-slate-400">模式：</span>
+                            <span>终极模拟</span>
                           </div>
                           <div>
-                            <span className="text-slate-400">对局种子：</span>
+                            <span className="text-slate-400">种子：</span>
                             <span className="font-mono text-sky-200">{effectiveRemoteConfig.seed ?? "-"}</span>
                           </div>
                           <div>
-                            <span className="text-slate-400">盟约禁用：</span>
+                            <span className="text-slate-400">禁盟：</span>
                             <span className="text-rose-200">
                               {effectiveRemoteConfig.ban_mode === "none"
-                                ? "全开不禁"
+                                ? "全开"
                                 : `${bannedCoreCount}核+${bannedSubCount}副`}
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-400">默认潜能：</span>
+                            <span className="text-slate-400">潜能：</span>
                             <span>
-                              {(effectiveRemoteConfig.default_potential_rank ?? 5) >= 5 ? "满潜（潜能 6）" : "初始（潜能 1）"}
+                              {(effectiveRemoteConfig.default_potential_rank ?? 5) >= 5 ? "满潜" : "潜能 1"}
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-400">常规领袖：</span>
+                            <span className="text-slate-400">领袖：</span>
                             <span>
                               {effectiveRemoteConfig.boss_id
                                 ? normalBosses.find((b) => b.boss_id === effectiveRemoteConfig.boss_id)?.name ||
                                   effectiveRemoteConfig.boss_id
-                                : "按种子随机"}
+                                : "随机"}
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-400">隐秘核心：</span>
+                            <span className="text-slate-400">隐秘：</span>
                             <span>
                               {effectiveRemoteConfig.hidden_boss_id
                                 ? hiddenBosses.find((b) => b.boss_id === effectiveRemoteConfig.hidden_boss_id)?.name ||
                                   effectiveRemoteConfig.hidden_boss_id
-                                : "按种子随机"}
+                                : "随机"}
                             </span>
                           </div>
                         </div>
 
-                        {Boolean(effectiveRemoteConfig.sandbox_overrides?.enabled) && (
-                          <div className="pt-1 border-t border-[#1e2d42] text-[11px] text-amber-300">
-                            房主已开启沙盒规则（开局同步生效）
+                        {summarizeCustomRules(effectiveRemoteConfig.sandbox_overrides).length > 0 && (
+                          <div className="pt-1.5 border-t border-[#1e2d42] flex flex-wrap gap-1">
+                            {summarizeCustomRules(effectiveRemoteConfig.sandbox_overrides).map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[10px] text-amber-200"
+                              >
+                                {tag}
+                              </span>
+                            ))}
                           </div>
                         )}
                       </div>
@@ -1824,12 +1920,12 @@ export const AutoChessView: React.FC = () => {
                         <div className="flex items-center justify-between text-xs font-medium text-slate-200">
                           <span className="flex items-center gap-1.5">
                             <Package className="w-3.5 h-3.5 text-sky-400" />
-                            <span>房主挂载扩展包</span>
+                            <span>服务端扩展包</span>
                           </span>
-                          <span className="text-[10px] text-emerald-300">自动下发 · 本地无需安装</span>
+                          <span className="text-[10px] text-slate-400">开局自动同步</span>
                         </div>
                         {(effectiveRemoteConfig.pack_summaries?.length ?? 0) === 0 ? (
-                          <div className="text-[11px] text-slate-500">房主当前未挂载额外扩展包（原版规则）。</div>
+                          <div className="text-[11px] text-slate-500">无（原版规则）</div>
                         ) : (
                           <div className="space-y-1.5">
                             {effectiveRemoteConfig.pack_summaries!.map((pk) => (
@@ -1848,11 +1944,8 @@ export const AutoChessView: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-lg bg-[#0b111c] border border-dashed border-[#263752] text-[11px] text-slate-400 space-y-1.5 leading-relaxed">
-                      <div className="text-slate-200 font-medium">如何加入远程联机房间：</div>
-                      <div>1. 获取房主或独立服务端提供的房间地址（支持内网 IP:端口、公网域名或 https:// 反代地址）。</div>
-                      <div>2. 在上方填入地址并点击「连接读取」，即可同步房间地图、禁用盟约、种子与扩展包清单。</div>
-                      <div>3. 在右侧选好自己的开局策略与自选编队，点击右上角「加入房间」（若服务端挂载了扩展包会弹出安全风险提示，确认后才会下载并启动游戏）。</div>
+                    <div className="p-3.5 rounded-lg bg-[#0b111c] border border-dashed border-[#263752] text-[11px] text-slate-400">
+                      输入服务端或房主地址后点击「读取」，自动同步地图、禁盟与规则。
                     </div>
                   )
                 ) : (
@@ -1977,14 +2070,14 @@ export const AutoChessView: React.FC = () => {
                     {catalog.enemy_types && catalog.enemy_types.length > 0 && (
                       <div className="space-y-1.5 pt-0.5">
                         <div className="flex items-center justify-between text-slate-400">
-                          <span>特训敌人类型（不选则按种子随机）</span>
+                          <span>特训敌人（留空随机）</span>
                           {selectedEnemyTypes.length > 0 && (
                             <button
                               type="button"
                               onClick={() => setSelectedEnemyTypes([])}
                               className="text-[11px] text-amber-400 hover:underline cursor-pointer"
                             >
-                              重置随机
+                              重置
                             </button>
                           )}
                         </div>
@@ -2015,11 +2108,15 @@ export const AutoChessView: React.FC = () => {
                 )}
 
                 <div className="pt-1 text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 border-t border-[#1e2a3d]">
-                  <span>养成加成：全员 +10% 攻防血</span>
                   <span>
-                    盟约：可用 {effectiveActiveBonds.size} / 禁用 {bannedCoreCount}核+{bannedSubCount}副
+                    盟约：可用 {effectiveActiveBonds.size} / 禁用 {bannedCoreCount}+{bannedSubCount}
                   </span>
-                  <span>自编：{validDiySelections.length}/4</span>
+                  <span>自选：{validDiySelections.length}/4</span>
+                  {customRules.enabled && (
+                    <span className="text-amber-300">
+                      规则覆盖：{summarizeCustomRules(customRules as unknown as Record<string, unknown>).length} 项
+                    </span>
+                  )}
                 </div>
               </div>
             </section>
@@ -2101,16 +2198,16 @@ export const AutoChessView: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-emerald-200 font-medium">
                         {effectiveRemoteConfig
-                          ? `房主同步的本局禁用盟约（${
+                          ? `已同步禁用盟约（${
                               effectiveRemoteConfig.ban_mode === "none"
-                                ? "全开不禁"
+                                ? "全开"
                                 : effectiveRemoteConfig.ban_mode === "custom"
-                                  ? "自选禁用"
+                                  ? "自选"
                                   : `随机 5+5 · 种子 ${effectiveRemoteConfig.ban_seed ?? "-"}`
                             }）`
-                          : "请先连接读取房主房间以同步本局禁用盟约"}
+                          : "请先读取房间地址"}
                       </span>
-                      <span className="text-[11px] text-slate-400">由房主统一控制</span>
+                      <span className="text-[11px] text-slate-400">由服务端同步</span>
                     </div>
 
                     <div className="space-y-1.5">
@@ -2309,7 +2406,7 @@ export const AutoChessView: React.FC = () => {
 
                     <div className="space-y-1.5 pt-1">
                       <div className="text-xs text-slate-300 font-medium">
-                        附加盟约（已禁 {banPlan.banned_sub.length} 个，点击可切换自选）
+                        附加盟约（已禁 {banPlan.banned_sub.length} 个）
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {subBonds.map((bo) => {
@@ -2377,7 +2474,7 @@ export const AutoChessView: React.FC = () => {
 
                     {bannedCoreCount >= coreBonds.filter((b) => !modeInactiveSet.has(b.bond_id)).length && (
                       <div className="p-2 rounded-md bg-amber-950/40 border border-amber-500/40 text-[11px] text-amber-200">
-                        当前所有核心盟约均已禁用，请至少点选 1 个核心盟约出战，否则商店中核心干员会被全部清空。
+                        请至少保留 1 个核心盟约。
                       </div>
                     )}
 
@@ -2473,9 +2570,9 @@ export const AutoChessView: React.FC = () => {
                     className="w-full flex items-center justify-between text-xs text-slate-300 cursor-pointer"
                   >
                     <span>
-                      本局不会进入调配池的预设干员：
+                      已排除预设干员：
                       <strong className="text-rose-300 ml-1">{bannedPresetOps.length}</strong> /{" "}
-                      {catalog.preset_operators.length} 名
+                      {catalog.preset_operators.length}
                     </span>
                     <span className="text-[11px] text-slate-400">{showBannedOps ? "收起名单" : "查看名单"}</span>
                   </button>
@@ -2573,8 +2670,8 @@ export const AutoChessView: React.FC = () => {
             {/* TAB 3: 自选编队 (DIY Ⅴ阶×2 + Ⅵ阶×2) */}
             {rightTab === "diy" && (
               <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-4">
-                <div className="text-xs text-slate-400 leading-relaxed">
-                  Ⅴ阶（每名 8 张）与 Ⅵ阶（每名 5 张）各可选 0~2 名，所属盟约按势力自动匹配。
+                <div className="text-xs text-slate-400">
+                  Ⅴ阶 / Ⅵ阶各限 2 名，按干员势力自动归属盟约。
                 </div>
 
                 {/* Selected DIY slots */}
@@ -2588,16 +2685,14 @@ export const AutoChessView: React.FC = () => {
                     <div key={tier} className={`p-3 rounded-lg bg-[#0b1019] border ${accent} space-y-2`}>
                       <div className="text-xs font-semibold flex items-center justify-between">
                         <span>
-                          第 {TIER_ROMAN[tier]} 阶自选（{list.length} / {limit}）
+                          {TIER_ROMAN[tier]}阶自选（{list.length} / {limit}）
                         </span>
                         <span className="text-[10px] text-slate-400 font-normal">
-                          每人独立 {tier === 5 ? 8 : 5} 张
+                          每人 {tier === 5 ? 8 : 5} 张
                         </span>
                       </div>
                       {list.length === 0 ? (
-                        <div className="text-[11px] text-slate-500 py-2">
-                          未选择（从下方候选列表点「+Ⅴ」或「+Ⅵ」加入）
-                        </div>
+                        <div className="text-[11px] text-slate-500 py-2">从下方列表添加</div>
                       ) : (
                         <div className="space-y-2">
                           {list.map((sel) => {
@@ -2947,9 +3042,7 @@ export const AutoChessView: React.FC = () => {
                 </div>
 
                 {availablePacks.length === 0 ? (
-                  <div className="text-[11px] text-slate-500">
-                    未发现可用扩展包（可将 .pack.json 放入 ark-battle/packs/autochess/）。
-                  </div>
+                  <div className="text-[11px] text-slate-500">暂无可用扩展包</div>
                 ) : (
                   <div className="space-y-1.5">
                     {availablePacks.map((pk) => {
@@ -3047,93 +3140,338 @@ export const AutoChessView: React.FC = () => {
                 )}
               </section>
 
-              {/* Sandbox toggles */}
+              {/* Custom Rules (Visual + Pure JSON) */}
               <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
                     <Coins className="w-3.5 h-3.5 text-amber-400" />
-                    <span>沙盒规则开关</span>
+                    <span>自定义规则</span>
+                    {customRules.enabled && (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-200">
+                        {summarizeCustomRules(customRules as unknown as Record<string, unknown>).length} 项
+                      </span>
+                    )}
                   </div>
-                  <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sandboxEnabled}
-                      onChange={(e) => setSandboxEnabled(e.target.checked)}
-                      className="accent-amber-500"
-                    />
-                    <span className={sandboxEnabled ? "text-amber-300 font-medium" : "text-slate-400"}>
-                      启用
-                    </span>
-                  </label>
-                </div>
-
-                <div className={`space-y-2.5 text-xs ${sandboxEnabled ? "" : "opacity-45 pointer-events-none"}`}>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={coinCarryOver}
-                        onChange={(e) => setCoinCarryOver(e.target.checked)}
-                        className="accent-amber-500"
-                      />
-                      <span>资金跨回合保留</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={infiniteRefresh}
-                        onChange={(e) => setInfiniteRefresh(e.target.checked)}
-                        className="accent-amber-500"
-                      />
-                      <span>免费无限刷新</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={freeUpgrade}
-                        onChange={(e) => setFreeUpgrade(e.target.checked)}
-                        className="accent-amber-500"
-                      />
-                      <span>免费升级商店</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={godMode}
-                        onChange={(e) => setGodMode(e.target.checked)}
-                        className="accent-amber-500"
-                      />
-                      <span>战败不扣耐久</span>
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 pt-1">
-                    <label className="block space-y-1">
-                      <span className="text-slate-400">每回合额外资金</span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={200}
-                        value={bonusGold}
-                        onChange={(e) => setBonusGold(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                        className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-slate-400">初始商店等级 (1-6)</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={6}
-                        value={startShopLevel}
-                        onChange={(e) =>
-                          setStartShopLevel(Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 1)))
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!rulesJsonMode) {
+                          setRulesJsonText(serializeCustomRulesJson(customRules));
+                          setRulesJsonError(null);
                         }
-                        className="w-full h-8 px-2.5 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100"
+                        setRulesJsonMode((v) => !v);
+                      }}
+                      className={`h-6 px-2 rounded border text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                        rulesJsonMode
+                          ? "bg-sky-500/20 border-sky-400/60 text-sky-200"
+                          : "bg-[#0c111b] border-[#263650] text-slate-300 hover:text-slate-100"
+                      }`}
+                    >
+                      <Code2 className="w-3 h-3" />
+                      <span>{rulesJsonMode ? "可视化" : "JSON"}</span>
+                    </button>
+                    <label className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={customRules.enabled}
+                        onChange={(e) => patchCustomRules({ enabled: e.target.checked })}
+                        className="accent-amber-500"
                       />
+                      <span className={customRules.enabled ? "text-amber-300 font-medium" : "text-slate-400"}>
+                        启用
+                      </span>
                     </label>
                   </div>
                 </div>
+
+                {/* Quick rule presets */}
+                {catalog.presets.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {catalog.presets.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        title={p.description}
+                        onClick={() => applyPreset(p)}
+                        className="px-2 py-0.5 rounded bg-[#0c111b] hover:bg-[#162033] border border-[#24324a] hover:border-amber-500/45 text-[11px] text-slate-300 hover:text-amber-200 cursor-pointer transition-colors"
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {rulesJsonMode ? (
+                  <div className="space-y-2 text-xs">
+                    <textarea
+                      rows={11}
+                      value={rulesJsonText}
+                      onChange={(e) => setRulesJsonText(e.target.value)}
+                      spellCheck={false}
+                      className="w-full p-2.5 rounded bg-[#090e17] border border-[#2a3952] font-mono text-[11px] text-slate-200 leading-relaxed"
+                    />
+                    {rulesJsonError && (
+                      <div className="p-2 rounded bg-rose-950/40 border border-rose-500/40 text-[11px] text-rose-200">
+                        {rulesJsonError}
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-slate-500">
+                        支持 round_gold_curve（如 [6,8,10,12]）等全部字段
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void copyText(rulesJsonText, "规则 JSON")}
+                          className="h-7 px-2.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer"
+                        >
+                          复制
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleApplyRulesJson}
+                          className="h-7 px-3 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-[11px] text-amber-100 font-medium cursor-pointer"
+                        >
+                          应用 JSON
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className={`space-y-3 text-xs ${
+                      customRules.enabled ? "" : "opacity-45 pointer-events-none"
+                    }`}
+                  >
+                    {/* Economy & Shop */}
+                    <div className="space-y-2">
+                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
+                        经济与商店
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">每回合固定资金</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={500}
+                            placeholder="原版 4→10"
+                            value={customRules.round_gold_override ?? ""}
+                            onChange={(e) =>
+                              patchCustomRules({
+                                round_gold_override:
+                                  e.target.value.trim() === "" ? null : Math.max(0, parseInt(e.target.value, 10) || 0),
+                                round_gold_curve: null,
+                              })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">每回合额外资金</span>
+                          <input
+                            type="number"
+                            min={-50}
+                            max={500}
+                            value={customRules.bonus_gold}
+                            onChange={(e) =>
+                              patchCustomRules({ bonus_gold: parseInt(e.target.value, 10) || 0 })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">单次刷新费用</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={20}
+                            placeholder="原版 1"
+                            disabled={customRules.infinite_refresh}
+                            value={customRules.refresh_price_override ?? ""}
+                            onChange={(e) =>
+                              patchCustomRules({
+                                refresh_price_override:
+                                  e.target.value.trim() === "" ? null : Math.max(0, parseInt(e.target.value, 10) || 0),
+                              })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-45"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">初始商店等级</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={6}
+                            value={customRules.start_shop_level}
+                            onChange={(e) =>
+                              patchCustomRules({
+                                start_shop_level: Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 1)),
+                              })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-0.5 text-[11px]">
+                        <label className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={customRules.coin_carry_over}
+                            onChange={(e) => patchCustomRules({ coin_carry_over: e.target.checked })}
+                            className="accent-amber-500"
+                          />
+                          <span>资金保留</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={customRules.infinite_refresh}
+                            onChange={(e) => patchCustomRules({ infinite_refresh: e.target.checked })}
+                            className="accent-amber-500"
+                          />
+                          <span>免费刷新</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={customRules.free_upgrade}
+                            onChange={(e) => patchCustomRules({ free_upgrade: e.target.checked })}
+                            className="accent-amber-500"
+                          />
+                          <span>免费升本</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Bonds & Squad */}
+                    <div className="space-y-2 pt-2 border-t border-[#1e2a3d]">
+                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
+                        盟约与阵容
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">叠层倍率</span>
+                          <input
+                            type="number"
+                            step={0.5}
+                            min={0.5}
+                            max={20}
+                            value={customRules.bond_layer_multiplier}
+                            onChange={(e) =>
+                              patchCustomRules({
+                                bond_layer_multiplier: Math.max(0.1, parseFloat(e.target.value) || 1),
+                              })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">盟约激活人数偏移</span>
+                          <select
+                            value={customRules.bond_threshold_delta}
+                            onChange={(e) =>
+                              patchCustomRules({ bond_threshold_delta: parseInt(e.target.value, 10) || 0 })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          >
+                            <option value={-2}>-2 人</option>
+                            <option value={-1}>-1 人</option>
+                            <option value={0}>原版</option>
+                            <option value={1}>+1 人</option>
+                          </select>
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">干员合成张数</span>
+                          <select
+                            value={customRules.char_merge_count ?? ""}
+                            onChange={(e) =>
+                              patchCustomRules({
+                                char_merge_count:
+                                  e.target.value === "" ? null : parseInt(e.target.value, 10),
+                              })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          >
+                            <option value="">原版（3 张）</option>
+                            <option value={2}>2 合 1</option>
+                          </select>
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">额外上阵人数</span>
+                          <input
+                            type="number"
+                            min={-3}
+                            max={20}
+                            value={customRules.extra_deploy_limit}
+                            onChange={(e) =>
+                              patchCustomRules({ extra_deploy_limit: parseInt(e.target.value, 10) || 0 })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          />
+                        </label>
+                      </div>
+                      <label className="flex items-center gap-1.5 text-[11px] cursor-pointer pt-0.5">
+                        <input
+                          type="checkbox"
+                          checked={customRules.remove_bond_layer_cap}
+                          onChange={(e) => patchCustomRules({ remove_bond_layer_cap: e.target.checked })}
+                          className="accent-amber-500"
+                        />
+                        <span>取消盟约叠层上限</span>
+                      </label>
+                    </div>
+
+                    {/* HP & Boss */}
+                    <div className="space-y-2 pt-2 border-t border-[#1e2a3d]">
+                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
+                        耐久与 Boss
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">初始额外耐久</span>
+                          <input
+                            type="number"
+                            min={-20}
+                            max={500}
+                            value={customRules.bonus_hp}
+                            onChange={(e) =>
+                              patchCustomRules({ bonus_hp: parseInt(e.target.value, 10) || 0 })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-slate-400">Boss 血量倍率</span>
+                          <input
+                            type="number"
+                            step={0.1}
+                            min={0.1}
+                            max={10}
+                            value={customRules.boss_hp_scale}
+                            onChange={(e) =>
+                              patchCustomRules({
+                                boss_hp_scale: Math.max(0.05, parseFloat(e.target.value) || 1),
+                              })
+                            }
+                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                          />
+                        </label>
+                      </div>
+                      <label className="flex items-center gap-1.5 text-[11px] cursor-pointer pt-0.5">
+                        <input
+                          type="checkbox"
+                          checked={customRules.god_mode_no_hp_loss}
+                          onChange={(e) => patchCustomRules({ god_mode_no_hp_loss: e.target.checked })}
+                          className="accent-amber-500"
+                        />
+                        <span>战败不扣耐久</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
               </section>
             </div>
 
@@ -3146,7 +3484,7 @@ export const AutoChessView: React.FC = () => {
               >
                 <span className="flex items-center gap-1.5">
                   <Wrench className="w-3.5 h-3.5 text-purple-400" />
-                  <span>高级覆盖 (JSON)</span>
+                  <span>高级 JSON 覆盖</span>
                 </span>
                 <span className="text-[11px] text-slate-400">{showAdvanced ? "收起" : "展开"}</span>
               </button>
@@ -3154,7 +3492,7 @@ export const AutoChessView: React.FC = () => {
               {showAdvanced && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xs">
                   <label className="block space-y-1">
-                    <span className="text-slate-400">规则覆盖 (JSON 数组)</span>
+                    <span className="text-slate-400">服务端规则数组</span>
                     <textarea
                       rows={5}
                       value={ruleOverridesText}
@@ -3165,7 +3503,7 @@ export const AutoChessView: React.FC = () => {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-slate-400">数值覆盖 (JSON 对象)</span>
+                    <span className="text-slate-400">客户端数值对象</span>
                     <textarea
                       rows={5}
                       value={clientOverridesText}
@@ -3190,12 +3528,8 @@ export const AutoChessView: React.FC = () => {
             <div className="px-5 py-3.5 bg-rose-950/60 border-b border-rose-500/40 flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
               <div>
-                <h2 className="text-sm font-bold text-rose-100">
-                  安全警告：即将从远程服务端下载并加载扩展包
-                </h2>
-                <div className="text-[11px] text-rose-200/80 font-mono">
-                  目标服务端：{packWarningModal.roomAddress}
-                </div>
+                <h2 className="text-sm font-bold text-rose-100">安全警告：加载远程扩展包</h2>
+                <div className="text-[11px] text-rose-200/80 font-mono">{packWarningModal.roomAddress}</div>
               </div>
             </div>
 
@@ -3203,30 +3537,28 @@ export const AutoChessView: React.FC = () => {
               <div className="p-3 rounded-lg bg-amber-950/40 border border-amber-500/45 text-amber-100 space-y-1.5 leading-relaxed">
                 <div className="font-semibold text-amber-200">
                   {packWarningModal.mode === "mid_lobby"
-                    ? "检测到服务端在开局时新增或变更了以下扩展包，已自动暂停下载并等待你确认："
-                    : "该远程房间挂载了自定义扩展包，开局时会自动下载其清单、脚本与资源文件到本地并运行："}
+                    ? "服务端开局时新增或变更了以下扩展包，已暂停下载："
+                    : "该房间挂载了远程扩展包，开局将下载其脚本与资源文件："}
                 </div>
                 <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-100/90">
                   <li>
-                    <strong>扩展包机制当前未做任何安全沙箱限制</strong>，可能包含客户端 Lua 注入脚本、原生配置覆写及外部资源。
+                    <strong>扩展包当前未做安全沙箱限制</strong>，可能包含 Lua / JS 脚本、原生配置覆写及二进制文件。
                   </li>
                   <li>
-                    加载来自不可信服务端/房主的扩展包，<strong>可能会引发任意代码执行、程序崩溃、本地文件损坏或其它任何危险情况</strong>。
+                    加载不可信来源的扩展包<strong>可能导致任意代码执行、程序崩溃、数据损坏或其他危险情况</strong>。
                   </li>
-                  <li>
-                    请<strong>仅在你完全信任该服务端运营方或房主</strong>的前提下继续操作；如有疑虑，请立即取消。
-                  </li>
+                  <li>仅在完全信任该服务端或房主时继续。</li>
                 </ul>
               </div>
 
               <div className="space-y-1.5">
                 <div className="text-[11px] text-slate-400 font-medium">
-                  即将下载 / 加载的扩展包清单（{packWarningModal.packs.length} 项）：
+                  待加载扩展包（{packWarningModal.packs.length}）
                 </div>
                 <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
                   {packWarningModal.packs.length === 0 ? (
                     <div className="p-2 rounded bg-[#0b1019] border border-[#24324a] text-[11px] text-slate-300">
-                      服务端附加了自定义清单或规则覆盖（未命名扩展包）
+                      自定义清单 / 规则覆写
                     </div>
                   ) : (
                     packWarningModal.packs.map((pk) => (
@@ -3258,7 +3590,7 @@ export const AutoChessView: React.FC = () => {
                   className="mt-0.5 accent-rose-500"
                 />
                 <span className="text-[11px] text-slate-200 leading-snug">
-                  我已充分了解上述安全风险（扩展包无沙箱限制，可能产生任何危险后果），我完全信任此服务端并自愿继续。
+                  我已了解上述风险（扩展包无沙箱限制，可能产生任何危险后果），信任此服务端并继续。
                 </span>
               </label>
             </div>
@@ -3269,7 +3601,7 @@ export const AutoChessView: React.FC = () => {
                 onClick={() => void handleCancelPackWarning()}
                 className="h-8 px-3.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer"
               >
-                {packWarningModal.mode === "mid_lobby" ? "拒绝并退出房间" : "取消加入"}
+                {packWarningModal.mode === "mid_lobby" ? "拒绝并退出" : "取消"}
               </button>
               <button
                 type="button"
@@ -3278,7 +3610,7 @@ export const AutoChessView: React.FC = () => {
                 className="h-8 px-4 rounded-md bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-                <span>确认风险并继续</span>
+                <span>确认并继续</span>
               </button>
             </div>
           </div>
