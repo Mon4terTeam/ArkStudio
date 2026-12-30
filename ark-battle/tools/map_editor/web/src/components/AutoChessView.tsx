@@ -108,6 +108,7 @@ export const AutoChessView: React.FC = () => {
   // Unified Pack selection (`ark-pack-v1`)
   const [availablePacks, setAvailablePacks] = useState<PackSummaryItem[]>([]);
   const [selectedPackIds, setSelectedPackIds] = useState<string[]>([]);
+  const [concurrentEpScope, setConcurrentEpScope] = useState<"enemies" | "all">("enemies");
   const [packMountPlan, setPackMountPlan] = useState<MountPlanResponse | null>(null);
 
   // Advanced JSON overrides
@@ -588,6 +589,9 @@ export const AutoChessView: React.FC = () => {
         diy_selections: validDiySelections,
         squad_overrides: Object.keys(squadOverrides).length > 0 ? squadOverrides : undefined,
         pack_ids: selectedPackIds.length > 0 ? selectedPackIds : undefined,
+        ep_rules: selectedPackIds.includes("mech.concurrent_ep")
+          ? { scope: concurrentEpScope }
+          : undefined,
         sandbox_overrides: {
           enabled: sandboxEnabled,
           bonus_gold: bonusGold,
@@ -1103,9 +1107,9 @@ export const AutoChessView: React.FC = () => {
                     const isAutoDep =
                       !checked && Boolean(packMountPlan?.auto_dependency_ids.includes(pk.id));
                     return (
-                      <label
+                      <div
                         key={pk.id}
-                        className={`flex items-start gap-2 p-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                        className={`p-2 rounded-lg border text-xs transition-colors space-y-2 ${
                           checked
                             ? "bg-sky-500/12 border-sky-400/55"
                             : isAutoDep
@@ -1113,29 +1117,60 @@ export const AutoChessView: React.FC = () => {
                               : "bg-[#0c111b] border-[#223047] hover:border-[#324666]"
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => togglePackId(pk.id)}
-                          className="mt-0.5 accent-sky-500"
-                        />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-medium text-slate-100">{pk.name}</span>
-                            <span className="text-[10px] px-1 rounded bg-slate-800 text-slate-400">
-                              {pk.kind === "mechanic" ? "共享机制" : "玩法扩展"}
-                            </span>
-                            {isAutoDep && (
-                              <span className="text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-200">
-                                自动依赖
+                        <label className="flex items-start gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => togglePackId(pk.id)}
+                            className="mt-0.5 accent-sky-500"
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-medium text-slate-100">{pk.name}</span>
+                              <span className="text-[10px] px-1 rounded bg-slate-800 text-slate-400">
+                                {pk.kind === "mechanic" ? "共享机制" : "玩法扩展"}
                               </span>
+                              {isAutoDep && (
+                                <span className="text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-200">
+                                  自动依赖
+                                </span>
+                              )}
+                            </div>
+                            {pk.description && (
+                              <div className="text-[11px] text-slate-400 leading-snug">{pk.description}</div>
                             )}
                           </div>
-                          {pk.description && (
-                            <div className="text-[11px] text-slate-400 leading-snug">{pk.description}</div>
-                          )}
-                        </div>
-                      </label>
+                        </label>
+                        {pk.id === "mech.concurrent_ep" && checked && (
+                          <div className="pl-5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-300">生效范围</span>
+                            <div className="flex items-center bg-[#090d16] border border-[#243249] rounded-md p-0.5 gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setConcurrentEpScope("enemies")}
+                                className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
+                                  concurrentEpScope === "enemies"
+                                    ? "bg-sky-500/25 border border-sky-400/60 text-sky-100 font-medium"
+                                    : "text-slate-400 hover:text-slate-200 border border-transparent"
+                                }`}
+                              >
+                                仅敌方（默认）
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConcurrentEpScope("all")}
+                                className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
+                                  concurrentEpScope === "all"
+                                    ? "bg-amber-500/25 border border-amber-400/60 text-amber-100 font-medium"
+                                    : "text-slate-400 hover:text-slate-200 border border-transparent"
+                                }`}
+                              >
+                                敌我双方
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

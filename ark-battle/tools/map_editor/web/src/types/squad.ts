@@ -129,6 +129,12 @@ export interface SquadMemberConfig {
   manifest_path?: string;
 }
 
+export type EpRulesScope = "enemies" | "all" | "allies" | "none";
+
+export interface EpRulesOverride {
+  scope?: EpRulesScope;
+}
+
 export interface PlayLaunchRequest {
   target?: PlayTargetKind;
   mode?: PlayLaunchMode;
@@ -139,6 +145,8 @@ export interface PlayLaunchRequest {
   difficulty?: "NORMAL" | "FOUR_STAR";
   selected_affix_ids?: string[];
   custom_manifests?: string[];
+  pack_ids?: string[];
+  ep_rules?: EpRulesOverride;
   initial_cost?: number;
   seed?: number;
   display?: string;

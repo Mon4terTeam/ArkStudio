@@ -59,6 +59,7 @@ def assemble_play_packs(
     mode: str = "standard",
     selected_operator_skills: Mapping[str, int] | None = None,
     only_operator_ids: set[str] | None = None,
+    inline_ep_rules: Mapping[str, Any] | None = None,
 ) -> AssembledLaunch:
     """Validate explicit manifests & pack IDs, resolve DAG dependencies, and materialize via ``LaunchAssembler``."""
     resolved_refs: list[str | Path] = []
@@ -82,6 +83,7 @@ def assemble_play_packs(
             pack_refs=resolved_refs,
             only_operator_ids=only_operator_ids,
             selected_operator_skills=selected_operator_skills,
+            inline_ep_rules=inline_ep_rules,
             out_dir=Path(out_dir).resolve(),
             validate_assets=True,
         )
@@ -282,6 +284,7 @@ class PlaySessionLauncher:
         squad: Sequence[Mapping[str, Any]],
         extra_manifest_paths: Sequence[str],
         pack_ids: Sequence[str] = (),
+        ep_rules: Mapping[str, Any] | None = None,
         mode: str = "standard",
         warnings: list[str],
         errors: list[str],
@@ -516,7 +519,8 @@ class PlaySessionLauncher:
 
         assembled: AssembledLaunch | None = None
         clean_pack_ids = [str(p).strip() for p in pack_ids if str(p or "").strip()]
-        if (combined_manifest_rels or clean_pack_ids) and not errors:
+        clean_ep_rules = dict(ep_rules) if isinstance(ep_rules, Mapping) and ep_rules else None
+        if (combined_manifest_rels or clean_pack_ids or clean_ep_rules) and not errors:
             try:
                 only_ops: set[str] | None = {c["id"] for c in custom_ops} if squad else None
                 assembled = assemble_play_packs(
@@ -526,6 +530,7 @@ class PlaySessionLauncher:
                     mode=mode,
                     selected_operator_skills=selected_custom_skills or None,
                     only_operator_ids=only_ops,
+                    inline_ep_rules=clean_ep_rules,
                 )
                 warnings.extend(assembled.warning_messages)
                 if not assembled.ok:
@@ -549,6 +554,7 @@ class PlaySessionLauncher:
         squad: Sequence[Mapping[str, Any]],
         project_custom_manifests: Sequence[str],
         pack_ids: Sequence[str] = (),
+        ep_rules: Mapping[str, Any] | None = None,
         compile_project_fn: Callable[..., CompiledProject],
         mode: str,
         display_override: str | None = None,
@@ -584,6 +590,7 @@ class PlaySessionLauncher:
             squad=squad,
             extra_manifest_paths=(*compiled.manifest_paths, *project_custom_manifests),
             pack_ids=pack_ids,
+            ep_rules=ep_rules,
             mode="standard",
             warnings=warnings,
             errors=errors,
@@ -640,6 +647,7 @@ class PlaySessionLauncher:
         squad: Sequence[Mapping[str, Any]],
         project_custom_manifests: Sequence[str],
         pack_ids: Sequence[str] = (),
+        ep_rules: Mapping[str, Any] | None = None,
         mode: str,
         display_override: str | None = None,
         difficulty: str = "NORMAL",
@@ -661,6 +669,7 @@ class PlaySessionLauncher:
             squad=squad,
             extra_manifest_paths=project_custom_manifests,
             pack_ids=pack_ids,
+            ep_rules=ep_rules,
             mode="standard",
             warnings=warnings,
             errors=errors,
@@ -710,6 +719,7 @@ class PlaySessionLauncher:
         squad: Sequence[Mapping[str, Any]],
         project_custom_manifests: Sequence[str],
         pack_ids: Sequence[str] = (),
+        ep_rules: Mapping[str, Any] | None = None,
         mode: str,
         display_override: str | None = None,
         difficulty: str = "NORMAL",
@@ -738,6 +748,7 @@ class PlaySessionLauncher:
             squad=squad,
             extra_manifest_paths=project_custom_manifests,
             pack_ids=pack_ids,
+            ep_rules=ep_rules,
             mode="crisis",
             warnings=warnings,
             errors=errors,
@@ -794,6 +805,7 @@ class PlaySessionLauncher:
         compile_project_fn: Callable[..., CompiledProject] | None = None,
         project_custom_manifests: Sequence[str] = (),
         pack_ids: Sequence[str] = (),
+        ep_rules: Mapping[str, Any] | None = None,
         mode: str = "playable_window",
         display: str | None = None,
         seed: int = 123456,
@@ -833,6 +845,7 @@ class PlaySessionLauncher:
                 squad=squad,
                 project_custom_manifests=project_custom_manifests,
                 pack_ids=pack_ids,
+                ep_rules=ep_rules,
                 compile_project_fn=compile_fn,
                 mode=eff_mode,
                 display_override=display,
@@ -845,6 +858,7 @@ class PlaySessionLauncher:
                 squad=squad,
                 project_custom_manifests=project_custom_manifests,
                 pack_ids=pack_ids,
+                ep_rules=ep_rules,
                 mode=eff_mode,
                 display_override=display,
                 difficulty=eff_difficulty,
@@ -855,6 +869,7 @@ class PlaySessionLauncher:
                 squad=squad,
                 project_custom_manifests=project_custom_manifests,
                 pack_ids=pack_ids,
+                ep_rules=ep_rules,
                 mode=eff_mode,
                 display_override=display,
                 difficulty=eff_difficulty,

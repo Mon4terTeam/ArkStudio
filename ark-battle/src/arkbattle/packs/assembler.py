@@ -14,6 +14,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 import copy
 from dataclasses import dataclass, field
+import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +50,7 @@ class AssemblyRequest:
     pack_refs: Sequence[str | Path | PackRecord] = ()
     only_operator_ids: set[str] | None = None
     selected_operator_skills: Mapping[str, int] | None = None
+    inline_ep_rules: Mapping[str, Any] | None = None
     inline_rune_packages: Sequence[Mapping[str, Any]] = ()
     inline_level_overrides: Mapping[str, Any] | None = None
     inline_autochess_rules: Sequence[Mapping[str, Any]] = ()
@@ -156,6 +159,14 @@ class LaunchAssembler:
 
     def _build_inline_override_pack(self, req: AssemblyRequest) -> PackRecord | None:
         contribs: dict[str, Any] = {}
+        if req.inline_ep_rules:
+            cleaned_ep = {
+                str(k): copy.deepcopy(v)
+                for k, v in req.inline_ep_rules.items()
+                if v is not None
+            }
+            if cleaned_ep:
+                contribs["manifest"] = {"ep_rules": cleaned_ep}
         if req.inline_rune_packages:
             contribs["runes"] = {"rune_packages": [dict(r) for r in req.inline_rune_packages]}
         if req.inline_level_overrides:
@@ -176,6 +187,9 @@ class LaunchAssembler:
         if not contribs:
             return None
 
+        digest = hashlib.sha256(
+            json.dumps(contribs, sort_keys=True, ensure_ascii=False, default=str, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:16]
         return PackRecord(
             id="__inline_overrides__",
             name="Inline Launch Overrides",
@@ -184,7 +198,7 @@ class LaunchAssembler:
             overrides=("*",),
             priority=-1000,
             source_format="inline",
-            content_digest="inline",
+            content_digest=digest,
             contributions=contribs,
         )
 

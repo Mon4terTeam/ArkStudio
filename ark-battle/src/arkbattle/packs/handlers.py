@@ -78,6 +78,33 @@ def _normalize_manifest_item_for_compare(item: Mapping[str, Any], base_dir: Path
     return _canonical_json(clone)
 
 
+_EP_RULES_DEFAULTS: dict[str, Any] = {
+    "independent_bars": False,
+    "concurrent_breaks": True,
+    "scope": "enemies",
+    "retrigger_active_break_listeners": True,
+    "ui_mode": "carousel",
+    "carousel_interval_frames": 45,
+}
+
+
+def _normalize_ep_rules(raw_ep_rules: Mapping[str, Any]) -> dict[str, Any]:
+    """Normalize ``ep_rules`` against C++ defaults for semantic equality comparison."""
+    norm: dict[str, Any] = dict(_EP_RULES_DEFAULTS)
+    for k, v in raw_ep_rules.items():
+        if v is None:
+            continue
+        if k in ("independent_bars", "concurrent_breaks", "retrigger_active_break_listeners"):
+            norm[k] = bool(v)
+        elif k in ("scope", "ui_mode"):
+            norm[k] = str(v).strip().lower()
+        elif k == "carousel_interval_frames":
+            norm[k] = int(v)
+        else:
+            norm[k] = copy.deepcopy(v)
+    return norm
+
+
 def _deep_merge_dict(base: dict[str, Any], patch: Mapping[str, Any]) -> dict[str, Any]:
     out = copy.deepcopy(base)
     for k, v in patch.items():
@@ -154,7 +181,7 @@ class ManifestContributionHandler:
         # Track (section, key) -> (pack_id, canonical_payload)
         seen_items: dict[tuple[str, str], tuple[str, str]] = {}
         seen_scripts: dict[str, tuple[str, str]] = {}
-        seen_ep_rules: tuple[str, str] | None = None
+        seen_ep_rules: tuple[str, dict[str, Any], str] | None = None
 
         for pack in ordered_packs:
             mf = pack.contributions.get(self.namespace)
@@ -163,32 +190,38 @@ class ManifestContributionHandler:
 
             raw_ep_rules = mf.get("ep_rules")
             if isinstance(raw_ep_rules, Mapping) and raw_ep_rules:
-                norm_rules = _canonical_json(dict(raw_ep_rules))
                 if seen_ep_rules is None:
-                    seen_ep_rules = (pack.id, norm_rules)
-                elif seen_ep_rules[1] != norm_rules:
-                    prev_owner = seen_ep_rules[0]
+                    norm_dict = _normalize_ep_rules(raw_ep_rules)
+                    seen_ep_rules = (pack.id, norm_dict, _canonical_json(norm_dict))
+                else:
+                    prev_owner, prev_dict, prev_canon = seen_ep_rules
                     if pack.allows_override_of(prev_owner):
-                        seen_ep_rules = (pack.id, norm_rules)
-                        warnings.append(
-                            ResolutionDiagnostic(
-                                severity="warning",
-                                code="manifest_ep_rules_overridden",
-                                message=f"扩展包 '{pack.id}' 显式覆盖了 '{prev_owner}' 的元素规则 ep_rules",
-                                pack_ids=(prev_owner, pack.id),
+                        merged_dict = _normalize_ep_rules(_deep_merge_dict(prev_dict, raw_ep_rules))
+                        merged_canon = _canonical_json(merged_dict)
+                        if merged_canon != prev_canon:
+                            seen_ep_rules = (pack.id, merged_dict, merged_canon)
+                            warnings.append(
+                                ResolutionDiagnostic(
+                                    severity="warning",
+                                    code="manifest_ep_rules_overridden",
+                                    message=f"扩展包 '{pack.id}' 显式覆盖了 '{prev_owner}' 的元素规则 ep_rules",
+                                    pack_ids=(prev_owner, pack.id),
+                                )
                             )
-                        )
                     else:
-                        errors.append(
-                            ResolutionDiagnostic(
-                                severity="error",
-                                code="manifest_ep_rules_conflict",
-                                message=(
-                                    f"扩展包 '{prev_owner}' 与 '{pack.id}' 同时声明了不同的元素规则 ep_rules"
-                                ),
-                                pack_ids=(prev_owner, pack.id),
+                        norm_dict = _normalize_ep_rules(raw_ep_rules)
+                        norm_canon = _canonical_json(norm_dict)
+                        if norm_canon != prev_canon:
+                            errors.append(
+                                ResolutionDiagnostic(
+                                    severity="error",
+                                    code="manifest_ep_rules_conflict",
+                                    message=(
+                                        f"扩展包 '{prev_owner}' 与 '{pack.id}' 同时声明了不同的元素规则 ep_rules"
+                                    ),
+                                    pack_ids=(prev_owner, pack.id),
+                                )
                             )
-                        )
 
             for sec, key_field, label in self._CONFLICT_CHECKED_SECTIONS:
                 for item in mf.get(sec) or []:

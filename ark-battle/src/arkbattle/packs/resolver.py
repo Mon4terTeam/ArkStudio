@@ -271,6 +271,33 @@ def resolve_mount_plan(
         for d in valid_deps:
             dependents[d].append(pid)
 
+    # Ensure overriding packs ALWAYS sort strictly AFTER the target pack they override,
+    # regardless of default priority (skipping edges that would form a cycle).
+    def _is_reachable(src: str, dst: str) -> bool:
+        if src == dst:
+            return True
+        seen_nodes: set[str] = {src}
+        stack: list[str] = [src]
+        while stack:
+            cur = stack.pop()
+            for nxt in dependents.get(cur, ()):
+                if nxt == dst:
+                    return True
+                if nxt not in seen_nodes:
+                    seen_nodes.add(nxt)
+                    stack.append(nxt)
+        return False
+
+    for pid in sorted(resolved_by_id.keys()):
+        pack = resolved_by_id[pid]
+        for target in pack.overrides:
+            if target == "*" or target == pid or target not in resolved_by_id:
+                continue
+            if pid in dependents[target] or _is_reachable(pid, target):
+                continue
+            dependents[target].append(pid)
+            indegree[pid] += 1
+
     heap: list[tuple[int, int, str]] = [
         _heap_key(pid) for pid, deg in indegree.items() if deg == 0
     ]

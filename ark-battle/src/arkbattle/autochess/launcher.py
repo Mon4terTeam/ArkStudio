@@ -487,6 +487,7 @@ class AutoChessSession:
         diy_selections: list[dict[str, Any]] | dict[int, list[dict[str, Any]]] | None = None,
         default_potential_rank: int = 5,
         pack_ids: Sequence[str | Path] = (),
+        ep_rules: Mapping[str, Any] | None = None,
         headless: bool = True,
         offscreen_gpu: bool = False,
         window_size: tuple[int, int] = (1280, 720),
@@ -504,13 +505,15 @@ class AutoChessSession:
         eff_balance = dict(balance_overrides) if balance_overrides else {}
         eff_rules = list(rule_overrides)
         eff_client = dict(client_overrides) if client_overrides else None
-        if pack_ids:
+        eff_ep_rules = dict(ep_rules) if isinstance(ep_rules, Mapping) and ep_rules else None
+        if pack_ids or eff_ep_rules:
             from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackResolutionError
 
             assembled = LaunchAssembler().assemble(
                 AssemblyRequest(
                     mode="autochess",
                     pack_refs=list(pack_ids),
+                    inline_ep_rules=eff_ep_rules,
                     inline_autochess_balance_overrides=eff_balance or None,
                     inline_autochess_client_overrides=eff_client,
                     inline_pre_lua=extra_pre_lua,

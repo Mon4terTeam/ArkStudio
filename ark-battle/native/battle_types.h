@@ -19,10 +19,14 @@ namespace ark::engine {
 
 struct FP {
     static constexpr std::int64_t kOne = 4294967296LL;  // 1LL << 32 (Q32.32)
+    static constexpr std::int64_t kMaxRaw = 9223372036854775807LL;
+    static constexpr std::int64_t kMinRaw = (-9223372036854775807LL - 1LL);
     std::int64_t raw = 0;
 
     static constexpr FP Zero() noexcept { return FP{0}; }
     static constexpr FP One() noexcept { return FP{kOne}; }
+    static constexpr FP MaxValue() noexcept { return FP{kMaxRaw}; }
+    static constexpr FP MinValue() noexcept { return FP{kMinRaw}; }
 
     static FP FromDouble(double v) noexcept {
         if (!std::isfinite(v)) return Zero();
@@ -62,22 +66,25 @@ struct FP {
         return FP{static_cast<std::int64_t>(static_cast<std::uint64_t>(v.raw) & 0xFFFFFFFF00000000ULL)};
     }
 
-    // Portable exact Q32.32 multiplication matching Torappu.FP (clang-cl + MSVC /W4 /WX clean).
+    // Portable exact Q32.32 multiplication matching Torappu.FP (all uint64 math, zero signed UB).
     static constexpr FP Mul(FP a, FP b) noexcept {
-        const std::int64_t ah = a.raw >> 32;
-        const std::uint64_t al = static_cast<std::uint64_t>(a.raw) & 0xFFFFFFFFULL;
-        const std::int64_t bh = b.raw >> 32;
-        const std::uint64_t bl = static_cast<std::uint64_t>(b.raw) & 0xFFFFFFFFULL;
-        const std::int64_t hi = static_cast<std::int64_t>(static_cast<std::uint64_t>(ah * bh) << 32);
-        const std::int64_t mid =
-            ah * static_cast<std::int64_t>(bl) + bh * static_cast<std::int64_t>(al);
-        const std::int64_t lo = static_cast<std::int64_t>((al * bl) >> 32);
-        return FP{hi + mid + lo};
+        const std::uint64_t xh = static_cast<std::uint64_t>(a.raw >> 32);
+        const std::uint64_t xl = static_cast<std::uint64_t>(a.raw) & 0xFFFFFFFFULL;
+        const std::uint64_t yh = static_cast<std::uint64_t>(b.raw >> 32);
+        const std::uint64_t yl = static_cast<std::uint64_t>(b.raw) & 0xFFFFFFFFULL;
+        const std::uint64_t hi = (xh * yh) << 32;
+        const std::uint64_t mid = xh * yl + xl * yh;
+        const std::uint64_t lo = (xl * yl) >> 32;
+        return FP{static_cast<std::int64_t>(hi + mid + lo)};
     }
 
-    // Portable exact Q32.32 division matching Torappu.FP without 128-bit overflow.
+    // Portable exact Q32.32 division matching Torappu.FP.op_Division:
+    //  - den == 0 returns FP(-1) (raw 0xFFFFFFFF00000000, no exception)
+    //  - 33-bit fractional loop + round-to-nearest-half-away-from-zero ((q + 1) >> 1)
+    //  - overflow saturates to FP::MaxValue() / FP::MinValue()
     static constexpr FP Div(FP num, FP den) noexcept {
-        if (den.raw == 0) return Zero();
+        if (den.raw == 0) return FP{-kOne};
+        if (num.raw == 0) return Zero();
         const bool neg = (num.raw < 0) != (den.raw < 0);
         const std::uint64_t a = (num.raw < 0) ? (0ULL - static_cast<std::uint64_t>(num.raw))
                                               : static_cast<std::uint64_t>(num.raw);
@@ -86,7 +93,7 @@ struct FP {
         const std::uint64_t q_hi = a / b;
         std::uint64_t rem = a % b;
         std::uint64_t q_lo = 0;
-        for (int i = 0; i < 32; ++i) {
+        for (int i = 0; i < 33; ++i) {
             q_lo <<= 1;
             const bool carry = (rem >> 63) != 0;
             rem <<= 1;
@@ -95,8 +102,17 @@ struct FP {
                 q_lo |= 1ULL;
             }
         }
-        const std::uint64_t q = (q_hi << 32) | q_lo;
-        return FP{neg ? static_cast<std::int64_t>(0ULL - q) : static_cast<std::int64_t>(q)};
+        const std::uint64_t rounded_lo = (q_lo + 1ULL) >> 1;
+        if (!neg) {
+            if (q_hi > 0x7FFFFFFFULL) return MaxValue();
+            const std::uint64_t mag = (q_hi << 32) + rounded_lo;
+            if (mag > static_cast<std::uint64_t>(kMaxRaw)) return MaxValue();
+            return FP{static_cast<std::int64_t>(mag)};
+        }
+        if (q_hi >= 0x80000000ULL) return MinValue();
+        const std::uint64_t mag = (q_hi << 32) + rounded_lo;
+        if (mag >= 0x8000000000000000ULL) return MinValue();
+        return FP{static_cast<std::int64_t>(0ULL - mag)};
     }
 };
 

@@ -94,7 +94,7 @@ public:
     void SetIndependentBarsGlobal(bool enabled) noexcept;
     void SetIndependentBarsForEntity(std::uint32_t entity_uid, bool enabled);
     bool IsIndependentBars(std::uint32_t entity_uid) const noexcept;
-    bool IsIndependentBars(il2cpp::Runtime& rt, il2cpp::Object* entity, std::uint32_t entity_uid);
+    bool IsIndependentBars(il2cpp::Runtime& rt, il2cpp::Object* entity, std::uint32_t entity_uid) const;
 
     // Native combat invocations routed through real Modifier + BattleHookBus.
     double DealElementDamage(il2cpp::Runtime& rt, il2cpp::Object* source, il2cpp::Object* target,
@@ -134,6 +134,7 @@ public:
     void OnAfterEpControllerReset(il2cpp::Object* ep_controller, il2cpp::Object* owner) override;
     void OnBeforeEpControllerFinish(il2cpp::Object* ep_controller) override;
     bool OnOverrideBuffBeforeEpBreakFinish(il2cpp::Object* buff) override;
+    bool OnOverrideBuffEpBreakFinish(il2cpp::Object* buff) override;
     bool OnOverrideEpReduceCooldown(il2cpp::Object* ep_controller, FP delta_seconds) override;
     void OnAfterEpReduceCooldown(il2cpp::Object* ep_controller, FP delta_seconds) override;
     void OnOverrideEpAbnormalFlagMask(il2cpp::Object* ep_controller,
@@ -177,10 +178,11 @@ public:
                                               bool& in_out_result) override;
     bool OnOverrideFilterIsInEpBreakValidator(il2cpp::Object* validator, il2cpp::Object* target,
                                               bool& out_result) override;
-    void OnOverrideHudEpSliderNeedToShow(il2cpp::Object* slider, bool base_value,
-                                         std::optional<bool>& out_value) override;
     bool OnOverrideHudEpSliderUpdatePlugin(il2cpp::Object* slider) override;
+    bool OnOverrideHudEpSliderAppliedModifier(il2cpp::Object* slider, il2cpp::Object* arg) override;
+    bool OnOverrideHudEpSliderElementBreak(il2cpp::Object* slider, il2cpp::Object* arg) override;
     bool OnOverrideGiantBossUpdateEp(il2cpp::Object* panel, il2cpp::Object* owner_iface) override;
+    bool OnOverrideGiantBossElementBreak(il2cpp::Object* panel, il2cpp::Object* arg) override;
 
 private:
     CustomEpSystem() = default;
@@ -227,9 +229,16 @@ private:
         std::uint32_t uid = 0;
         std::int32_t elem_id = 0;
         bool is_before_finish = false;
-        bool partial_finish = false;  // true iff other concurrent breaks remain active
-        bool strict_start = false;    // true iff retrigger_active_break_listeners == false during start
+        bool is_finish = false;               // true during OnEPBreakFinish dispatch
+        bool partial_finish = false;          // true iff other concurrent breaks remain active
+        bool strict_start = false;            // true iff retrigger_active_break_listeners == false during start
         bool via_set_recovery_false = false;  // true when inside EPController.set_isInBreakRecovery(false)
+    };
+
+    struct StartElementFilterCacheEntry {
+        std::int32_t fixed_elem_id = 0;
+        bool ambiguous = false;
+        std::vector<std::string> bb_keys;
     };
 
     struct ScopedBreakEvent {
@@ -253,24 +262,34 @@ private:
     void RecordError(std::string_view tag, std::string_view msg);
 
     bool HasAnyScopeRulesActive() const noexcept;
-    std::int32_t ResolveEntitySide(il2cpp::Runtime& rt, il2cpp::Object* entity, std::uint32_t uid);
+    void ReconcileNonIndependentEntities() noexcept;
+    std::int32_t ResolveEntitySide(il2cpp::Runtime& rt, il2cpp::Object* entity, std::uint32_t uid) const;
     std::uint64_t ReadLogicalFrame(il2cpp::Runtime& rt) const;
     void NoteSlotEvent(EntityEpState& state, std::int32_t elem_id, std::uint64_t frame) noexcept;
     bool IsBreakEventScopeActive(il2cpp::Runtime& rt, il2cpp::Object* target, std::uint32_t uid,
                                  const BreakEventFrame*& out_frame) const;
     bool BuffBeforeFinishHasTypeFilter(il2cpp::Runtime& rt, il2cpp::Object* buff);
+    std::int32_t ResolveBuffSingleStartElementFilter(il2cpp::Runtime& rt, il2cpp::Object* buff);
+    bool ShouldSuppressHudDirectAnim(il2cpp::Runtime& rt, il2cpp::Object* owner, il2cpp::Object* arg,
+                                     bool is_modifier) const;
     void EmitEntityEpEvent(il2cpp::Runtime& rt, il2cpp::Object* owner, std::int32_t event_id,
                            std::int32_t elem_id);
     void RebuildControllerBreakBuffList(il2cpp::Runtime& rt, il2cpp::Object* ep_controller,
-                                        il2cpp::Object* owner, const EntityEpState& state);
+                                        il2cpp::Object* owner, const EntityEpState& state,
+                                        bool preserve_existing = false);
     bool IsAnyOtherBreakActive(const EntityEpState& state, std::int32_t exclude_elem_id) const noexcept;
     std::int32_t LatestActiveVanillaBreak(const EntityEpState& state) const noexcept;
     std::int32_t LatestActiveAnyBreak(const EntityEpState& state) const noexcept;
+    std::optional<FP> ComputeMinNonBreakingEpRatioFp(il2cpp::Runtime& rt, il2cpp::Object* entity,
+                                                     std::uint32_t uid, bool healable_only) const;
     std::optional<double> ComputeMinNonBreakingEpRatio(il2cpp::Runtime& rt, il2cpp::Object* entity,
                                                        std::uint32_t uid, bool healable_only) const;
 
     bool IsAnyCustomElementBreaking(std::uint32_t entity_uid) const noexcept;
     bool IsVanillaBreakingRaw(il2cpp::Runtime& rt, il2cpp::Object* entity) const;
+    std::optional<FP> ComputeMinCustomEpRatioFp(il2cpp::Runtime& rt, il2cpp::Object* entity,
+                                                std::uint32_t uid, bool healable_only,
+                                                bool skip_in_recovery) const;
     std::optional<double> ComputeMinCustomEpRatio(il2cpp::Runtime& rt, il2cpp::Object* entity,
                                                   std::uint32_t uid, bool healable_only,
                                                   bool skip_in_recovery) const;
@@ -297,10 +316,11 @@ private:
     void SyncPrimaryVanillaController(il2cpp::Runtime& rt, il2cpp::Object* ep_controller,
                                       const EntityEpState& state) const;
     void FinishVanillaBreakSlot(il2cpp::Runtime& rt, il2cpp::Object* ep_controller,
-                                il2cpp::Object* owner, std::uint32_t uid, EntityEpState& state,
+                                il2cpp::Object* owner, std::uint32_t uid,
                                 std::int32_t elem_id, FP max_ep_fp);
-    void SubtractBuffRemainingTimes(il2cpp::Runtime& rt, il2cpp::Object* owner,
-                                    std::vector<std::uint32_t>& buff_uids, FP delta_fp);
+    std::vector<std::uint32_t> SubtractBuffRemainingTimes(il2cpp::Runtime& rt, il2cpp::Object* owner,
+                                                          std::vector<std::uint32_t> buff_uids,
+                                                          FP delta_fp);
     bool IsEntityAllyChar(il2cpp::Runtime& rt, il2cpp::Object* entity) const;
     FP ReadEntityMaxEpFp(il2cpp::Runtime& rt, il2cpp::Object* entity) const;
     double ReadEntityMaxEp(il2cpp::Runtime& rt, il2cpp::Object* entity) const;
@@ -328,6 +348,7 @@ private:
     std::map<std::string, std::int32_t> key_to_id_;
     std::map<std::int32_t, std::set<std::int32_t>> slider_seeded_elems_;
     std::map<std::string, bool> buff_before_finish_type_filter_cache_;
+    std::map<std::string, StartElementFilterCacheEntry> buff_start_elem_filter_cache_;
     std::vector<BreakEventFrame> break_event_stack_;
 
     std::map<std::uint32_t, EntityEpState> entities_;
@@ -339,6 +360,7 @@ private:
     std::uint64_t filter_ep_heal_overrides_ = 0;
     std::uint64_t validator_queries_ = 0;
     std::uint64_t before_finish_skipped_unfiltered_ = 0;
+    std::uint64_t ep_break_finish_skipped_ = 0;
     std::uint64_t giant_boss_hud_updates_ = 0;
     std::vector<std::string> errors_;
 };

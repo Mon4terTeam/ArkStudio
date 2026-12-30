@@ -683,6 +683,7 @@ export interface AutoChessLaunchRequest {
   rule_overrides?: Record<string, unknown>[];
   client_overrides?: Record<string, unknown>;
   pack_ids?: string[];
+  ep_rules?: { scope?: "enemies" | "all" | "allies" | "none" };
   dry_run?: boolean;
 }
 

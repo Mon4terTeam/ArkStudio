@@ -8,7 +8,7 @@
   "tags": ["autochess", "bond", "yan", "ep"],
   "modes": ["autochess"],
   "requires": [],
-  "conflicts": [],
+  "conflicts": ["mech.concurrent_ep"],
   "priority": 20,
   "contributions": {
     "manifest": {

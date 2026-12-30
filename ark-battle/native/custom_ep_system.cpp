@@ -20,7 +20,10 @@ using Json = nlohmann::json;
 
 constexpr std::int32_t kAttrMaxEp = 28;
 constexpr std::int32_t kAttrEpRecoveryPerSec = 29;
+constexpr std::int32_t kBuffEventOnEpBreakStart = 69;
+constexpr std::int32_t kBuffEventOnEpBreakFinish = 70;
 constexpr std::int32_t kBuffEventOnBeforeEpBreakFinish = 79;
+constexpr std::int32_t kBuffEventOnBeforeEpBreakStart = 81;
 constexpr std::int32_t kEntityEventOnEpBreakStart = 42;
 constexpr std::int32_t kEntityEventOnEpBreakFinish = 43;
 constexpr std::uint64_t kCarouselEventHoldFrames = 30;  // 1.0s @ 30Hz
@@ -129,45 +132,131 @@ void CallBuffContainerEpBreakFinish(Runtime& rt, Object* entity) {
     }
 }
 
-bool ActionNodeTreeHasEpTypeFilter(Runtime& rt, Object* node, il2cpp::Class* filter_type_cls,
-                                   il2cpp::Class* is_in_break_cls, int depth) {
-    if (!node || depth > 8) return false;
+std::string BuildBuffFilterCacheKey(Runtime& rt, Object* buff) {
+    if (!buff) return {};
+    std::string tmpl_key;
+    if (const auto* get_tmpl = rt.TryFindMethod(buff, "get_templateKey", 0)) {
+        tmpl_key = ReadStrOr(rt, rt.Call(buff, get_tmpl));
+    }
+    std::string buff_key;
+    if (const auto* get_key = rt.TryFindMethod(buff, "get_key", 0)) {
+        buff_key = ReadStrOr(rt, rt.Call(buff, get_key));
+    }
+    if (tmpl_key.empty() && buff_key.empty()) return {};
+    return tmpl_key + "|" + buff_key;
+}
+
+template <typename Fn>
+void VisitActionChildObject(Runtime& rt, Object* obj, il2cpp::Class* action_node_cls,
+                            std::set<Object*>& visited, int depth, Fn&& visitor);
+
+template <typename Fn>
+void VisitActionNodeTree(Runtime& rt, Object* node, il2cpp::Class* action_node_cls,
+                         std::set<Object*>& visited, int depth, Fn&& visitor) {
+    constexpr int kMaxActionNodeDepth = 16;
+    if (!node || depth > kMaxActionNodeDepth) return;
+    if (action_node_cls && !rt.IsInstance(node, action_node_cls)) return;
+    if (!visited.insert(node).second) return;
     auto* cls = rt.GetObjectClass(node);
-    if (!cls) return false;
-    if (filter_type_cls && rt.IsInstance(node, filter_type_cls)) {
-        return true;
-    }
-    if (is_in_break_cls && rt.IsInstance(node, is_in_break_cls)) {
-        if (rt.HasField(cls, "_checkRecoveryType") && rt.GetField<bool>(node, "_checkRecoveryType")) {
-            return true;
-        }
-    }
-    if (rt.HasField(cls, "_conditionNode")) {
-        if (Object* cond = rt.GetField<Object*>(node, "_conditionNode")) {
-            if (ActionNodeTreeHasEpTypeFilter(rt, cond, filter_type_cls, is_in_break_cls, depth + 1)) {
-                return true;
-            }
-        }
-    }
-    static constexpr std::array<std::string_view, 4> kArrayFields = {
+    if (!cls) return;
+
+    if (!visitor(node, cls)) return;
+
+    // All 19 composite ActionNode child fields verified against 2.8.01 dump.cs:
+    //  - Single ActionNode: _conditionNode, _conditionActions
+    //  - ActionNode[]: _conditionsNode, _succeedNodes, _failNodes, _actions, _loopBody,
+    //    _otherwiseActions, _perTargetActions, _perCharacterNodes, _attackTriggerNodes,
+    //    _actionsToTarget, _upNodes, _downNodes, _leftNodes, _rightNodes,
+    //    _reachedEdgeActions, _perPassengerNodes
+    //  - List<ActionNode>[]: _nodes (Nodes.AlwaysExecuteNodeList)
+    static constexpr std::array<std::string_view, 19> kCompositeFields = {
+        "_conditionNode",
         "_conditionsNode",
         "_succeedNodes",
         "_failNodes",
         "_actions",
+        "_nodes",
+        "_loopBody",
+        "_otherwiseActions",
+        "_perTargetActions",
+        "_perCharacterNodes",
+        "_conditionActions",
+        "_attackTriggerNodes",
+        "_actionsToTarget",
+        "_upNodes",
+        "_downNodes",
+        "_leftNodes",
+        "_rightNodes",
+        "_reachedEdgeActions",
+        "_perPassengerNodes",
     };
-    for (std::string_view fname : kArrayFields) {
+
+    for (std::string_view fname : kCompositeFields) {
         if (!rt.HasField(cls, fname)) continue;
-        Object* arr = rt.GetField<Object*>(node, fname);
-        if (!arr) continue;
-        const std::size_t len = rt.ArrayLength(arr);
+        auto* fcls = rt.FieldClass(cls, fname);
+        if (!fcls || rt.IsValueType(fcls)) continue;
+        Object* child_obj = rt.GetField<Object*>(node, fname);
+        if (!child_obj) continue;
+        VisitActionChildObject(rt, child_obj, action_node_cls, visited, depth + 1, visitor);
+    }
+}
+
+template <typename Fn>
+void VisitActionChildObject(Runtime& rt, Object* obj, il2cpp::Class* action_node_cls,
+                            std::set<Object*>& visited, int depth, Fn&& visitor) {
+    constexpr int kMaxActionNodeDepth = 16;
+    if (!obj || depth > kMaxActionNodeDepth) return;
+    if (action_node_cls && rt.IsInstance(obj, action_node_cls)) {
+        VisitActionNodeTree(rt, obj, action_node_cls, visited, depth, visitor);
+        return;
+    }
+    auto* cls = rt.GetObjectClass(obj);
+    if (!cls) return;
+    if (rt.ArrayElementClass(cls) != nullptr) {
+        const std::size_t len = rt.ArrayLength(obj);
         for (std::size_t i = 0; i < len; ++i) {
-            Object* child = rt.ArrayGetValue(arr, i);
-            if (ActionNodeTreeHasEpTypeFilter(rt, child, filter_type_cls, is_in_break_cls, depth + 1)) {
-                return true;
+            Object* elem = rt.ArrayGetValue(obj, i);
+            if (!elem) continue;
+            VisitActionChildObject(rt, elem, action_node_cls, visited, depth, visitor);
+        }
+        return;
+    }
+    if (const auto* get_cnt = rt.TryFindMethod(obj, "get_Count", 0)) {
+        if (const auto* get_item = rt.TryFindMethod(obj, "get_Item", 1)) {
+            const std::int32_t cnt = UnboxOr<std::int32_t>(rt, rt.Call(obj, get_cnt), 0);
+            for (std::int32_t i = 0; i < cnt; ++i) {
+                std::int32_t idx = i;
+                std::array<void*, 1> args{&idx};
+                Object* elem = rt.Call(obj, get_item, args);
+                if (!elem) continue;
+                VisitActionChildObject(rt, elem, action_node_cls, visited, depth, visitor);
             }
         }
     }
-    return false;
+}
+
+bool ActionNodeTreeHasEpTypeFilter(Runtime& rt, Object* node, il2cpp::Class* action_node_cls,
+                                   il2cpp::Class* filter_type_cls,
+                                   il2cpp::Class* is_in_break_cls) {
+    bool found = false;
+    std::set<Object*> visited;
+    VisitActionNodeTree(rt, node, action_node_cls, visited, 0,
+                        [&](Object* cur, il2cpp::Class* cls) -> bool {
+                            if (found) return false;
+                            if (filter_type_cls && rt.IsInstance(cur, filter_type_cls)) {
+                                found = true;
+                                return false;
+                            }
+                            if (is_in_break_cls && rt.IsInstance(cur, is_in_break_cls)) {
+                                if (rt.HasField(cls, "_checkRecoveryType") &&
+                                    rt.GetField<bool>(cur, "_checkRecoveryType")) {
+                                    found = true;
+                                    return false;
+                                }
+                            }
+                            return true;
+                        });
+    return found;
 }
 
 }  // namespace
@@ -193,6 +282,7 @@ void CustomEpSystem::Reset() noexcept {
     key_to_id_.clear();
     slider_seeded_elems_.clear();
     buff_before_finish_type_filter_cache_.clear();
+    buff_start_elem_filter_cache_.clear();
     break_event_stack_.clear();
     entities_.clear();
     break_seq_counter_ = 0;
@@ -203,6 +293,7 @@ void CustomEpSystem::Reset() noexcept {
     filter_ep_heal_overrides_ = 0;
     validator_queries_ = 0;
     before_finish_skipped_unfiltered_ = 0;
+    ep_break_finish_skipped_ = 0;
     giant_boss_hud_updates_ = 0;
     errors_.clear();
     UpdateBusActiveFlag();
@@ -237,7 +328,100 @@ void CustomEpSystem::ApplyRules(const EpRulesConfig& rules) noexcept {
     }
     independent_bars_global_ =
         rules_.independent_bars && (rules_.scope == EpIndependentScope::All);
+    ReconcileNonIndependentEntities();
     UpdateBusActiveFlag();
+}
+
+void CustomEpSystem::ReconcileNonIndependentEntities() noexcept {
+    if (entities_.empty()) return;
+    il2cpp::Runtime* rt = bus_ ? bus_->Runtime() : nullptr;
+
+    std::vector<std::uint32_t> candidates;
+    for (const auto& [uid, st] : entities_) {
+        bool any_vanilla = false;
+        for (std::int32_t e = 1; e <= 5; ++e) {
+            if (st.vanilla_breaks[static_cast<std::size_t>(e)].in_recovery) {
+                any_vanilla = true;
+                break;
+            }
+        }
+        if (any_vanilla) candidates.push_back(uid);
+    }
+    if (candidates.empty()) return;
+
+    std::map<std::uint32_t, Object*> live_by_uid;
+    if (rt) {
+        try {
+            if (Object* bc = GetBattleController(*rt)) {
+                if (const auto* get_um = rt->TryFindMethod(bc, "get_unitManager", 0)) {
+                    if (Object* um = rt->Call(bc, get_um)) {
+                        const std::array<std::string_view, 3> getters = {
+                            "get_characters", "get_enemies", "get_neutralUnits"};
+                        for (const auto getter : getters) {
+                            const auto* gm = rt->TryFindMethod(um, getter, 0);
+                            if (!gm) continue;
+                            Object* list = rt->Call(um, gm);
+                            if (!list) continue;
+                            const auto n = UnboxOr<std::int32_t>(*rt, rt->Call(list, "get_count"), 0);
+                            for (std::int32_t i = 0; i < n; ++i) {
+                                std::int32_t idx = i;
+                                std::array<void*, 1> a{&idx};
+                                Object* u = rt->Call(list, "get_Item", a);
+                                if (!u) continue;
+                                const std::uint32_t u_uid = ReadUid(*rt, u);
+                                if (u_uid != 0) live_by_uid[u_uid] = u;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (const std::exception& e) {
+            RecordError("ReconcileNonIndependentEntities.Lookup", e.what());
+        } catch (...) {}
+    }
+
+    for (std::uint32_t uid : candidates) {
+        auto it = entities_.find(uid);
+        if (it == entities_.end()) continue;
+        Object* owner = nullptr;
+        if (const auto lit = live_by_uid.find(uid); lit != live_by_uid.end()) {
+            owner = lit->second;
+        }
+        const bool still_indep =
+            (rt && owner) ? IsIndependentBars(*rt, owner, uid) : IsIndependentBars(uid);
+        if (still_indep) continue;
+
+        // Sync primary active vanilla break back to vanilla EPController so vanilla OnTick owns it,
+        // then clear our independent vanilla_breaks slots so IsAnyElementBreaking never sticks true.
+        if (rt && owner) {
+            try {
+                if (Object* ep_ctrl = ReadFieldObj(*rt, owner, "m_epController")) {
+                    const std::int32_t primary = LatestActiveVanillaBreak(it->second);
+                    if (primary != 0) {
+                        RebuildControllerBreakBuffList(*rt, ep_ctrl, owner, it->second);
+                        SyncPrimaryVanillaController(*rt, ep_ctrl, it->second);
+                        if (rt->HasField(rt->GetObjectClass(ep_ctrl), "m_isInBreakRecovery") &&
+                            !rt->GetField<bool>(ep_ctrl, "m_isInBreakRecovery")) {
+                            bool t = true;
+                            rt->SetField(ep_ctrl, "m_isInBreakRecovery", &t, sizeof(t));
+                        }
+                    }
+                }
+            } catch (const std::exception& e) {
+                RecordError("ReconcileNonIndependentEntities.Sync", e.what());
+            } catch (...) {}
+        }
+
+        if (auto it_post = entities_.find(uid); it_post != entities_.end()) {
+            for (std::int32_t e = 1; e <= 5; ++e) {
+                auto& vslot = it_post->second.vanilla_breaks[static_cast<std::size_t>(e)];
+                vslot.in_recovery = false;
+                vslot.total_fp = FP::Zero();
+                vslot.elapsed_fp = FP::Zero();
+                vslot.buff_uids.clear();
+            }
+        }
+    }
 }
 
 std::int32_t CustomEpSystem::RegisterElement(CustomElementDef def) {
@@ -300,6 +484,9 @@ void CustomEpSystem::SetIndependentBarsGlobal(bool enabled) noexcept {
         rules_.scope = EpIndependentScope::All;
     }
     non_independent_entities_.clear();
+    if (!enabled) {
+        ReconcileNonIndependentEntities();
+    }
     UpdateBusActiveFlag();
 }
 
@@ -313,6 +500,7 @@ void CustomEpSystem::SetIndependentBarsForEntity(std::uint32_t entity_uid, bool 
         if (independent_bars_global_ || HasAnyScopeRulesActive()) {
             non_independent_entities_.insert(entity_uid);
         }
+        ReconcileNonIndependentEntities();
     }
     UpdateBusActiveFlag();
 }
@@ -333,23 +521,24 @@ bool CustomEpSystem::IsIndependentBars(std::uint32_t entity_uid) const noexcept 
     return false;
 }
 
-std::int32_t CustomEpSystem::ResolveEntitySide(Runtime& rt, Object* entity, std::uint32_t uid) {
+std::int32_t CustomEpSystem::ResolveEntitySide(Runtime& rt, Object* entity,
+                                               std::uint32_t uid) const {
+    if (entity) {
+        const std::int32_t live_side = ReadEntitySideRaw(rt, entity);
+        if (live_side != 0) {
+            return live_side;
+        }
+    }
     if (uid != 0) {
-        if (const auto it = entities_.find(uid); it != entities_.end() && it->second.entity_side != 0) {
+        if (const auto it = entities_.find(uid); it != entities_.end()) {
             return it->second.entity_side;
         }
     }
-    if (!entity) return 0;
-    const std::int32_t side = ReadEntitySideRaw(rt, entity);
-    if (uid != 0 && side != 0) {
-        auto& st = entities_[uid];
-        if (st.entity_id.empty()) st.entity_id = ReadEntityId(rt, entity);
-        st.entity_side = side;
-    }
-    return side;
+    return 0;
 }
 
-bool CustomEpSystem::IsIndependentBars(Runtime& rt, Object* entity, std::uint32_t entity_uid) {
+bool CustomEpSystem::IsIndependentBars(Runtime& rt, Object* entity,
+                                       std::uint32_t entity_uid) const {
     if (entity_uid != 0) {
         if (non_independent_entities_.contains(entity_uid)) return false;
         if (independent_entities_.contains(entity_uid)) return true;
@@ -398,12 +587,9 @@ bool CustomEpSystem::IsBreakEventScopeActive(Runtime& rt, Object* target, std::u
 
 bool CustomEpSystem::BuffBeforeFinishHasTypeFilter(Runtime& rt, Object* buff) {
     if (!buff) return false;
-    std::string key;
-    if (const auto* get_key = rt.TryFindMethod(buff, "get_key", 0)) {
-        key = ReadStrOr(rt, rt.Call(buff, get_key));
-    }
-    if (!key.empty()) {
-        if (const auto it = buff_before_finish_type_filter_cache_.find(key);
+    const std::string cache_key = BuildBuffFilterCacheKey(rt, buff);
+    if (!cache_key.empty()) {
+        if (const auto it = buff_before_finish_type_filter_cache_.find(cache_key);
             it != buff_before_finish_type_filter_cache_.end()) {
             return it->second;
         }
@@ -415,6 +601,7 @@ bool CustomEpSystem::BuffBeforeFinishHasTypeFilter(Runtime& rt, Object* buff) {
         if (outer && rt.ArrayLength(outer) > static_cast<std::size_t>(kBuffEventOnBeforeEpBreakFinish)) {
             Object* inner = rt.ArrayGetValue(outer, static_cast<std::size_t>(kBuffEventOnBeforeEpBreakFinish));
             if (inner) {
+                auto* action_node_cls = rt.TryFindClass("Torappu.Battle.Action", "ActionNode");
                 auto* filter_type_cls =
                     rt.TryFindClass("Torappu.Battle.Action", "Nodes+FilterEPBreakRecoveryType");
                 auto* is_in_break_cls =
@@ -422,7 +609,8 @@ bool CustomEpSystem::BuffBeforeFinishHasTypeFilter(Runtime& rt, Object* buff) {
                 const std::size_t len = rt.ArrayLength(inner);
                 for (std::size_t i = 0; i < len; ++i) {
                     Object* node = rt.ArrayGetValue(inner, i);
-                    if (ActionNodeTreeHasEpTypeFilter(rt, node, filter_type_cls, is_in_break_cls, 0)) {
+                    if (ActionNodeTreeHasEpTypeFilter(rt, node, action_node_cls, filter_type_cls,
+                                                      is_in_break_cls)) {
                         has_filter = true;
                         break;
                     }
@@ -433,10 +621,128 @@ bool CustomEpSystem::BuffBeforeFinishHasTypeFilter(Runtime& rt, Object* buff) {
         RecordError("BuffBeforeFinishHasTypeFilter", e.what());
     }
 
-    if (!key.empty()) {
-        buff_before_finish_type_filter_cache_[key] = has_filter;
+    if (!cache_key.empty()) {
+        buff_before_finish_type_filter_cache_[cache_key] = has_filter;
     }
     return has_filter;
+}
+
+std::int32_t CustomEpSystem::ResolveBuffSingleStartElementFilter(Runtime& rt, Object* buff) {
+    if (!buff) return 0;
+    const std::string cache_key = BuildBuffFilterCacheKey(rt, buff);
+    const StartElementFilterCacheEntry* entry_ptr = nullptr;
+    StartElementFilterCacheEntry local_entry{};
+
+    if (!cache_key.empty()) {
+        if (const auto it = buff_start_elem_filter_cache_.find(cache_key);
+            it != buff_start_elem_filter_cache_.end()) {
+            entry_ptr = &it->second;
+        }
+    }
+
+    if (!entry_ptr) {
+        try {
+            Object* outer = ReadFieldObj(rt, buff, "m_actions");
+            if (outer) {
+                const std::size_t outer_len = rt.ArrayLength(outer);
+                auto* action_node_cls = rt.TryFindClass("Torappu.Battle.Action", "ActionNode");
+                auto* filter_type_cls =
+                    rt.TryFindClass("Torappu.Battle.Action", "Nodes+FilterEPBreakRecoveryType");
+                auto* is_in_break_cls =
+                    rt.TryFindClass("Torappu.Battle.Action", "Nodes+IsTargetInEPBreakRecovery");
+                const std::array<std::int32_t, 3> elem_filter_events = {
+                    kBuffEventOnEpBreakStart, kBuffEventOnBeforeEpBreakStart,
+                    kBuffEventOnEpBreakFinish};
+
+                const auto record_fixed = [&](std::int32_t elem) {
+                    if (elem <= 0 || elem == 6) return;
+                    if (local_entry.fixed_elem_id == 0) {
+                        local_entry.fixed_elem_id = elem;
+                    } else if (local_entry.fixed_elem_id != elem) {
+                        local_entry.ambiguous = true;
+                    }
+                };
+
+                std::set<Object*> visited;
+                for (std::int32_t ev_idx : elem_filter_events) {
+                    if (outer_len <= static_cast<std::size_t>(ev_idx)) continue;
+                    Object* inner = rt.ArrayGetValue(outer, static_cast<std::size_t>(ev_idx));
+                    if (!inner) continue;
+                    const std::size_t len = rt.ArrayLength(inner);
+                    for (std::size_t i = 0; i < len; ++i) {
+                        Object* node = rt.ArrayGetValue(inner, i);
+                        VisitActionNodeTree(
+                            rt, node, action_node_cls, visited, 0,
+                            [&](Object* cur, il2cpp::Class* cls) -> bool {
+                                if (local_entry.ambiguous) return false;
+                                if (filter_type_cls && rt.IsInstance(cur, filter_type_cls)) {
+                                    const bool from_bb = rt.HasField(cls, "_readTypeFromBb") &&
+                                                         rt.GetField<bool>(cur, "_readTypeFromBb");
+                                    if (from_bb) {
+                                        std::string bk;
+                                        if (rt.HasField(cls, "_bbKey")) {
+                                            bk = ReadStrOr(rt, rt.GetField<Object*>(cur, "_bbKey"));
+                                        }
+                                        if (!bk.empty()) {
+                                            local_entry.bb_keys.push_back(std::move(bk));
+                                        } else if (rt.HasField(cls, "_recoveryType")) {
+                                            record_fixed(rt.GetField<std::int32_t>(cur, "_recoveryType"));
+                                        }
+                                    } else if (rt.HasField(cls, "_recoveryType")) {
+                                        record_fixed(rt.GetField<std::int32_t>(cur, "_recoveryType"));
+                                    }
+                                } else if (is_in_break_cls && rt.IsInstance(cur, is_in_break_cls)) {
+                                    if (rt.HasField(cls, "_checkRecoveryType") &&
+                                        rt.GetField<bool>(cur, "_checkRecoveryType") &&
+                                        rt.HasField(cls, "_elementType")) {
+                                        record_fixed(rt.GetField<std::int32_t>(cur, "_elementType"));
+                                    }
+                                }
+                                return !local_entry.ambiguous;
+                            });
+                    }
+                }
+            }
+        } catch (const std::exception& e) {
+            RecordError("ResolveBuffSingleStartElementFilter", e.what());
+            local_entry = {};
+        }
+
+        if (!cache_key.empty()) {
+            entry_ptr = &buff_start_elem_filter_cache_.emplace(cache_key, std::move(local_entry))
+                             .first->second;
+        } else {
+            entry_ptr = &local_entry;
+        }
+    }
+
+    if (!entry_ptr || entry_ptr->ambiguous) return 0;
+    std::int32_t resolved = entry_ptr->fixed_elem_id;
+    if (!entry_ptr->bb_keys.empty()) {
+        Object* bb = ReadFieldObj(rt, buff, "m_blackboard");
+        if (!bb) return 0;
+        for (const auto& bk : entry_ptr->bb_keys) {
+            try {
+                Object* str_out = nullptr;
+                std::array<void*, 2> bargs{rt.NewString(bk), &str_out};
+                const bool ok = UnboxOr<bool>(
+                    rt, rt.Call(bb, rt.FindBoundMethod(native::MethodId::BlackboardTryGetString), bargs),
+                    false);
+                if (!ok || !str_out) return 0;
+                const std::int32_t e = ResolveElementId(ReadStrOr(rt, str_out));
+                if (e <= 0 || e == 6) return 0;
+                if (resolved == 0) {
+                    resolved = e;
+                } else if (resolved != e) {
+                    return 0;
+                }
+            } catch (const std::exception& e) {
+                RecordError("ResolveBuffSingleStartElementFilter.BB", e.what());
+                return 0;
+            }
+        }
+    }
+    return resolved;
 }
 
 void CustomEpSystem::EmitEntityEpEvent(Runtime& rt, Object* owner, std::int32_t event_id,
@@ -465,7 +771,8 @@ void CustomEpSystem::EmitEntityEpEvent(Runtime& rt, Object* owner, std::int32_t 
 }
 
 void CustomEpSystem::RebuildControllerBreakBuffList(Runtime& rt, Object* ep_controller, Object* owner,
-                                                    const EntityEpState& state) {
+                                                    const EntityEpState& state,
+                                                    bool preserve_existing) {
     if (!ep_controller || !owner) return;
     try {
         Object* list = ReadFieldObj(rt, ep_controller, "m_epBreakElementBuffs");
@@ -474,6 +781,20 @@ void CustomEpSystem::RebuildControllerBreakBuffList(Runtime& rt, Object* ep_cont
 
         std::set<std::uint32_t> seen;
         std::vector<Object*> live_buffs;
+        if (preserve_existing) {
+            const std::int32_t cnt = UnboxOr<std::int32_t>(rt, rt.Call(list, "get_Count"), 0);
+            for (std::int32_t i = 0; i < cnt; ++i) {
+                std::int32_t idx = i;
+                std::array<void*, 1> ia{&idx};
+                Object* b = rt.Call(list, "get_Item", ia);
+                if (!b) continue;
+                if (!UnboxOr<bool>(rt, rt.Call(b, "get_isValid"), false)) continue;
+                const std::uint32_t buid = ReadUid(rt, b);
+                if (buid != 0 && seen.insert(buid).second) {
+                    live_buffs.push_back(b);
+                }
+            }
+        }
         for (std::int32_t e = 1; e <= 5; ++e) {
             const auto& slot = state.vanilla_breaks[static_cast<std::size_t>(e)];
             if (!slot.in_recovery) continue;
@@ -626,7 +947,7 @@ CustomEpSystem::CustomEpSlot& CustomEpSystem::EnsureCustomSlot(Runtime& rt, Obje
                                                                const CustomElementDef& def) {
     auto& st = entities_[uid];
     if (st.entity_id.empty()) st.entity_id = ReadEntityId(rt, entity);
-    if (st.entity_side == 0) st.entity_side = ReadEntitySideRaw(rt, entity);
+    st.entity_side = ReadEntitySideRaw(rt, entity);
     auto& slot = st.custom_bars[def.element_id];
     const FP live_max =
         (def.max_ep_override > 0.0) ? FP::FromDouble(def.max_ep_override) : ReadEntityMaxEpFp(rt, entity);
@@ -697,24 +1018,24 @@ bool CustomEpSystem::IsVanillaBreakingRaw(Runtime& rt, Object* entity) const {
     return false;
 }
 
-std::optional<double> CustomEpSystem::ComputeMinNonBreakingEpRatio(Runtime& rt, Object* entity,
-                                                                   std::uint32_t uid,
-                                                                   bool healable_only) const {
+std::optional<FP> CustomEpSystem::ComputeMinNonBreakingEpRatioFp(Runtime& rt, Object* entity,
+                                                                 std::uint32_t uid,
+                                                                 bool healable_only) const {
     if (!entity || uid == 0) return std::nullopt;
-    const double max_ep = ReadEntityMaxEp(rt, entity);
-    if (max_ep <= 0.0) return std::nullopt;
+    const FP max_ep_fp = ReadEntityMaxEpFp(rt, entity);
+    if (max_ep_fp.raw <= 0) return std::nullopt;
 
-    std::optional<double> min_ratio;
+    std::optional<FP> min_ratio;
     for (std::int32_t e = 1; e <= 5; ++e) {
         if (IsElementBreaking(uid, e)) continue;
-        const double rem = ReadVanillaEpSlot(rt, entity, e);
-        const double ratio = std::clamp(rem / max_ep, 0.0, 1.0);
-        if (!min_ratio.has_value() || ratio < *min_ratio) {
-            min_ratio = ratio;
+        const FP rem_fp = ReadVanillaEpSlotFp(rt, entity, e);
+        const FP ratio_fp = FP::Clamp(FP::Div(rem_fp, max_ep_fp), FP::Zero(), FP::One());
+        if (!min_ratio.has_value() || ratio_fp < *min_ratio) {
+            min_ratio = ratio_fp;
         }
     }
     if (const auto custom_min =
-            ComputeMinCustomEpRatio(rt, entity, uid, healable_only, /*skip_in_recovery=*/true)) {
+            ComputeMinCustomEpRatioFp(rt, entity, uid, healable_only, /*skip_in_recovery=*/true)) {
         if (!min_ratio.has_value() || *custom_min < *min_ratio) {
             min_ratio = *custom_min;
         }
@@ -722,9 +1043,16 @@ std::optional<double> CustomEpSystem::ComputeMinNonBreakingEpRatio(Runtime& rt, 
     return min_ratio;
 }
 
-std::optional<double> CustomEpSystem::ComputeMinCustomEpRatio(Runtime& rt, Object* entity,
-                                                              std::uint32_t uid, bool healable_only,
-                                                              bool skip_in_recovery) const {
+std::optional<double> CustomEpSystem::ComputeMinNonBreakingEpRatio(Runtime& rt, Object* entity,
+                                                                   std::uint32_t uid,
+                                                                   bool healable_only) const {
+    const auto r = ComputeMinNonBreakingEpRatioFp(rt, entity, uid, healable_only);
+    return r.has_value() ? std::optional<double>(r->AsDouble()) : std::nullopt;
+}
+
+std::optional<FP> CustomEpSystem::ComputeMinCustomEpRatioFp(Runtime& rt, Object* entity,
+                                                            std::uint32_t uid, bool healable_only,
+                                                            bool skip_in_recovery) const {
     if (uid == 0 || defs_by_id_.empty()) return std::nullopt;
     const auto it = entities_.find(uid);
     if (it == entities_.end() || it->second.custom_bars.empty()) return std::nullopt;
@@ -736,7 +1064,7 @@ std::optional<double> CustomEpSystem::ComputeMinCustomEpRatio(Runtime& rt, Objec
         }
         return *live_max_opt;
     };
-    std::optional<double> min_ratio;
+    std::optional<FP> min_ratio;
     for (const auto& [cid, slot] : it->second.custom_bars) {
         if (!slot.initialized) continue;
         const auto* def = FindElementDef(cid);
@@ -753,13 +1081,20 @@ std::optional<double> CustomEpSystem::ComputeMinCustomEpRatio(Runtime& rt, Objec
                 cap = live_max;
             }
         }
-        const double ratio =
-            (cap.raw > 0) ? std::clamp(rem.AsDouble() / cap.AsDouble(), 0.0, 1.0) : 1.0;
+        const FP ratio =
+            (cap.raw > 0) ? FP::Clamp(FP::Div(rem, cap), FP::Zero(), FP::One()) : FP::One();
         if (!min_ratio.has_value() || ratio < *min_ratio) {
             min_ratio = ratio;
         }
     }
     return min_ratio;
+}
+
+std::optional<double> CustomEpSystem::ComputeMinCustomEpRatio(Runtime& rt, Object* entity,
+                                                              std::uint32_t uid, bool healable_only,
+                                                              bool skip_in_recovery) const {
+    const auto r = ComputeMinCustomEpRatioFp(rt, entity, uid, healable_only, skip_in_recovery);
+    return r.has_value() ? std::optional<double>(r->AsDouble()) : std::nullopt;
 }
 
 bool CustomEpSystem::AreCustomBarsFull(Runtime& rt, Object* entity, std::uint32_t uid) const {
@@ -989,21 +1324,21 @@ void CustomEpSystem::TriggerCustomBreak(Runtime& rt, Object* entity, Object* sou
         }
     }
 
-    Object* buff_container = nullptr;
     try {
-        buff_container = rt.Call(entity, "get_buffContainer");
-        if (buff_container) {
+        if (Object* buff_container = rt.Call(entity, "get_buffContainer")) {
             const bool strict_start = indep && !rules_.retrigger_active_break_listeners;
             std::optional<ScopedBreakEvent> guard;
             if (strict_start) {
                 guard.emplace(break_event_stack_,
-                              BreakEventFrame{uid, def.element_id, false, false, true, false});
+                              BreakEventFrame{uid, def.element_id, false, false, false, true, false});
             }
             rt.Call(buff_container, "OnBeforeEPBreakStart");
         }
     } catch (const std::exception& e) {
         RecordError("TriggerCustomBreak.BeforeStart", e.what());
     }
+
+    if (!IsEntityAlive(rt, entity) || !entities_.contains(uid)) return;
 
     // Spawn configured break buffs with `ep_break_duration` blackboard (matching `_CreateBrokenBuff`).
     std::vector<std::uint32_t> spawned_uids;
@@ -1022,6 +1357,7 @@ void CustomEpSystem::TriggerCustomBreak(Runtime& rt, Object* entity, Object* sou
         Object* src = source ? source : entity;
         for (const auto& bkey : buff_keys) {
             if (bkey.empty()) continue;
+            if (!IsEntityAlive(rt, entity) || !entities_.contains(uid)) break;
             try {
                 Object* b = nullptr;
                 if (Object* bd = inj.FindCustomBuffData(rt, bkey)) {
@@ -1033,6 +1369,10 @@ void CustomEpSystem::TriggerCustomBreak(Runtime& rt, Object* entity, Object* sou
                     b = rt.Call(entity, rt.FindBoundMethod(native::MethodId::EntityAddBuffById), args);
                 }
                 if (b) {
+                    if (rt.HasField(rt.GetObjectClass(b), "m_isEpBreakBuff")) {
+                        bool is_ep_brk = true;
+                        rt.SetField(b, "m_isEpBreakBuff", &is_ep_brk, sizeof(is_ep_brk));
+                    }
                     const std::uint32_t buid = ReadUid(rt, b);
                     if (buid != 0) spawned_uids.push_back(buid);
                 }
@@ -1041,6 +1381,9 @@ void CustomEpSystem::TriggerCustomBreak(Runtime& rt, Object* entity, Object* sou
             }
         }
     }
+
+    if (!IsEntityAlive(rt, entity) || !entities_.contains(uid)) return;
+
     if (auto it = entities_.find(uid); it != entities_.end()) {
         if (auto cit = it->second.custom_bars.find(def.element_id); cit != it->second.custom_bars.end()) {
             cit->second.buff_uids = std::move(spawned_uids);
@@ -1086,13 +1429,15 @@ void CustomEpSystem::TriggerCustomBreak(Runtime& rt, Object* entity, Object* sou
         }
     }
 
+    if (!IsEntityAlive(rt, entity) || !entities_.contains(uid)) return;
+
     try {
-        if (buff_container) {
+        if (Object* buff_container = rt.Call(entity, "get_buffContainer")) {
             const bool strict_start = indep && !rules_.retrigger_active_break_listeners;
             std::optional<ScopedBreakEvent> guard;
             if (strict_start) {
                 guard.emplace(break_event_stack_,
-                              BreakEventFrame{uid, def.element_id, false, false, true, false});
+                              BreakEventFrame{uid, def.element_id, false, false, false, true, false});
             }
             rt.Call(buff_container, "OnEPBreakStart");
         }
@@ -1106,7 +1451,7 @@ void CustomEpSystem::TriggerCustomBreak(Runtime& rt, Object* entity, Object* sou
         bus_->NotifyElementBreak(ep_ctrl, def.element_id, false);
     }
 
-    if (total_dur_fp.raw <= 0) {
+    if (total_dur_fp.raw <= 0 && IsEntityAlive(rt, entity) && entities_.contains(uid)) {
         FinishCustomBreakSlot(rt, entity, uid, def.element_id);
     }
 }
@@ -1142,22 +1487,24 @@ void CustomEpSystem::SyncPrimaryVanillaController(Runtime& rt, Object* ep_contro
 }
 
 void CustomEpSystem::FinishVanillaBreakSlot(Runtime& rt, Object* ep_controller, Object* owner,
-                                            std::uint32_t uid, EntityEpState& state,
-                                            std::int32_t elem_id, FP max_ep_fp) {
+                                            std::uint32_t uid, std::int32_t elem_id, FP max_ep_fp) {
     if (!bus_ || elem_id < 1 || elem_id > 5) return;
-    auto& slot = state.vanilla_breaks[static_cast<std::size_t>(elem_id)];
-    if (!slot.in_recovery) return;
-
-    const bool any_other = IsAnyOtherBreakActive(state, elem_id);
+    bool any_other = false;
+    {
+        auto it = entities_.find(uid);
+        if (it == entities_.end()) return;
+        if (!it->second.vanilla_breaks[static_cast<std::size_t>(elem_id)].in_recovery) return;
+        any_other = IsAnyOtherBreakActive(it->second, elem_id);
+    }
 
     // Restore ONLY this element's bar in m_epArray (never touches other concurrent bars).
     bus_->InvokeOriginalSetEpInternal(owner, max_ep_fp, true, elem_id);
+    if (!IsEntityAlive(rt, owner) || !entities_.contains(uid)) return;
 
     if (any_other) {
         // Scheme 2A partial finish:
         // 1. Keep slot.in_recovery == true while firing OnBeforeEPBreakFinish under BeforeFinish(elem_id, partial=true).
-        //    Type-filtered listeners (e.g., cello_e_002_weak[element]) match ONLY elem_id;
-        //    unfiltered listeners (e.g., nymph_t_1[ep_damage]) are deferred until the last break ends.
+        //    Type-filtered listeners match ONLY elem_id; unfiltered listeners defer until last break ends.
         if (ep_controller && rt.HasField(rt.GetObjectClass(ep_controller), "recoveryType")) {
             std::int32_t el = elem_id;
             rt.SetField(ep_controller, "recoveryType", &el, sizeof(el));
@@ -1165,24 +1512,36 @@ void CustomEpSystem::FinishVanillaBreakSlot(Runtime& rt, Object* ep_controller, 
         {
             ScopedBreakEvent scope(
                 break_event_stack_,
-                BreakEventFrame{uid, elem_id, /*is_before_finish=*/true, /*partial_finish=*/true,
-                                false, false});
+                BreakEventFrame{uid, elem_id, /*is_before_finish=*/true, /*is_finish=*/false,
+                                /*partial_finish=*/true, false, false});
             CallBuffContainerBeforeEpBreakFinish(rt, owner);
         }
 
-        // 2. Flip ONLY this slot off, sync controller mirror to remaining active vanilla breaks.
-        if (auto it = entities_.find(uid); it != entities_.end()) {
-            auto& live_slot = it->second.vanilla_breaks[static_cast<std::size_t>(elem_id)];
+        // 2. Re-lookup & flip ONLY this slot off; sync controller mirror to remaining active vanilla breaks.
+        auto it_post = entities_.find(uid);
+        if (it_post == entities_.end() || !IsEntityAlive(rt, owner)) {
+            return;
+        }
+        {
+            auto& live_slot = it_post->second.vanilla_breaks[static_cast<std::size_t>(elem_id)];
             live_slot.in_recovery = false;
             live_slot.total_fp = FP::Zero();
             live_slot.elapsed_fp = FP::Zero();
             live_slot.buff_uids.clear();
-            RebuildControllerBreakBuffList(rt, ep_controller, owner, it->second);
-            SyncPrimaryVanillaController(rt, ep_controller, it->second);
+            RebuildControllerBreakBuffList(rt, ep_controller, owner, it_post->second);
+            SyncPrimaryVanillaController(rt, ep_controller, it_post->second);
         }
 
-        // 3. Emit per-element Entity.Event(43) and BattleHookBus elementBreakEnd; defer OnEPBreakFinish!
+        // 3. Emit per-element Entity.Event(43), run element-bound OnEPBreakFinish under partial_finish=true,
+        //    and notify BattleHookBus elementBreakEnd.
         EmitEntityEpEvent(rt, owner, kEntityEventOnEpBreakFinish, elem_id);
+        if (IsEntityAlive(rt, owner)) {
+            ScopedBreakEvent scope(
+                break_event_stack_,
+                BreakEventFrame{uid, elem_id, /*is_before_finish=*/false, /*is_finish=*/true,
+                                /*partial_finish=*/true, false, false});
+            CallBuffContainerEpBreakFinish(rt, owner);
+        }
         bus_->NotifyElementBreakEnd(ep_controller, elem_id);
         return;
     }
@@ -1192,23 +1551,26 @@ void CustomEpSystem::FinishVanillaBreakSlot(Runtime& rt, Object* ep_controller, 
         std::int32_t el = elem_id;
         rt.SetField(ep_controller, "recoveryType", &el, sizeof(el));
     }
-    slot.in_recovery = false;
-    slot.total_fp = FP::Zero();
-    slot.elapsed_fp = FP::Zero();
-    slot.buff_uids.clear();
 
     const bool ctrl_flag =
         ep_controller && rt.HasField(rt.GetObjectClass(ep_controller), "m_isInBreakRecovery") &&
         rt.GetField<bool>(ep_controller, "m_isInBreakRecovery");
     if (ctrl_flag) {
+        if (auto it = entities_.find(uid); it != entities_.end()) {
+            auto& slot = it->second.vanilla_breaks[static_cast<std::size_t>(elem_id)];
+            slot.in_recovery = false;
+            slot.total_fp = FP::Zero();
+            slot.elapsed_fp = FP::Zero();
+            slot.buff_uids.clear();
+        }
         // set_isInBreakRecovery(false) runs:
-        //   OnBeforeEPBreakFinish (while m_isInBreakRecovery==true -> scope active!) ->
-        //   m_isInBreakRecovery=false (scope auto-deactivates!) -> Event(43, elem_id) ->
-        //   OnEPBreakFinish() -> m_epBreakElementBuffs.Clear().
+        //   OnBeforeEPBreakFinish (while m_isInBreakRecovery==true -> BeforeFinish scope active) ->
+        //   m_isInBreakRecovery=false (BeforeFinish deactivates; OnEPBreakFinish filter activates) ->
+        //   Event(43, elem_id) -> OnEPBreakFinish() -> m_epBreakElementBuffs.Clear().
         ScopedBreakEvent scope(
             break_event_stack_,
-            BreakEventFrame{uid, elem_id, /*is_before_finish=*/true, /*partial_finish=*/false,
-                            false, /*via_set_recovery_false=*/true});
+            BreakEventFrame{uid, elem_id, /*is_before_finish=*/true, /*is_finish=*/true,
+                            /*partial_finish=*/false, false, /*via_set_recovery_false=*/true});
         try {
             bool flag = false;
             std::array<void*, 1> args{&flag};
@@ -1218,15 +1580,33 @@ void CustomEpSystem::FinishVanillaBreakSlot(Runtime& rt, Object* ep_controller, 
             RecordError("FinishVanillaBreakSlot.SetRecoveryFalse", e.what());
         }
     } else {
+        // Keep slot.in_recovery == true until AFTER OnBeforeEPBreakFinish so isInEpBreakRecovery stays true.
         {
             ScopedBreakEvent scope(
                 break_event_stack_,
-                BreakEventFrame{uid, elem_id, /*is_before_finish=*/true, /*partial_finish=*/false,
-                                false, false});
+                BreakEventFrame{uid, elem_id, /*is_before_finish=*/true, /*is_finish=*/false,
+                                /*partial_finish=*/false, false, false});
             CallBuffContainerBeforeEpBreakFinish(rt, owner);
         }
+        auto it_post = entities_.find(uid);
+        if (it_post == entities_.end() || !IsEntityAlive(rt, owner)) {
+            return;
+        }
+        {
+            auto& live_slot = it_post->second.vanilla_breaks[static_cast<std::size_t>(elem_id)];
+            live_slot.in_recovery = false;
+            live_slot.total_fp = FP::Zero();
+            live_slot.elapsed_fp = FP::Zero();
+            live_slot.buff_uids.clear();
+        }
         EmitEntityEpEvent(rt, owner, kEntityEventOnEpBreakFinish, elem_id);
-        CallBuffContainerEpBreakFinish(rt, owner);
+        if (IsEntityAlive(rt, owner)) {
+            ScopedBreakEvent scope(
+                break_event_stack_,
+                BreakEventFrame{uid, elem_id, /*is_before_finish=*/false, /*is_finish=*/true,
+                                /*partial_finish=*/false, false, false});
+            CallBuffContainerEpBreakFinish(rt, owner);
+        }
     }
 
     if (auto it = entities_.find(uid); it != entities_.end()) {
@@ -1237,32 +1617,45 @@ void CustomEpSystem::FinishVanillaBreakSlot(Runtime& rt, Object* ep_controller, 
 
 void CustomEpSystem::FinishCustomBreakSlot(Runtime& rt, Object* entity, std::uint32_t uid,
                                            std::int32_t cid) {
-    auto it = entities_.find(uid);
-    if (it == entities_.end()) return;
-    auto cit = it->second.custom_bars.find(cid);
-    if (cit == it->second.custom_bars.end() || !cit->second.in_recovery) return;
+    bool indep = false;
+    bool any_other = false;
+    {
+        auto it = entities_.find(uid);
+        if (it == entities_.end()) return;
+        auto cit = it->second.custom_bars.find(cid);
+        if (cit == it->second.custom_bars.end() || !cit->second.in_recovery) return;
+        indep = IsIndependentBars(rt, entity, uid);
+        any_other = indep ? IsAnyOtherBreakActive(it->second, cid) : false;
+    }
 
-    const bool indep = IsIndependentBars(rt, entity, uid);
-    const bool any_other = indep ? IsAnyOtherBreakActive(it->second, cid) : false;
     Object* ep_ctrl = ReadFieldObj(rt, entity, "m_epController");
 
     if (any_other) {
         {
             ScopedBreakEvent scope(
                 break_event_stack_,
-                BreakEventFrame{uid, cid, /*is_before_finish=*/true, /*partial_finish=*/true,
-                                false, false});
+                BreakEventFrame{uid, cid, /*is_before_finish=*/true, /*is_finish=*/false,
+                                /*partial_finish=*/true, false, false});
             CallBuffContainerBeforeEpBreakFinish(rt, entity);
         }
-        if (auto it_post = entities_.find(uid); it_post != entities_.end()) {
-            if (auto cit_post = it_post->second.custom_bars.find(cid);
-                cit_post != it_post->second.custom_bars.end()) {
-                cit_post->second.remaining_fp = cit_post->second.max_ep_fp;
-                cit_post->second.in_recovery = false;
-                cit_post->second.total_fp = FP::Zero();
-                cit_post->second.elapsed_fp = FP::Zero();
-                cit_post->second.buff_uids.clear();
-            }
+        auto it_post = entities_.find(uid);
+        if (it_post == entities_.end() || !IsEntityAlive(rt, entity)) {
+            return;
+        }
+        if (auto cit_post = it_post->second.custom_bars.find(cid);
+            cit_post != it_post->second.custom_bars.end()) {
+            cit_post->second.remaining_fp = cit_post->second.max_ep_fp;
+            cit_post->second.in_recovery = false;
+            cit_post->second.total_fp = FP::Zero();
+            cit_post->second.elapsed_fp = FP::Zero();
+            cit_post->second.buff_uids.clear();
+        }
+        if (IsEntityAlive(rt, entity)) {
+            ScopedBreakEvent scope(
+                break_event_stack_,
+                BreakEventFrame{uid, cid, /*is_before_finish=*/false, /*is_finish=*/true,
+                                /*partial_finish=*/true, false, false});
+            CallBuffContainerEpBreakFinish(rt, entity);
         }
         if (bus_) {
             bus_->NotifyElementBreakEnd(ep_ctrl, cid);
@@ -1275,24 +1668,24 @@ void CustomEpSystem::FinishCustomBreakSlot(Runtime& rt, Object* entity, std::uin
         indep && ep_ctrl && rt.HasField(rt.GetObjectClass(ep_ctrl), "m_isInBreakRecovery") &&
         rt.GetField<bool>(ep_ctrl, "m_isInBreakRecovery");
 
-    cit->second.remaining_fp = cit->second.max_ep_fp;
-    cit->second.in_recovery = false;
-    cit->second.total_fp = FP::Zero();
-    cit->second.elapsed_fp = FP::Zero();
-    cit->second.buff_uids.clear();
-    if (!indep) {
-        SyncOtherBarsDuringCustomBreak(rt, entity, uid, cid, FP::One());
-    }
-
     if (ctrl_flag) {
+        if (auto it = entities_.find(uid); it != entities_.end()) {
+            if (auto cit = it->second.custom_bars.find(cid); cit != it->second.custom_bars.end()) {
+                cit->second.remaining_fp = cit->second.max_ep_fp;
+                cit->second.in_recovery = false;
+                cit->second.total_fp = FP::Zero();
+                cit->second.elapsed_fp = FP::Zero();
+                cit->second.buff_uids.clear();
+            }
+        }
         if (rt.HasField(rt.GetObjectClass(ep_ctrl), "recoveryType")) {
             std::int32_t none_type = 0;
             rt.SetField(ep_ctrl, "recoveryType", &none_type, sizeof(none_type));
         }
         ScopedBreakEvent scope(
             break_event_stack_,
-            BreakEventFrame{uid, cid, /*is_before_finish=*/true, /*partial_finish=*/false,
-                            false, /*via_set_recovery_false=*/true});
+            BreakEventFrame{uid, cid, /*is_before_finish=*/true, /*is_finish=*/true,
+                            /*partial_finish=*/false, false, /*via_set_recovery_false=*/true});
         try {
             bool flag = false;
             std::array<void*, 1> args{&flag};
@@ -1301,14 +1694,36 @@ void CustomEpSystem::FinishCustomBreakSlot(Runtime& rt, Object* entity, std::uin
             RecordError("FinishCustomBreakSlot.SetRecoveryFalse", e.what());
         }
     } else {
+        // Keep slot.in_recovery == true until AFTER OnBeforeEPBreakFinish so isInEpBreakRecovery stays true.
         {
             ScopedBreakEvent scope(
                 break_event_stack_,
-                BreakEventFrame{uid, cid, /*is_before_finish=*/true, /*partial_finish=*/false,
-                                false, false});
+                BreakEventFrame{uid, cid, /*is_before_finish=*/true, /*is_finish=*/false,
+                                /*partial_finish=*/false, false, false});
             CallBuffContainerBeforeEpBreakFinish(rt, entity);
         }
-        CallBuffContainerEpBreakFinish(rt, entity);
+        auto it_post = entities_.find(uid);
+        if (it_post == entities_.end() || !IsEntityAlive(rt, entity)) {
+            return;
+        }
+        if (auto cit_post = it_post->second.custom_bars.find(cid);
+            cit_post != it_post->second.custom_bars.end()) {
+            cit_post->second.remaining_fp = cit_post->second.max_ep_fp;
+            cit_post->second.in_recovery = false;
+            cit_post->second.total_fp = FP::Zero();
+            cit_post->second.elapsed_fp = FP::Zero();
+            cit_post->second.buff_uids.clear();
+        }
+        if (!indep) {
+            SyncOtherBarsDuringCustomBreak(rt, entity, uid, cid, FP::One());
+        }
+        if (IsEntityAlive(rt, entity)) {
+            ScopedBreakEvent scope(
+                break_event_stack_,
+                BreakEventFrame{uid, cid, /*is_before_finish=*/false, /*is_finish=*/true,
+                                /*partial_finish=*/false, false, false});
+            CallBuffContainerEpBreakFinish(rt, entity);
+        }
     }
 
     if (bus_) {
@@ -1349,15 +1764,16 @@ void CustomEpSystem::TickCustomBars(Runtime& rt, Object* entity, std::uint32_t u
     }
 }
 
-void CustomEpSystem::SubtractBuffRemainingTimes(Runtime& rt, Object* owner,
-                                                std::vector<std::uint32_t>& buff_uids, FP delta_fp) {
-    if (!owner || buff_uids.empty()) return;
+std::vector<std::uint32_t> CustomEpSystem::SubtractBuffRemainingTimes(
+    Runtime& rt, Object* owner, std::vector<std::uint32_t> buff_uids, FP delta_fp) {
+    std::vector<std::uint32_t> alive_uids;
+    if (!owner || buff_uids.empty()) return alive_uids;
     try {
         Object* bc = rt.Call(owner, "get_buffContainer");
-        if (!bc) return;
-        std::vector<std::uint32_t> alive_uids;
+        if (!bc) return alive_uids;
         alive_uids.reserve(buff_uids.size());
         for (std::uint32_t buid : buff_uids) {
+            if (!IsEntityAlive(rt, owner)) break;
             std::uint32_t u = buid;
             std::array<void*, 1> ga{&u};
             Object* b = rt.Call(bc, rt.FindBoundMethod(native::MethodId::BuffContainerGetBuffByUid), ga);
@@ -1366,14 +1782,14 @@ void CustomEpSystem::SubtractBuffRemainingTimes(Runtime& rt, Object* owner,
             FP d = delta_fp;
             std::array<void*, 1> sa{&d};
             rt.Call(b, rt.FindBoundMethod(native::MethodId::BuffSubtractRemainingTime), sa);
-            if (UnboxOr<bool>(rt, rt.Call(b, "get_isValid"), false)) {
+            if (IsEntityAlive(rt, owner) && UnboxOr<bool>(rt, rt.Call(b, "get_isValid"), false)) {
                 alive_uids.push_back(buid);
             }
         }
-        buff_uids = std::move(alive_uids);
     } catch (const std::exception& e) {
         RecordError("SubtractBuffRemainingTimes", e.what());
     }
+    return alive_uids;
 }
 
 // ============================================================================
@@ -1486,6 +1902,49 @@ bool CustomEpSystem::OnOverrideBuffBeforeEpBreakFinish(Object* buff) {
     return true;
 }
 
+bool CustomEpSystem::OnOverrideBuffEpBreakFinish(Object* buff) {
+    if (break_event_stack_.empty() || !bus_ || !bus_->Runtime() || !buff) return false;
+    const auto& top = break_event_stack_.back();
+    if (!top.is_finish) return false;
+
+    auto& rt = *bus_->Runtime();
+    Object* owner = nullptr;
+    if (const auto* get_owner = rt.TryFindMethod(buff, "get_owner", 0)) {
+        owner = rt.Call(buff, get_owner);
+    }
+    const std::uint32_t owner_uid = ReadUid(rt, owner);
+    if (owner_uid != top.uid) return false;
+    if (top.via_set_recovery_false && IsVanillaBreakingRaw(rt, owner)) return false;
+
+    // Fast path: if this buff has no ON_EP_BREAK_FINISH (70) actions, let original no-op run.
+    Object* outer = ReadFieldObj(rt, buff, "m_actions");
+    if (!outer || rt.ArrayLength(outer) <= static_cast<std::size_t>(kBuffEventOnEpBreakFinish)) {
+        return false;
+    }
+    Object* finish_actions = rt.ArrayGetValue(outer, static_cast<std::size_t>(kBuffEventOnEpBreakFinish));
+    if (!finish_actions || rt.ArrayLength(finish_actions) == 0) {
+        return false;
+    }
+
+    const std::int32_t bound_elem = ResolveBuffSingleStartElementFilter(rt, buff);
+    if (top.partial_finish) {
+        // Partial finish of E: allow ONLY buffs whose start-event filter uniquely binds to E.
+        if (bound_elem == top.elem_id) {
+            return false;
+        }
+        ++ep_break_finish_skipped_;
+        return true;
+    }
+
+    // Final finish of E: allow unfiltered buffs (0) AND E-bound buffs (== E);
+    // skip buffs uniquely bound to a DIFFERENT element E' != E (already finished on partial finish).
+    if (bound_elem != 0 && bound_elem != top.elem_id) {
+        ++ep_break_finish_skipped_;
+        return true;
+    }
+    return false;
+}
+
 bool CustomEpSystem::OnOverrideDoApplyModifier(Object* entity, Modifier* mod, bool force,
                                                bool& out_applied) {
     if (!bus_ || !bus_->Runtime() || !entity || !mod) return false;
@@ -1527,12 +1986,11 @@ bool CustomEpSystem::OnOverrideDoApplyModifier(Object* entity, Modifier* mod, bo
         return true;
     }
 
-    const FP before_fp = slot.remaining_fp;
-    const FP raw_after_fp = before_fp - dmg_fp;
+    const FP pre_check_fp = slot.remaining_fp - dmg_fp;
     const std::int32_t elem_id = mod->element_type;
 
     // Gap 4: Fire BuffContainer.OnBeforeTrySetEpZero() BEFORE clamping/writing/triggering break.
-    if (raw_after_fp.raw <= 0) {
+    if (pre_check_fp.raw <= 0) {
         ++on_before_try_set_ep_zero_calls_;
         try {
             if (Object* bc = rt.Call(entity, "get_buffContainer")) {
@@ -1543,6 +2001,10 @@ bool CustomEpSystem::OnOverrideDoApplyModifier(Object* entity, Modifier* mod, bo
         }
     }
 
+    if (!IsEntityAlive(rt, entity)) {
+        out_applied = false;
+        return true;
+    }
     auto it_post = entities_.find(uid);
     if (it_post == entities_.end()) {
         out_applied = true;
@@ -1554,9 +2016,16 @@ bool CustomEpSystem::OnOverrideDoApplyModifier(Object* entity, Modifier* mod, bo
         return true;
     }
     auto& slot_post = cit_post->second;
+    if (!force && slot_post.in_recovery) {
+        out_applied = false;
+        return true;
+    }
+    // Preserve any EP mutation performed inside OnBeforeTrySetEpZero!
+    const FP cur_before_fp = slot_post.remaining_fp;
+    const FP raw_after_fp = cur_before_fp - dmg_fp;
     const FP after_fp = FP::Clamp(raw_after_fp, FP::Zero(), slot_post.max_ep_fp);
     slot_post.remaining_fp = after_fp;
-    const FP delta_fp = after_fp - before_fp;  // negative
+    const FP delta_fp = after_fp - cur_before_fp;  // negative
     slot_post.total_damage_taken += (-delta_fp.AsDouble());
     if (delta_fp.raw < 0) {
         slot_post.pending_hit_anim = true;
@@ -1581,12 +2050,17 @@ void CustomEpSystem::OnAfterDoApplyModifier(Object* entity, Modifier* mod, bool 
     const std::uint32_t uid = ReadUid(rt, entity);
     if (uid == 0) return;
 
-    // Track latest vanilla EP hit for deterministic HUD carousel hold feedback.
+    // Track latest vanilla EP hit for deterministic HUD carousel hold & hit animation feedback.
     if (in_out_applied && mod->delta_type == static_cast<std::int32_t>(ModifierDeltaType::Minus) &&
         mod->element_type >= 1 && mod->element_type <= 5 && IsIndependentBars(rt, entity, uid)) {
+        if (!IsEntityAlive(rt, entity)) return;
         auto& st = entities_[uid];
         if (st.entity_id.empty()) st.entity_id = ReadEntityId(rt, entity);
-        if (st.entity_side == 0) st.entity_side = ReadEntitySideRaw(rt, entity);
+        st.entity_side = ReadEntitySideRaw(rt, entity);
+        auto& vslot = st.vanilla_breaks[static_cast<std::size_t>(mod->element_type)];
+        if (!vslot.in_recovery && (mod->real_delta.raw < 0 || mod->m_value.raw > 0)) {
+            vslot.pending_hit_anim = true;
+        }
         NoteSlotEvent(st, mod->element_type, ReadLogicalFrame(rt));
         return;
     }
@@ -1666,6 +2140,7 @@ void CustomEpSystem::OnAfterSetAllEpInternal(Object* entity, FP value, bool forc
     const FP progress =
         (max_ep.raw > 0) ? FP::Clamp(FP::Div(value, max_ep), FP::Zero(), FP::One()) : FP::One();
 
+    bool cleared_any_custom = false;
     for (auto& [cid, slot] : it->second.custom_bars) {
         if (!slot.initialized) continue;
         if (force && value >= max_ep && slot.in_recovery) {
@@ -1673,6 +2148,7 @@ void CustomEpSystem::OnAfterSetAllEpInternal(Object* entity, FP value, bool forc
             slot.total_fp = FP::Zero();
             slot.elapsed_fp = FP::Zero();
             slot.buff_uids.clear();
+            cleared_any_custom = true;
         }
         if (!slot.in_recovery) {
             slot.remaining_fp =
@@ -1682,7 +2158,10 @@ void CustomEpSystem::OnAfterSetAllEpInternal(Object* entity, FP value, bool forc
     }
 
     if (indep && force && value >= max_ep) {
-        // External forced full cleanse/phase reset: clear stale vanilla concurrent break slots.
+        // External forced full cleanse/phase reset: clear stale vanilla concurrent break slots
+        // and release EPController.m_isInBreakRecovery so entity is never locked in recovery.
+        bool cleared_any_vanilla = false;
+        std::int32_t last_cleared_elem = 0;
         for (std::int32_t e = 1; e <= 5; ++e) {
             auto& vslot = it->second.vanilla_breaks[static_cast<std::size_t>(e)];
             if (vslot.in_recovery) {
@@ -1690,10 +2169,35 @@ void CustomEpSystem::OnAfterSetAllEpInternal(Object* entity, FP value, bool forc
                 vslot.total_fp = FP::Zero();
                 vslot.elapsed_fp = FP::Zero();
                 vslot.buff_uids.clear();
+                cleared_any_vanilla = true;
+                last_cleared_elem = e;
             }
         }
         if (Object* ep_ctrl = ReadFieldObj(rt, entity, "m_epController")) {
             SyncPrimaryVanillaController(rt, ep_ctrl, it->second);
+            const bool ctrl_flag =
+                rt.HasField(rt.GetObjectClass(ep_ctrl), "m_isInBreakRecovery") &&
+                rt.GetField<bool>(ep_ctrl, "m_isInBreakRecovery");
+            if ((cleared_any_vanilla || cleared_any_custom) && ctrl_flag &&
+                !IsAnyElementBreaking(uid)) {
+                try {
+                    std::optional<ScopedBreakEvent> guard;
+                    if (last_cleared_elem != 0) {
+                        guard.emplace(
+                            break_event_stack_,
+                            BreakEventFrame{uid, last_cleared_elem, /*is_before_finish=*/true,
+                                            /*is_finish=*/true, /*partial_finish=*/false, false,
+                                            /*via_set_recovery_false=*/true});
+                    }
+                    bool flag = false;
+                    std::array<void*, 1> args{&flag};
+                    rt.Call(ep_ctrl,
+                            rt.FindBoundMethod(native::MethodId::EpControllerSetInBreakRecovery),
+                            args);
+                } catch (const std::exception& e) {
+                    RecordError("OnAfterSetAllEpInternal.SetRecoveryFalse", e.what());
+                }
+            }
         }
     }
 }
@@ -1745,15 +2249,15 @@ bool CustomEpSystem::OnOverrideElementBreak(Object* ep_controller, std::int32_t 
         return true;
     }
 
-    auto& state = entities_[uid];
-    if (state.entity_id.empty()) state.entity_id = ReadEntityId(rt, owner);
-    if (state.entity_side == 0) state.entity_side = ReadEntitySideRaw(rt, owner);
-    SeedExistingVanillaBreakIfNeeded(rt, ep_controller, state);
-
-    auto& slot = state.vanilla_breaks[static_cast<std::size_t>(element_type)];
-    if (slot.in_recovery) {
-        out_was_in_break = true;
-        return true;
+    {
+        auto& state = entities_[uid];
+        if (state.entity_id.empty()) state.entity_id = ReadEntityId(rt, owner);
+        state.entity_side = ReadEntitySideRaw(rt, owner);
+        SeedExistingVanillaBreakIfNeeded(rt, ep_controller, state);
+        if (state.vanilla_breaks[static_cast<std::size_t>(element_type)].in_recovery) {
+            out_was_in_break = true;
+            return true;
+        }
     }
 
     out_was_in_break = false;
@@ -1776,30 +2280,32 @@ bool CustomEpSystem::OnOverrideElementBreak(Object* ep_controller, std::int32_t 
         rt, rt.Call(ep_controller, rt.FindBoundMethod(native::MethodId::EpControllerGetBreakDuration), dur_args),
         10.0f);
 
-    bool had_active_vanilla = false;
-    for (std::int32_t e = 1; e <= 5; ++e) {
-        if (state.vanilla_breaks[static_cast<std::size_t>(e)].in_recovery) {
-            had_active_vanilla = true;
-            break;
+    if (!IsEntityAlive(rt, owner)) return true;
+    {
+        auto it = entities_.find(uid);
+        if (it == entities_.end()) return true;
+        bool had_active_vanilla = false;
+        for (std::int32_t e = 1; e <= 5; ++e) {
+            if (it->second.vanilla_breaks[static_cast<std::size_t>(e)].in_recovery) {
+                had_active_vanilla = true;
+                break;
+            }
         }
-    }
-    if (had_active_vanilla) {
-        ++total_concurrent_vanilla_breaks_;
+        if (had_active_vanilla) {
+            ++total_concurrent_vanilla_breaks_;
+        }
     }
 
     // 3. Set recoveryType + invoke BuffContainer.OnBeforeEPBreakStart() + _CreateBrokenBuff().
-    //    Setting recoveryType to the NEW element ensures new element's `_skipInEPBreakRecoveryCheck`
-    //    listeners fire while existing active elements also retrigger when retrigger_active_break_listeners==true.
+    //    NEVER hold EntityEpState& or VanillaBreakSlot& across managed calls!
     rt.SetField(ep_controller, "recoveryType", &el, sizeof(el));
-    Object* buff_container = nullptr;
     const bool strict_start = !rules_.retrigger_active_break_listeners;
     try {
-        buff_container = rt.Call(owner, "get_buffContainer");
-        if (buff_container) {
+        if (Object* buff_container = rt.Call(owner, "get_buffContainer")) {
             std::optional<ScopedBreakEvent> guard;
             if (strict_start) {
                 guard.emplace(break_event_stack_,
-                              BreakEventFrame{uid, element_type, false, false, true, false});
+                              BreakEventFrame{uid, element_type, false, false, false, true, false});
             }
             rt.Call(buff_container, "OnBeforeEPBreakStart");
         }
@@ -1807,6 +2313,26 @@ bool CustomEpSystem::OnOverrideElementBreak(Object* ep_controller, std::int32_t 
         RecordError("OnOverrideElementBreak.BeforeStart", e.what());
     }
 
+    if (!IsEntityAlive(rt, owner)) return true;
+    std::set<std::uint32_t> pre_excluded_buff_uids;
+    {
+        auto it = entities_.find(uid);
+        if (it == entities_.end()) return true;
+        if (it->second.vanilla_breaks[static_cast<std::size_t>(element_type)].in_recovery) {
+            out_was_in_break = true;
+            return true;
+        }
+        std::vector<std::uint32_t> pre_ctrl;
+        CopyBuffUidsFromControllerList(rt, ep_controller, pre_ctrl);
+        pre_excluded_buff_uids.insert(pre_ctrl.begin(), pre_ctrl.end());
+        for (std::int32_t e = 1; e <= 5; ++e) {
+            if (e == element_type) continue;
+            const auto& other = it->second.vanilla_breaks[static_cast<std::size_t>(e)];
+            pre_excluded_buff_uids.insert(other.buff_uids.begin(), other.buff_uids.end());
+        }
+    }
+
+    rt.SetField(ep_controller, "recoveryType", &el, sizeof(el));
     try {
         float dur_arg = duration;
         std::array<void*, 2> cb_args{break_data, &dur_arg};
@@ -1815,27 +2341,63 @@ bool CustomEpSystem::OnOverrideElementBreak(Object* ep_controller, std::int32_t 
         RecordError("OnOverrideElementBreak.CreateBrokenBuff", e.what());
     }
 
-    // 4. Record independent break slot WITHOUT calling SetAllEpInternal(0)!
-    slot.in_recovery = true;
-    slot.total_fp = FP::FromFloat(std::max(0.0f, duration));
-    slot.elapsed_fp = FP::Zero();
-    slot.break_seq = ++break_seq_counter_;
-    ++slot.break_count;
-    slot.pending_break_anim = true;
-    slot.pending_hit_anim = false;
-    NoteSlotEvent(state, element_type, ReadLogicalFrame(rt));
-    CopyBuffUidsFromControllerList(rt, ep_controller, slot.buff_uids);
-    RebuildControllerBreakBuffList(rt, ep_controller, owner, state);
+    // Re-lookup & verify survival after _CreateBrokenBuff (e.g. Fire/Sanity burst may kill owner).
+    if (!IsEntityAlive(rt, owner)) return true;
+    const FP total_dur_fp = FP::FromFloat(std::max(0.0f, duration));
+    {
+        auto it = entities_.find(uid);
+        if (it == entities_.end()) return true;
+        auto& state = it->second;
+        if (state.vanilla_breaks[static_cast<std::size_t>(element_type)].in_recovery) {
+            out_was_in_break = true;
+            return true;
+        }
+
+        // Exclude any buff UIDs from before _CreateBrokenBuff OR claimed by re-entrant nested breaks!
+        std::set<std::uint32_t> excluded = std::move(pre_excluded_buff_uids);
+        for (std::int32_t e = 1; e <= 5; ++e) {
+            if (e == element_type) continue;
+            const auto& other = state.vanilla_breaks[static_cast<std::size_t>(e)];
+            excluded.insert(other.buff_uids.begin(), other.buff_uids.end());
+        }
+        for (const auto& [cid, cslot] : state.custom_bars) {
+            (void)cid;
+            excluded.insert(cslot.buff_uids.begin(), cslot.buff_uids.end());
+        }
+
+        std::vector<std::uint32_t> ctrl_uids;
+        CopyBuffUidsFromControllerList(rt, ep_controller, ctrl_uids);
+        std::vector<std::uint32_t> owned_uids;
+        owned_uids.reserve(ctrl_uids.size());
+        for (std::uint32_t buid : ctrl_uids) {
+            if (buid != 0 && !excluded.contains(buid)) {
+                owned_uids.push_back(buid);
+            }
+        }
+
+        // 4. Record independent break slot WITHOUT calling SetAllEpInternal(0)!
+        auto& slot = state.vanilla_breaks[static_cast<std::size_t>(element_type)];
+        slot.in_recovery = true;
+        slot.total_fp = total_dur_fp;
+        slot.elapsed_fp = FP::Zero();
+        slot.break_seq = ++break_seq_counter_;
+        ++slot.break_count;
+        slot.pending_break_anim = true;
+        slot.pending_hit_anim = false;
+        slot.buff_uids = std::move(owned_uids);
+        NoteSlotEvent(state, element_type, ReadLogicalFrame(rt));
+        RebuildControllerBreakBuffList(rt, ep_controller, owner, state, /*preserve_existing=*/true);
+        SyncPrimaryVanillaController(rt, ep_controller, state);
+    }
 
     // Sync HUD controller fields & toggle m_isInBreakRecovery (without wiping other bars!).
-    SyncPrimaryVanillaController(rt, ep_controller, state);
     const bool already_flag = rt.GetField<bool>(ep_controller, "m_isInBreakRecovery");
     if (!already_flag) {
         try {
             std::optional<ScopedBreakEvent> guard;
             if (strict_start) {
                 guard.emplace(break_event_stack_,
-                              BreakEventFrame{uid, element_type, false, false, true, false});
+                              BreakEventFrame{uid, element_type, false, false, false, true, false});
             }
             bool t = true;
             std::array<void*, 1> args{&t};
@@ -1848,15 +2410,17 @@ bool CustomEpSystem::OnOverrideElementBreak(Object* ep_controller, std::int32_t 
         // Already in recovery from another concurrent element: emit Entity.Event(42, elem_id)
         // for HUD break animation AND dispatch BuffContainer.OnEPBreakStart().
         EmitEntityEpEvent(rt, owner, kEntityEventOnEpBreakStart, element_type);
-        if (buff_container) {
+        if (IsEntityAlive(rt, owner) && entities_.contains(uid)) {
             try {
-                std::optional<ScopedBreakEvent> guard;
-                if (strict_start) {
-                    guard.emplace(break_event_stack_,
-                                  BreakEventFrame{uid, element_type, false, false, true, false});
-                }
-                if (const auto* m = rt.TryFindMethod(buff_container, "OnEPBreakStart", 0)) {
-                    rt.Call(buff_container, m);
+                if (Object* buff_container = rt.Call(owner, "get_buffContainer")) {
+                    std::optional<ScopedBreakEvent> guard;
+                    if (strict_start) {
+                        guard.emplace(break_event_stack_,
+                                      BreakEventFrame{uid, element_type, false, false, false, true, false});
+                    }
+                    if (const auto* m = rt.TryFindMethod(buff_container, "OnEPBreakStart", 0)) {
+                        rt.Call(buff_container, m);
+                    }
                 }
             } catch (const std::exception& e) {
                 RecordError("OnOverrideElementBreak.ConcurrentStart", e.what());
@@ -1864,10 +2428,14 @@ bool CustomEpSystem::OnOverrideElementBreak(Object* ep_controller, std::int32_t 
         }
     }
 
+    // Re-lookup & verify survival after OnEPBreakStart / set_isInBreakRecovery(true).
+    if (!IsEntityAlive(rt, owner) || !entities_.contains(uid)) return true;
+
     // Immediate finish if duration <= 0 (matches _StartEPRecovery edge case).
-    if (slot.total_fp.raw <= 0) {
-        FinishVanillaBreakSlot(rt, ep_controller, owner, uid, state, element_type,
+    if (total_dur_fp.raw <= 0) {
+        FinishVanillaBreakSlot(rt, ep_controller, owner, uid, element_type,
                                ReadEntityMaxEpFp(rt, owner));
+        if (!IsEntityAlive(rt, owner) || !entities_.contains(uid)) return true;
     }
 
     // 5. Log BattleLogger.LogEpBreakModifier(srcChar, elementType) matching vanilla OnElementBreak.
@@ -1913,7 +2481,7 @@ bool CustomEpSystem::OnOverrideEpControllerTick(Object* ep_controller, FP delta_
         if (!in_rec) return true;
         auto& st = entities_[uid];
         if (st.entity_id.empty()) st.entity_id = ReadEntityId(rt, owner);
-        if (st.entity_side == 0) st.entity_side = ReadEntitySideRaw(rt, owner);
+        st.entity_side = ReadEntitySideRaw(rt, owner);
         SeedExistingVanillaBreakIfNeeded(rt, ep_controller, st);
         it = entities_.find(uid);
     }
@@ -1924,14 +2492,14 @@ bool CustomEpSystem::OnOverrideEpControllerTick(Object* ep_controller, FP delta_
 
     bool any_vanilla = false;
     for (std::int32_t e = 1; e <= 5; ++e) {
+        if (!IsEntityAlive(rt, owner)) break;
         auto it_cur = entities_.find(uid);
         if (it_cur == entities_.end()) break;
-        auto& state = it_cur->second;
-        auto& slot = state.vanilla_breaks[static_cast<std::size_t>(e)];
+        auto& slot = it_cur->second.vanilla_breaks[static_cast<std::size_t>(e)];
         if (!slot.in_recovery) continue;
         any_vanilla = true;
         if (slot.total_fp.raw <= 0) {
-            FinishVanillaBreakSlot(rt, ep_controller, owner, uid, state, e, max_ep_fp);
+            FinishVanillaBreakSlot(rt, ep_controller, owner, uid, e, max_ep_fp);
             continue;
         }
         slot.elapsed_fp = slot.elapsed_fp + step_fp;
@@ -1940,7 +2508,7 @@ bool CustomEpSystem::OnOverrideEpControllerTick(Object* ep_controller, FP delta_
             const FP val = FP::Clamp(FP::Mul(max_ep_fp, progress), FP::Zero(), max_ep_fp);
             bus_->InvokeOriginalSetEpInternal(owner, val, true, e);
         } else {
-            FinishVanillaBreakSlot(rt, ep_controller, owner, uid, state, e, max_ep_fp);
+            FinishVanillaBreakSlot(rt, ep_controller, owner, uid, e, max_ep_fp);
         }
     }
 
@@ -2007,12 +2575,23 @@ bool CustomEpSystem::OnOverrideEpReduceCooldown(Object* ep_controller, FP delta_
             if (slot.in_recovery) active_cids.push_back(cid);
         }
         for (std::int32_t cid : active_cids) {
-            auto it_cur = entities_.find(uid);
-            if (it_cur == entities_.end()) break;
-            auto cit = it_cur->second.custom_bars.find(cid);
-            if (cit == it_cur->second.custom_bars.end() || !cit->second.in_recovery) continue;
-            auto& slot = cit->second;
-            SubtractBuffRemainingTimes(rt, owner, slot.buff_uids, delta_seconds);
+            if (!IsEntityAlive(rt, owner)) break;
+            std::vector<std::uint32_t> uids_copy;
+            {
+                auto it_cur = entities_.find(uid);
+                if (it_cur == entities_.end()) break;
+                auto cit = it_cur->second.custom_bars.find(cid);
+                if (cit == it_cur->second.custom_bars.end() || !cit->second.in_recovery) continue;
+                uids_copy = cit->second.buff_uids;
+            }
+            auto alive_uids = SubtractBuffRemainingTimes(rt, owner, std::move(uids_copy), delta_seconds);
+            if (!IsEntityAlive(rt, owner)) break;
+            auto it_post = entities_.find(uid);
+            if (it_post == entities_.end()) break;
+            auto cit_post = it_post->second.custom_bars.find(cid);
+            if (cit_post == it_post->second.custom_bars.end() || !cit_post->second.in_recovery) continue;
+            auto& slot = cit_post->second;
+            slot.buff_uids = std::move(alive_uids);
             slot.total_fp = FP::Max(FP::Zero(), slot.total_fp - delta_seconds);
             if (slot.total_fp.raw <= 0 || slot.elapsed_fp >= slot.total_fp) {
                 FinishCustomBreakSlot(rt, owner, uid, cid);
@@ -2030,23 +2609,43 @@ bool CustomEpSystem::OnOverrideEpReduceCooldown(Object* ep_controller, FP delta_
         return false;
     }
 
-    if (!entities_.contains(uid)) return true;
+    if (!IsEntityAlive(rt, owner)) return true;
+    if (!entities_.contains(uid)) {
+        const bool in_rec = rt.HasField(rt.GetObjectClass(ep_controller), "m_isInBreakRecovery") &&
+                            rt.GetField<bool>(ep_controller, "m_isInBreakRecovery");
+        if (!in_rec) return true;
+        auto& st = entities_[uid];
+        if (st.entity_id.empty()) st.entity_id = ReadEntityId(rt, owner);
+        st.entity_side = ReadEntitySideRaw(rt, owner);
+        SeedExistingVanillaBreakIfNeeded(rt, ep_controller, st);
+    }
 
     const FP max_ep_fp = ReadEntityMaxEpFp(rt, owner);
     bool any_vanilla = false;
     for (std::int32_t e = 1; e <= 5; ++e) {
-        auto it_cur = entities_.find(uid);
-        if (it_cur == entities_.end()) break;
-        auto& state = it_cur->second;
-        auto& slot = state.vanilla_breaks[static_cast<std::size_t>(e)];
-        if (!slot.in_recovery) continue;
-        any_vanilla = true;
-        SubtractBuffRemainingTimes(rt, owner, slot.buff_uids, delta_seconds);
-        slot.total_fp = FP::Max(FP::Zero(), slot.total_fp - delta_seconds);
-        if (slot.total_fp.raw <= 0 || slot.elapsed_fp >= slot.total_fp) {
-            FinishVanillaBreakSlot(rt, ep_controller, owner, uid, state, e, max_ep_fp);
+        if (!IsEntityAlive(rt, owner)) break;
+        std::vector<std::uint32_t> uids_copy;
+        {
+            auto it_cur = entities_.find(uid);
+            if (it_cur == entities_.end()) break;
+            auto& slot = it_cur->second.vanilla_breaks[static_cast<std::size_t>(e)];
+            if (!slot.in_recovery) continue;
+            any_vanilla = true;
+            uids_copy = slot.buff_uids;
+        }
+        auto alive_uids = SubtractBuffRemainingTimes(rt, owner, std::move(uids_copy), delta_seconds);
+        if (!IsEntityAlive(rt, owner)) break;
+        auto it_post = entities_.find(uid);
+        if (it_post == entities_.end()) break;
+        auto& slot_post = it_post->second.vanilla_breaks[static_cast<std::size_t>(e)];
+        if (!slot_post.in_recovery) continue;
+        slot_post.buff_uids = std::move(alive_uids);
+        slot_post.total_fp = FP::Max(FP::Zero(), slot_post.total_fp - delta_seconds);
+        if (slot_post.total_fp.raw <= 0 || slot_post.elapsed_fp >= slot_post.total_fp) {
+            FinishVanillaBreakSlot(rt, ep_controller, owner, uid, e, max_ep_fp);
         } else {
-            const FP progress = FP::Clamp(FP::Div(slot.elapsed_fp, slot.total_fp), FP::Zero(), FP::One());
+            const FP progress =
+                FP::Clamp(FP::Div(slot_post.elapsed_fp, slot_post.total_fp), FP::Zero(), FP::One());
             const FP val = FP::Clamp(FP::Mul(max_ep_fp, progress), FP::Zero(), max_ep_fp);
             bus_->InvokeOriginalSetEpInternal(owner, val, true, e);
         }
@@ -2185,7 +2784,10 @@ bool CustomEpSystem::OnOverrideIsTargetInEpBreakNode(Object* node, Object* /*bb*
         }
 
         const std::int32_t elem_type = rt.GetField<std::int32_t>(node, "_elementType");
-        if (in_scope && frame && (frame->is_before_finish || frame->strict_start)) {
+        // Only apply is_before_finish override here; state queries (IsTargetInEPBreakRecovery)
+        // must NOT apply strict_start so cross-element state checks (e.g. caledo_t_1) still see
+        // other active concurrent breaks when retrigger_active_break_listeners == false.
+        if (in_scope && frame && frame->is_before_finish) {
             out_result = (elem_type == frame->elem_id);
             return true;
         }
@@ -2410,7 +3012,13 @@ void CustomEpSystem::OnOverrideEntityIsInEpBreak(Object* entity, bool base_value
     if (base_value || !bus_ || !bus_->Runtime() || !entity) return;
     auto& rt = *bus_->Runtime();
     const std::uint32_t uid = ReadUid(rt, entity);
-    if (uid != 0 && IsAnyElementBreaking(uid)) {
+    if (uid == 0) return;
+    const BreakEventFrame* frame = nullptr;
+    if (IsBreakEventScopeActive(rt, entity, uid, frame) && frame && frame->is_before_finish) {
+        out_value = true;
+        return;
+    }
+    if (IsAnyElementBreaking(uid)) {
         out_value = true;
     }
 }
@@ -2502,7 +3110,7 @@ bool CustomEpSystem::OnOverrideCheckTargetEpIsFullNode(Object* node, Object* /*b
     }
 }
 
-bool CustomEpSystem::OnOverrideFilterByTargetEpRatioNode(Object* node, Object* /*bb*/,
+bool CustomEpSystem::OnOverrideFilterByTargetEpRatioNode(Object* node, Object* bb,
                                                          std::int32_t /*source_type*/,
                                                          ContextSnapshot* snapshot,
                                                          bool& out_result) {
@@ -2524,44 +3132,34 @@ bool CustomEpSystem::OnOverrideFilterByTargetEpRatioNode(Object* node, Object* /
         const bool has_custom = (it != entities_.end() && !it->second.custom_bars.empty());
         if (!indep && !has_custom) return false;
 
-        const double max_ep = ReadEntityMaxEp(rt, target);
-        if (max_ep <= 0.0) {
+        const FP max_ep_fp = ReadEntityMaxEpFp(rt, target);
+        if (max_ep_fp.raw <= 0) {
             out_result = false;
             return true;
         }
 
         ++action_node_queries_;
-        double ratio = 1.0;
+        FP ratio_fp = FP::One();
         if (indep) {
-            if (const auto r = ComputeMinNonBreakingEpRatio(rt, target, uid, /*healable_only=*/false)) {
-                ratio = *r;
+            if (const auto r = ComputeMinNonBreakingEpRatioFp(rt, target, uid, /*healable_only=*/false)) {
+                ratio_fp = *r;
             }
         } else if (!IsVanillaBreakingRaw(rt, target) && !IsAnyElementBreaking(uid)) {
-            ratio = UnboxOr<FP>(rt, rt.Call(target, "get_minEpRatio"), FP::One()).AsDouble();
+            ratio_fp = UnboxOr<FP>(rt, rt.Call(target, "get_minEpRatio"), FP::One());
         }
-        const std::int32_t cond_type = rt.GetField<std::int32_t>(node, "_condType");
-        const double threshold = static_cast<double>(rt.GetField<float>(node, "_epRatio"));
-        constexpr double kEps = 1e-5;
-        switch (cond_type) {
-            case 0:  // CompareType.LT
-                out_result = (ratio < threshold - kEps);
-                break;
-            case 1:  // CompareType.LE
-                out_result = (ratio < threshold + kEps);
-                break;
-            case 2:  // CompareType.GT
-                out_result = (ratio > threshold + kEps);
-                break;
-            case 3:  // CompareType.GE
-                out_result = (ratio > threshold - kEps);
-                break;
-            case 4:  // CompareType.EQUALS
-                out_result = (std::abs(ratio - threshold) < kEps);
-                break;
-            default:
-                out_result = false;
-                break;
+        FP threshold_fp = FP::FromFloat(rt.GetField<float>(node, "_epRatio"));
+        if (bb) {
+            bool show_warn = false;
+            std::array<void*, 3> bargs{rt.NewString("ep_ratio"), &threshold_fp, &show_warn};
+            threshold_fp = UnboxOr<FP>(
+                rt, rt.Call(bb, rt.FindBoundMethod(native::MethodId::BlackboardGetFpOrDefault), bargs),
+                threshold_fp);
         }
+        std::int32_t cond_type = rt.GetField<std::int32_t>(node, "_condType");
+        std::array<void*, 3> cargs{&ratio_fp, &threshold_fp, &cond_type};
+        out_result = UnboxOr<bool>(
+            rt, rt.Call(nullptr, rt.FindBoundMethod(native::MethodId::MathUtilCompareFp), cargs),
+            false);
         return true;
     } catch (const std::exception& e) {
         RecordError("Nodes.FilterByTargetEpRatio", e.what());
@@ -2729,7 +3327,7 @@ Json CustomEpSystem::BuildEntityEpStateJson(Runtime& rt, Object* entity) const {
         bus_ ? bus_->InvokeOriginalGetEpRecoveryType(entity) : 0;
 
     const auto it = entities_.find(uid);
-    const bool indep = IsIndependentBars(uid);
+    const bool indep = IsIndependentBars(rt, entity, uid);
 
     Json vanilla_obj = Json::object();
     for (std::int32_t e = 1; e <= 5; ++e) {
@@ -2814,8 +3412,9 @@ Json CustomEpSystem::BuildEntityEpStateJson(Runtime& rt, Object* entity) const {
 
     Json active_breaks = Json::array();
     for (std::int32_t e = 1; e <= 5; ++e) {
-        const bool brk = indep ? IsElementBreaking(uid, e)
-                               : (vanilla_in_break && vanilla_rec_type == e);
+        const bool brk = (indep && it != entities_.end())
+                             ? IsElementBreaking(uid, e)
+                             : (vanilla_in_break && vanilla_rec_type == e);
         if (brk) active_breaks.push_back(std::string(ElementTypeName(e)));
     }
     for (const auto& [cid, def] : defs_by_id_) {
@@ -2916,6 +3515,7 @@ Json CustomEpSystem::SerializeTelemetryJson() const {
         {"filter_ep_heal_overrides", filter_ep_heal_overrides_},
         {"validator_queries", validator_queries_},
         {"before_finish_skipped_unfiltered", before_finish_skipped_unfiltered_},
+        {"ep_break_finish_skipped", ep_break_finish_skipped_},
         {"giant_boss_hud_updates", giant_boss_hud_updates_},
         {"entities", std::move(ents)},
         {"errors", errors_},
@@ -3224,29 +3824,37 @@ bool CustomEpSystem::EnsureSliderElementDatas(Runtime& rt, Object* slider,
     }
 }
 
-void CustomEpSystem::OnOverrideHudEpSliderNeedToShow(Object* slider, bool base_value,
-                                                     std::optional<bool>& out_value) {
-    if (base_value || !bus_ || !bus_->Runtime() || !slider) return;
-    auto& rt = *bus_->Runtime();
-    Object* owner = ReadFieldObj(rt, slider, "m_owner");
-    if (!owner) return;
+bool CustomEpSystem::ShouldSuppressHudDirectAnim(Runtime& rt, Object* owner, Object* arg,
+                                                 bool is_modifier) const {
+    if (!owner) return false;
     const std::uint32_t uid = ReadUid(rt, owner);
-    if (uid == 0) return;
-    const bool indep = IsIndependentBars(rt, owner, uid);
-    if (defs_by_id_.empty() && !indep) return;
-    if (IsAnyElementBreaking(uid) || !AreCustomBarsFull(rt, owner, uid)) {
-        out_value = true;
-        return;
+    if (uid != 0 && IsIndependentBars(rt, owner, uid)) {
+        return true;
     }
-    if (indep) {
-        const double max_ep = ReadEntityMaxEp(rt, owner);
-        for (std::int32_t e = 1; e <= 5; ++e) {
-            if (ReadVanillaEpSlot(rt, owner, e) < max_ep - 1e-4) {
-                out_value = true;
-                return;
+    if (uid != 0 && IsAnyCustomElementBreaking(uid)) {
+        return true;
+    }
+    if (arg) {
+        if (is_modifier) {
+            auto* mod_cls = rt.TryFindClass("Torappu.Battle", "Modifier");
+            if (mod_cls && rt.IsInstance(arg, mod_cls)) {
+                const Modifier mod = UnboxOr<Modifier>(rt, arg, Modifier{});
+                if (mod.element_type >= kCustomElementIdBase || mod.element_type >= 6 ||
+                    mod.element_type < 0) {
+                    return true;
+                }
+            }
+        } else {
+            auto* elem_cls = rt.TryFindClass("Torappu.Battle", "ElementType");
+            if (elem_cls && rt.IsInstance(arg, elem_cls)) {
+                const std::int32_t elem_type = UnboxOr<std::int32_t>(rt, arg, 0);
+                if (elem_type >= kCustomElementIdBase || elem_type >= 6 || elem_type < 0) {
+                    return true;
+                }
             }
         }
     }
+    return false;
 }
 
 bool CustomEpSystem::OnOverrideHudEpSliderUpdatePlugin(Object* slider) {
@@ -3265,6 +3873,30 @@ bool CustomEpSystem::OnOverrideHudEpSliderUpdatePlugin(Object* slider) {
         return ApplySliderDisplay(rt, slider, owner, uid, sel);
     } catch (const std::exception& e) {
         RecordError("OnOverrideHudEpSliderUpdatePlugin", e.what());
+        return false;
+    }
+}
+
+bool CustomEpSystem::OnOverrideHudEpSliderAppliedModifier(Object* slider, Object* arg) {
+    if (!bus_ || !bus_->Runtime() || !slider) return false;
+    auto& rt = *bus_->Runtime();
+    try {
+        Object* owner = ReadFieldObj(rt, slider, "m_owner");
+        return ShouldSuppressHudDirectAnim(rt, owner, arg, /*is_modifier=*/true);
+    } catch (const std::exception& e) {
+        RecordError("OnOverrideHudEpSliderAppliedModifier", e.what());
+        return false;
+    }
+}
+
+bool CustomEpSystem::OnOverrideHudEpSliderElementBreak(Object* slider, Object* arg) {
+    if (!bus_ || !bus_->Runtime() || !slider) return false;
+    auto& rt = *bus_->Runtime();
+    try {
+        Object* owner = ReadFieldObj(rt, slider, "m_owner");
+        return ShouldSuppressHudDirectAnim(rt, owner, arg, /*is_modifier=*/false);
+    } catch (const std::exception& e) {
+        RecordError("OnOverrideHudEpSliderElementBreak", e.what());
         return false;
     }
 }
@@ -3294,6 +3926,10 @@ bool CustomEpSystem::OnOverrideGiantBossUpdateEp(Object* panel, Object* owner_if
         const DisplaySlotSelection sel = PickDisplaySlot(rt, owner, uid, indep);
         if (sel.elem_id == 0) {
             if (!indep) return false;  // Let vanilla hide or render vanilla bars cleanly
+            bool in_rec = false;
+            std::int32_t none_type = 0;
+            std::array<void*, 2> rargs{&in_rec, &none_type};
+            rt.Call(slider, rt.FindBoundMethod(native::MethodId::UiFollowEpSliderSetInRecovery), rargs);
             if (const auto* get_go = rt.TryFindMethod(slider, "get_gameObject", 0)) {
                 if (Object* go = rt.Call(slider, get_go)) {
                     bool active = false;
@@ -3319,6 +3955,22 @@ bool CustomEpSystem::OnOverrideGiantBossUpdateEp(Object* panel, Object* owner_if
         return false;
     } catch (const std::exception& e) {
         RecordError("OnOverrideGiantBossUpdateEp", e.what());
+        return false;
+    }
+}
+
+bool CustomEpSystem::OnOverrideGiantBossElementBreak(Object* panel, Object* arg) {
+    if (!bus_ || !bus_->Runtime() || !panel) return false;
+    auto& rt = *bus_->Runtime();
+    try {
+        Object* owner = nullptr;
+        if (rt.HasField(rt.GetObjectClass(panel), "m_ownerEntityPtr")) {
+            const ObjectPtr ptr = rt.GetField<ObjectPtr>(panel, "m_ownerEntityPtr");
+            owner = ptr.obj;
+        }
+        return ShouldSuppressHudDirectAnim(rt, owner, arg, /*is_modifier=*/false);
+    } catch (const std::exception& e) {
+        RecordError("OnOverrideGiantBossElementBreak", e.what());
         return false;
     }
 }

@@ -166,6 +166,7 @@ public:
     virtual void OnAfterEpControllerReset(il2cpp::Object* /*ep_controller*/, il2cpp::Object* /*owner*/) {}
     virtual void OnBeforeEpControllerFinish(il2cpp::Object* /*ep_controller*/) {}
     virtual bool OnOverrideBuffBeforeEpBreakFinish(il2cpp::Object* /*buff*/) { return false; }
+    virtual bool OnOverrideBuffEpBreakFinish(il2cpp::Object* /*buff*/) { return false; }
     virtual bool OnOverrideAssignEpBreakRecoveryToBbNode(il2cpp::Object* /*node*/, il2cpp::Object* /*bb*/,
                                                          std::int32_t /*source_type*/,
                                                          ContextSnapshot* /*snapshot*/,
@@ -222,12 +223,21 @@ public:
                                                       bool& /*out_result*/) {
         return false;
     }
-    virtual void OnOverrideHudEpSliderNeedToShow(il2cpp::Object* /*slider*/, bool /*base_value*/,
-                                                 std::optional<bool>& /*out_value*/) {}
     virtual bool OnOverrideHudEpSliderUpdatePlugin(il2cpp::Object* /*slider*/) {
         return false;
     }
+    virtual bool OnOverrideHudEpSliderAppliedModifier(il2cpp::Object* /*slider*/,
+                                                      il2cpp::Object* /*arg*/) {
+        return false;
+    }
+    virtual bool OnOverrideHudEpSliderElementBreak(il2cpp::Object* /*slider*/,
+                                                   il2cpp::Object* /*arg*/) {
+        return false;
+    }
     virtual bool OnOverrideGiantBossUpdateEp(il2cpp::Object* /*panel*/, il2cpp::Object* /*owner_iface*/) {
+        return false;
+    }
+    virtual bool OnOverrideGiantBossElementBreak(il2cpp::Object* /*panel*/, il2cpp::Object* /*arg*/) {
         return false;
     }
 
@@ -577,6 +587,7 @@ private:
     static void HookEpControllerReset(il2cpp::Object* self, il2cpp::Object* owner, const il2cpp::Method* m);
     static void HookEpControllerOnFinish(il2cpp::Object* self, const il2cpp::Method* m);
     static void HookBuffOnBeforeEpBreakFinish(il2cpp::Object* self, const il2cpp::Method* m);
+    static void HookBuffOnEpBreakFinish(il2cpp::Object* self, const il2cpp::Method* m);
     static bool HookNodeAssignEpBreakRecoveryToBbExecute(il2cpp::Object* self, il2cpp::Object* bb,
                                                          std::int32_t source_type, ContextSnapshot* snapshot,
                                                          const il2cpp::Method* m);
@@ -616,10 +627,15 @@ private:
                                                       const il2cpp::Method* m);
     static bool HookFilterIsInEpBreakRecoveryValidate(il2cpp::Object* self, il2cpp::Object* target,
                                                       const il2cpp::Method* m);
-    static bool HookHudUnitEpSliderGetNeedToShow(il2cpp::Object* self, const il2cpp::Method* m);
     static void HookHudUnitEpSliderUpdatePlugin(il2cpp::Object* self, const il2cpp::Method* m);
+    static void HookHudUnitEpSliderOnAppliedModifier(il2cpp::Object* self, il2cpp::Object* arg,
+                                                     const il2cpp::Method* m);
+    static void HookHudUnitEpSliderOnElementBreak(il2cpp::Object* self, il2cpp::Object* arg,
+                                                  const il2cpp::Method* m);
     static void HookGiantBossUpdateEp(il2cpp::Object* self, il2cpp::Object* owner_iface,
                                       const il2cpp::Method* m);
+    static void HookGiantBossOnElementBreak(il2cpp::Object* self, il2cpp::Object* arg,
+                                            const il2cpp::Method* m);
     static bool HookAbilityStandardOnSpellStart(il2cpp::Object* self, const il2cpp::Method* m);
     static il2cpp::Object* HookCreateSkill(il2cpp::Object* self, il2cpp::Object* skill_data,
                                            const il2cpp::Method* m);
@@ -736,6 +752,7 @@ private:
     VoidThisObjFn orig_ep_reset_ = nullptr;
     VoidThisFn orig_ep_on_finish_ = nullptr;
     VoidThisFn orig_buff_on_before_ep_break_finish_ = nullptr;
+    VoidThisFn orig_buff_on_ep_break_finish_ = nullptr;
     ActionNodeExecFn orig_node_assign_ep_break_to_bb_ = nullptr;
     EpReduceCooldownFn orig_ep_reduce_cooldown_ = nullptr;
     EpAbnormalFlagMaskFn orig_ep_abnormal_flag_mask_ = nullptr;
@@ -754,9 +771,11 @@ private:
     FilterWithPriorWeightFn orig_filter_prefer_not_in_ep_break_ = nullptr;
     FilterWithPriorWeightFn orig_filter_prefer_in_ep_break_ = nullptr;
     TargetValidatorValidateFn orig_validator_ep_break_ = nullptr;
-    GetEntityBoolFn orig_hud_ep_need_to_show_ = nullptr;
     VoidThisFn orig_hud_ep_update_plugin_ = nullptr;
+    VoidThisObjFn orig_hud_ep_on_applied_modifier_ = nullptr;
+    VoidThisObjFn orig_hud_ep_on_element_break_ = nullptr;
     VoidThisObjFn orig_giant_boss_update_ep_ = nullptr;
+    VoidThisObjFn orig_giant_boss_on_element_break_ = nullptr;
     AbilityOnSpellStartFn orig_ability_on_spell_start_ = nullptr;
     CreateSkillFn orig_create_skill_ = nullptr;
     AbResourceLoadFn orig_ab_load_ = nullptr;

@@ -711,7 +711,7 @@ JSValue ScriptApi::IsInElementBreak(JSContext* ctx, JSValueConst /*this_val*/, i
         }
         const std::int32_t elem_id = ResolveElementArg(ctx, argv[1]);
         if (elem_id <= 0) return JS_FALSE;
-        if (elem_id >= 1 && elem_id <= 5 && !ep_sys.IsIndependentBars(uid)) {
+        if (elem_id >= 1 && elem_id <= 5 && !ep_sys.IsIndependentBars(rt, tgt, uid)) {
             const bool vanilla_flag = UnboxOr<bool>(rt, rt.Call(tgt, "get_isInEpBreakRecovery"), false);
             const std::int32_t rec = UnboxOr<std::int32_t>(rt, rt.Call(tgt, "get_epRecoveryType"), 0);
             return JS_NewBool(ctx, (vanilla_flag && rec == elem_id) ? 1 : 0);

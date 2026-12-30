@@ -575,12 +575,18 @@ class AutoChessWebManager:
             else []
         )
 
+        raw_ep_rules = body.get("ep_rules")
+        inline_ep_rules: dict[str, Any] | None = (
+            dict(raw_ep_rules) if isinstance(raw_ep_rules, Mapping) and raw_ep_rules else None
+        )
+
         # Unified Pack + Dependency + Override Assembly (same state machine as Map Editor)
         assembler = LaunchAssembler(PackRegistry.default())
         assembled = assembler.assemble(
             AssemblyRequest(
                 mode="autochess",
                 pack_refs=pack_ids,
+                inline_ep_rules=inline_ep_rules,
                 inline_autochess_rules=inline_rules,
                 inline_autochess_balance_overrides=balance_overrides or None,
                 inline_autochess_client_overrides=inline_client_ov,
@@ -679,6 +685,12 @@ class AutoChessWebManager:
             "rule_override_count": len(eff_rule_overrides),
             "has_client_overrides": bool(eff_client_overrides),
             "pack_ids": list(pack_ids),
+            "ep_rules": (
+                dict(assembled.merged_manifest_doc["ep_rules"])
+                if isinstance(assembled.merged_manifest_doc, Mapping)
+                and isinstance(assembled.merged_manifest_doc.get("ep_rules"), Mapping)
+                else None
+            ),
             "mount_plan": assembled.summary(repo_root=REPO_ROOT),
         }
         if dry_run:

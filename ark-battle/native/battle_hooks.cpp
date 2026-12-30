@@ -201,6 +201,8 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
                  orig_ep_abnormal_flag_mask_, "Entity.EPController.get_abnormalFlagMask");
     QueueBinding(runtime, HookId::BuffOnBeforeEpBreakFinish, &HookBuffOnBeforeEpBreakFinish,
                  orig_buff_on_before_ep_break_finish_, "Buff.OnBeforeEPBreakFinish");
+    QueueBinding(runtime, HookId::BuffOnEpBreakFinish, &HookBuffOnEpBreakFinish,
+                 orig_buff_on_ep_break_finish_, "Buff.OnEPBreakFinish");
     QueueBinding(runtime, HookId::EntityUpdateEpRecovery, &HookEntityUpdateEpRecovery,
                  orig_update_ep_recovery_, "Entity._UpdateEpRecovery");
     QueueBinding(runtime, HookId::EntityOnAttributeDirty, &HookEntityOnAttributeDirty,
@@ -234,12 +236,16 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
                  orig_filter_prefer_in_ep_break_, "FilterUtil._Filter_PreferInEpBreakAndMinEpThenHatredDes");
     QueueBinding(runtime, HookId::FilterIsInEpBreakRecoveryValidate, &HookFilterIsInEpBreakRecoveryValidate,
                  orig_validator_ep_break_, "FilterIsInEpBreakRecoveryValidator.Validate");
-    QueueBinding(runtime, HookId::HudUnitEpSliderGetNeedToShow, &HookHudUnitEpSliderGetNeedToShow,
-                 orig_hud_ep_need_to_show_, "UIHudUnitEpSlider.get_needToShow");
     QueueBinding(runtime, HookId::HudUnitEpSliderUpdatePlugin, &HookHudUnitEpSliderUpdatePlugin,
                  orig_hud_ep_update_plugin_, "UIHudUnitEpSlider.UpdatePlugin");
+    QueueBinding(runtime, HookId::HudUnitEpSliderOnAppliedModifier, &HookHudUnitEpSliderOnAppliedModifier,
+                 orig_hud_ep_on_applied_modifier_, "UIHudUnitEpSlider._OnAppliedModifier");
+    QueueBinding(runtime, HookId::HudUnitEpSliderOnElementBreak, &HookHudUnitEpSliderOnElementBreak,
+                 orig_hud_ep_on_element_break_, "UIHudUnitEpSlider._OnElementBreak");
     QueueBinding(runtime, HookId::GiantBossInfoPanelUpdateEp, &HookGiantBossUpdateEp,
                  orig_giant_boss_update_ep_, "UIEnemyGiantBossInfoPanel._UpdateEp");
+    QueueBinding(runtime, HookId::GiantBossInfoPanelOnElementBreak, &HookGiantBossOnElementBreak,
+                 orig_giant_boss_on_element_break_, "UIEnemyGiantBossInfoPanel._OnElementBreak");
     QueueBinding(runtime, HookId::AbilityStandardOnSpellStart, &HookAbilityStandardOnSpellStart,
                  orig_ability_on_spell_start_, "AbilityStandard.OnSpellStart");
     QueueBinding(runtime, HookId::BattleControllerCreateSkill, &HookCreateSkill,
@@ -1144,6 +1150,20 @@ void BattleHookBus::HookBuffOnBeforeEpBreakFinish(il2cpp::Object* self, const il
     }
 }
 
+void BattleHookBus::HookBuffOnEpBreakFinish(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.ep_system_active_ && self && !bus.listeners_.empty()) {
+        if (bus.DispatchUntilHandled("Buff.OnEPBreakFinish", [&](IBattleHookListener* l) {
+                return l->OnOverrideBuffEpBreakFinish(self);
+            })) {
+            return;
+        }
+    }
+    if (bus.orig_buff_on_ep_break_finish_) {
+        bus.orig_buff_on_ep_break_finish_(self, m);
+    }
+}
+
 bool BattleHookBus::HookNodeAssignEpBreakRecoveryToBbExecute(il2cpp::Object* self, il2cpp::Object* bb,
                                                              std::int32_t source_type,
                                                              ContextSnapshot* snapshot,
@@ -1747,24 +1767,6 @@ void BattleHookBus::HookMapInit(il2cpp::Object* self, il2cpp::Object* map_data, 
     }
 }
 
-bool BattleHookBus::HookHudUnitEpSliderGetNeedToShow(il2cpp::Object* self, const il2cpp::Method* m) {
-    auto& bus = Instance();
-    const bool base_val = bus.orig_hud_ep_need_to_show_ ? bus.orig_hud_ep_need_to_show_(self, m) : false;
-    if (bus.ep_system_active_ && self) {
-        if (auto overridden = bus.DispatchFirstNonNull<std::optional<bool>>(
-                "UIHudUnitEpSlider.get_needToShow",
-                [&](IBattleHookListener* l) {
-                    std::optional<bool> out;
-                    l->OnOverrideHudEpSliderNeedToShow(self, base_val, out);
-                    return out;
-                },
-                /*snapshot=*/true)) {
-            return *overridden;
-        }
-    }
-    return base_val;
-}
-
 void BattleHookBus::HookHudUnitEpSliderUpdatePlugin(il2cpp::Object* self, const il2cpp::Method* m) {
     auto& bus = Instance();
     if (bus.ep_system_active_ && self) {
@@ -1777,6 +1779,38 @@ void BattleHookBus::HookHudUnitEpSliderUpdatePlugin(il2cpp::Object* self, const 
     }
     if (bus.orig_hud_ep_update_plugin_) {
         bus.orig_hud_ep_update_plugin_(self, m);
+    }
+}
+
+void BattleHookBus::HookHudUnitEpSliderOnAppliedModifier(il2cpp::Object* self, il2cpp::Object* arg,
+                                                         const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.ep_system_active_ && self) {
+        if (bus.DispatchUntilHandled(
+                "UIHudUnitEpSlider._OnAppliedModifier",
+                [&](IBattleHookListener* l) { return l->OnOverrideHudEpSliderAppliedModifier(self, arg); },
+                /*snapshot=*/true)) {
+            return;
+        }
+    }
+    if (bus.orig_hud_ep_on_applied_modifier_) {
+        bus.orig_hud_ep_on_applied_modifier_(self, arg, m);
+    }
+}
+
+void BattleHookBus::HookHudUnitEpSliderOnElementBreak(il2cpp::Object* self, il2cpp::Object* arg,
+                                                      const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.ep_system_active_ && self) {
+        if (bus.DispatchUntilHandled(
+                "UIHudUnitEpSlider._OnElementBreak",
+                [&](IBattleHookListener* l) { return l->OnOverrideHudEpSliderElementBreak(self, arg); },
+                /*snapshot=*/true)) {
+            return;
+        }
+    }
+    if (bus.orig_hud_ep_on_element_break_) {
+        bus.orig_hud_ep_on_element_break_(self, arg, m);
     }
 }
 
@@ -1793,6 +1827,22 @@ void BattleHookBus::HookGiantBossUpdateEp(il2cpp::Object* self, il2cpp::Object* 
     }
     if (bus.orig_giant_boss_update_ep_) {
         bus.orig_giant_boss_update_ep_(self, owner_iface, m);
+    }
+}
+
+void BattleHookBus::HookGiantBossOnElementBreak(il2cpp::Object* self, il2cpp::Object* arg,
+                                                const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.ep_system_active_ && self) {
+        if (bus.DispatchUntilHandled(
+                "UIEnemyGiantBossInfoPanel._OnElementBreak",
+                [&](IBattleHookListener* l) { return l->OnOverrideGiantBossElementBreak(self, arg); },
+                /*snapshot=*/true)) {
+            return;
+        }
+    }
+    if (bus.orig_giant_boss_on_element_break_) {
+        bus.orig_giant_boss_on_element_break_(self, arg, m);
     }
 }
 

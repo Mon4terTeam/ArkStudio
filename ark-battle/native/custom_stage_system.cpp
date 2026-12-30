@@ -780,7 +780,11 @@ std::uint64_t CustomStageSystem::Schedule(std::int32_t delay_frames, std::string
                                           std::string group_key, ScheduledVisualHint visual) {
     active_ = true;
     if (runtime_) {
-        cur_frame_ = static_cast<std::int32_t>(GetBattleCurFrame(*runtime_));
+        const std::int32_t new_frame = static_cast<std::int32_t>(GetBattleCurFrame(*runtime_));
+        if (new_frame < cur_frame_) {
+            schedule_queue_.clear();
+        }
+        cur_frame_ = new_frame;
     }
     const std::int32_t clamped_delay = std::max<std::int32_t>(1, delay_frames);
     const std::uint64_t seq = ++next_seq_;
@@ -1121,7 +1125,13 @@ void CustomStageSystem::TickSchedule() {
 
 void CustomStageSystem::OnBattleTick(Object* controller) {
     if (!active_ || !runtime_ || !controller) return;
-    cur_frame_ = static_cast<std::int32_t>(GetBattleCurFrame(*runtime_));
+    const std::int32_t new_frame = static_cast<std::int32_t>(GetBattleCurFrame(*runtime_));
+    if (new_frame < cur_frame_) {
+        // Backward logical frame jump (e.g. AutoChess ClearRunTimeData resetting s_fixedFrameCnt
+        // to 0 between rounds): discard stale scheduled timers from the previous round.
+        schedule_queue_.clear();
+    }
+    cur_frame_ = new_frame;
 
     if (!initial_applied_) {
         initial_applied_ = true;

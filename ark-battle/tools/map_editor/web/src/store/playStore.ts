@@ -87,9 +87,13 @@ export interface PlayPrepState {
   difficulty: "NORMAL" | "FOUR_STAR";
   squadSlots: (SquadSlot | null)[];
   selectedSlotIndex: number | null;
+  selectedPackIds: string[];
+  concurrentEpScope: "enemies" | "all";
 
   setDifficulty: (diff: "NORMAL" | "FOUR_STAR") => void;
   setSelectedSlotIndex: (idx: number | null) => void;
+  togglePackId: (packId: string) => void;
+  setConcurrentEpScope: (scope: "enemies" | "all") => void;
 
   assignOperatorToSlot: (
     entry: OperatorCatalogEntry,
@@ -108,9 +112,18 @@ export const usePlayStore = create<PlayPrepState>((set, get) => ({
   difficulty: "NORMAL",
   squadSlots: emptySlots(),
   selectedSlotIndex: null,
+  selectedPackIds: [],
+  concurrentEpScope: "enemies",
 
   setDifficulty: (difficulty) => set({ difficulty }),
   setSelectedSlotIndex: (idx) => set({ selectedSlotIndex: idx }),
+  togglePackId: (packId) =>
+    set((state) => ({
+      selectedPackIds: state.selectedPackIds.includes(packId)
+        ? state.selectedPackIds.filter((id) => id !== packId)
+        : [...state.selectedPackIds, packId],
+    })),
+  setConcurrentEpScope: (concurrentEpScope) => set({ concurrentEpScope }),
 
   assignOperatorToSlot: (entry, preferredSlotIndex) => {
     const slots = [...get().squadSlots];

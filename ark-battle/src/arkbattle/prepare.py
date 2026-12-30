@@ -17,6 +17,7 @@ from arkbattle.custom_ops.manifest_io import (
     is_foreign_wine_path,
     is_windows_drive_path,
     rewrite_manifest_paths,
+    wrap_script_iife,
 )
 from arkbattle.rune_packages import (
     normalize_blackboard_list,
@@ -454,7 +455,217 @@ def _rewrite_manifest_to_sandbox_wine_paths(manifest: dict[str, Any], *, state: 
     return rewrite_manifest_paths(manifest, _transform, in_place=True)
 
 
-def resolve_battle_spec_packs(spec: BattleSpec, *, state: Path = STATE) -> BattleSpec:
+def _effective_battle_mode(spec: BattleSpec) -> str:
+    """Derive effective pack-resolution mode before `resolve_battle_spec_packs`."""
+    raw_mode = str(spec.mode or "DEFAULT").strip() or "DEFAULT"
+    if raw_mode.upper() == "DEFAULT":
+        if spec.autochess:
+            return "AUTOCHESS"
+        if spec.roguelike:
+            return "ROGUELIKE"
+    return raw_mode
+
+
+def _manifest_declares_operators(manifest_doc: Mapping[str, Any] | None) -> bool:
+    """Return True if a custom manifest explicitly defines at least one custom operator."""
+    if not isinstance(manifest_doc, Mapping):
+        return False
+    return bool(manifest_doc.get("operators") or manifest_doc.get("characters"))
+
+
+def _resolve_relative_manifest_paths(doc: Mapping[str, Any], base_dir: Path) -> dict[str, Any]:
+    """Resolve relative asset paths inside a manifest file against its own parent directory."""
+
+    def _transform(raw: str, _section: str, _kind: str) -> str:
+        s = str(raw or "").strip()
+        if not s or is_foreign_wine_path(s) or is_windows_drive_path(s):
+            return s
+        p = Path(s)
+        if p.is_absolute():
+            return s
+        cand = (base_dir / p).resolve()
+        return str(cand) if cand.exists() else s
+
+    return rewrite_manifest_paths(doc, _transform, in_place=False)
+
+
+def _merge_manifest_v2_docs(
+    base_doc: Mapping[str, Any],
+    overlay_doc: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Merge a resolved pack/file manifest with inline `ark-custom-manifest-v2` content."""
+    merged: dict[str, Any] = {
+        "schema": str(overlay_doc.get("schema") or base_doc.get("schema") or "ark-custom-manifest-v2"),
+    }
+
+    # 1. ep_rules (overlay keys override base keys while preserving unspecified base keys)
+    ep_rules: dict[str, Any] = {}
+    if isinstance(base_doc.get("ep_rules"), Mapping):
+        ep_rules.update(copy.deepcopy(dict(base_doc["ep_rules"])))
+    if isinstance(overlay_doc.get("ep_rules"), Mapping):
+        ep_rules.update(copy.deepcopy(dict(overlay_doc["ep_rules"])))
+    if ep_rules:
+        merged["ep_rules"] = ep_rules
+
+    # 2. preload (union preserving insertion order)
+    preload_keys: list[str] = ["effects", "projectiles", "enemies", "skins", "buffs"]
+    for src in (base_doc.get("preload"), overlay_doc.get("preload")):
+        if isinstance(src, Mapping):
+            for k in src.keys():
+                ks = str(k)
+                if ks not in preload_keys:
+                    preload_keys.append(ks)
+    preload_out: dict[str, list[str]] = {k: [] for k in preload_keys}
+    preload_seen: dict[str, set[str]] = {k: set() for k in preload_keys}
+    for src in (base_doc.get("preload"), overlay_doc.get("preload")):
+        if not isinstance(src, Mapping):
+            continue
+        for k in preload_keys:
+            for val in src.get(k) or []:
+                s = str(val or "").strip()
+                if s and s not in preload_seen[k]:
+                    preload_seen[k].add(s)
+                    preload_out[k].append(s)
+    merged["preload"] = preload_out
+
+    # 3. external_assets (base first, overlay replaces matching logical_path)
+    ext_assets: dict[str, Any] = {}
+    for src in (base_doc.get("external_assets"), overlay_doc.get("external_assets")):
+        if isinstance(src, Mapping):
+            for lp, entry in src.items():
+                lp_s = str(lp or "").strip()
+                if not lp_s:
+                    continue
+                if isinstance(entry, Mapping):
+                    ext_assets[lp_s] = copy.deepcopy(dict(entry))
+                elif isinstance(entry, str) and entry.strip():
+                    ext_assets[lp_s] = {"bundle_path": entry.strip(), "asset_name": ""}
+        elif isinstance(src, list):
+            for entry in src:
+                if not isinstance(entry, Mapping):
+                    continue
+                lp_s = str(entry.get("logical_path") or "").strip()
+                bp = str(entry.get("bundle_path") or "").strip()
+                if lp_s and bp:
+                    ext_assets[lp_s] = {
+                        "bundle_path": bp,
+                        "asset_name": str(entry.get("asset_name") or ""),
+                    }
+    merged["external_assets"] = ext_assets
+
+    # 4. Keyed list sections (base first, overlay updates matching key or appends)
+    def _merge_keyed_list(base_items: Any, overlay_items: Any, key_field: str) -> list[dict[str, Any]]:
+        by_key: dict[str, dict[str, Any]] = {}
+        for seq in (base_items or (), overlay_items or ()):
+            if not isinstance(seq, list):
+                continue
+            for item in seq:
+                if not isinstance(item, Mapping):
+                    continue
+                kv = str(item.get(key_field) or "").strip() or f"__anon_{len(by_key)}"
+                by_key[kv] = copy.deepcopy(dict(item))
+        return list(by_key.values())
+
+    for sec, key_field in (
+        ("ranges", "id"),
+        ("custom_elements", "key"),
+        ("custom_effects", "effect_key"),
+        ("buffs", "buff_key"),
+        ("tokens", "id"),
+        ("traps", "id"),
+        ("enemies", "id"),
+    ):
+        merged[sec] = _merge_keyed_list(base_doc.get(sec), overlay_doc.get(sec), key_field)
+
+    base_ops = list(base_doc.get("operators") or []) + list(base_doc.get("characters") or [])
+    overlay_ops = list(overlay_doc.get("operators") or []) + list(overlay_doc.get("characters") or [])
+    merged["operators"] = _merge_keyed_list(base_ops, overlay_ops, "id")
+
+    # 5. scripts (base first, overlay appends/replaces; IIFE-wrap when >=2 scripts)
+    scripts_by_id: dict[str, dict[str, str]] = {}
+    for src_scripts in (base_doc.get("scripts"), overlay_doc.get("scripts")):
+        if not isinstance(src_scripts, list):
+            continue
+        for sc in src_scripts:
+            if not isinstance(sc, Mapping):
+                continue
+            src_code = str(sc.get("source") or "")
+            if not src_code:
+                continue
+            sid = str(sc.get("id") or "").strip() or f"script_{len(scripts_by_id)}"
+            scripts_by_id[sid] = {"id": sid, "source": src_code}
+    merged_scripts = list(scripts_by_id.values())
+    if len(merged_scripts) >= 2:
+        merged_scripts = [{"id": s["id"], "source": wrap_script_iife(s["source"])} for s in merged_scripts]
+    merged["scripts"] = merged_scripts
+
+    # 6. stage_mechanics
+    base_sm = base_doc.get("stage_mechanics") if isinstance(base_doc.get("stage_mechanics"), Mapping) else None
+    overlay_sm = overlay_doc.get("stage_mechanics") if isinstance(overlay_doc.get("stage_mechanics"), Mapping) else None
+    if base_sm is not None or overlay_sm is not None:
+        sm_out: dict[str, Any] = {}
+        for sm_src in (base_sm, overlay_sm):
+            if sm_src is None:
+                continue
+            for k, v in sm_src.items():
+                if k not in ("zones", "links", "meters"):
+                    sm_out[k] = copy.deepcopy(v)
+        sm_out["zones"] = _merge_keyed_list(
+            base_sm.get("zones") if base_sm else None,
+            overlay_sm.get("zones") if overlay_sm else None,
+            "id",
+        )
+        links_by_id: dict[str, dict[str, Any]] = {}
+        for sm_src in (base_sm, overlay_sm):
+            if sm_src is None:
+                continue
+            for lk in sm_src.get("links") or []:
+                if not isinstance(lk, Mapping):
+                    continue
+                lid = str(lk.get("id") or f"{lk.get('from_zone', '')}->{lk.get('to_zone', '')}").strip()
+                if not lid:
+                    lid = f"__link_{len(links_by_id)}"
+                links_by_id[lid] = copy.deepcopy(dict(lk))
+        sm_out["links"] = list(links_by_id.values())
+        sm_out["meters"] = _merge_keyed_list(
+            base_sm.get("meters") if base_sm else None,
+            overlay_sm.get("meters") if overlay_sm else None,
+            "id",
+        )
+        merged["stage_mechanics"] = sm_out
+
+    # 7. Preserve any extra top-level keys (excluding pack metadata header)
+    known_keys = {
+        "schema",
+        "pack",
+        "ep_rules",
+        "preload",
+        "external_assets",
+        "ranges",
+        "custom_elements",
+        "custom_effects",
+        "buffs",
+        "operators",
+        "characters",
+        "tokens",
+        "traps",
+        "enemies",
+        "scripts",
+        "stage_mechanics",
+    }
+    for src in (base_doc, overlay_doc):
+        for k, v in src.items():
+            if k not in known_keys:
+                merged[k] = copy.deepcopy(v)
+    return merged
+
+
+def resolve_battle_spec_packs(
+    spec: BattleSpec,
+    *,
+    state: Path = STATE,
+    mode: str | None = None,
+) -> BattleSpec:
     """Expand ``spec.pack_ids`` and any manifest declaring ``pack.requires`` via ``LaunchAssembler``."""
     needs_pack_assembly = bool(spec.pack_ids)
     if not needs_pack_assembly and spec.custom_manifest_path is not None:
@@ -477,23 +688,26 @@ def resolve_battle_spec_packs(spec: BattleSpec, *, state: Path = STATE) -> Battl
     from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackRegistry, PackResolutionError
     from arkbattle.packs.loader import load_pack_dict
 
+    effective_mode = mode if mode is not None else _effective_battle_mode(spec)
     refs: list[Any] = []
     if spec.custom_manifest_path is not None:
         refs.append(Path(spec.custom_manifest_path).resolve())
-    if isinstance(spec.custom_manifest, Mapping) and spec.custom_manifest:
-        refs.append(
-            load_pack_dict(
-                dict(spec.custom_manifest),
-                default_id="__inline_custom_manifest",
-            )
-        )
     for pid in spec.pack_ids or ():
         s_pid = str(pid or "").strip()
         if s_pid and s_pid not in refs:
             refs.append(s_pid)
+    if isinstance(spec.custom_manifest, Mapping) and spec.custom_manifest:
+        inline_rec = load_pack_dict(
+            dict(spec.custom_manifest),
+            default_id="__inline_custom_manifest",
+        )
+        inline_rec.overrides = tuple(dict.fromkeys([*inline_rec.overrides, "*"]))
+        inline_rec.priority = 10
+        refs.append(inline_rec)
+
     assembled = LaunchAssembler(PackRegistry.default()).assemble(
         AssemblyRequest(
-            mode=spec.mode,
+            mode=effective_mode,
             pack_refs=refs,
             out_dir=Path(state).resolve() / "sandbox" / "assembled_manifests",
         )
@@ -516,12 +730,22 @@ def prepare_battle_config(
 ) -> tuple[Path, dict[str, Any], dict[str, str], dict[str, Any]]:
     """Prepare battle config & AB deployment closure from a ``BattleSpec``."""
     state = Path(state).resolve()
-    spec = resolve_battle_spec_packs(spec, state=state)
+    effective_mode = _effective_battle_mode(spec)
+    spec = resolve_battle_spec_packs(spec, state=state, mode=effective_mode)
+
+    resolved_manifest_file: Path | None = None
+    resolved_manifest_doc: dict[str, Any] | None = None
+    if spec.custom_manifest_path is not None:
+        resolved_manifest_file = Path(spec.custom_manifest_path).resolve()
+        resolved_manifest_doc = json.loads(resolved_manifest_file.read_text(encoding="utf-8"))
 
     if spec.operators is None:
+        has_manifest_ops = _manifest_declares_operators(spec.custom_manifest) or _manifest_declares_operators(
+            resolved_manifest_doc
+        )
         operators: list[str | dict[str, Any]] = (
             []
-            if (spec.custom_operators or spec.custom_manifest or spec.custom_manifest_path)
+            if (spec.custom_operators or has_manifest_ops)
             else list(_DEFAULT_SANDBOX_OPERATORS)
         )
     else:
@@ -616,11 +840,8 @@ def prepare_battle_config(
             _register_tok_or_trap({"hidden": True, **ctok}, is_trap_default=False)
         prepared_custom_enemies.append(eb)
 
-    resolved_manifest_file: Path | None = None
-    if spec.custom_manifest_path is not None:
-        resolved_manifest_file = Path(spec.custom_manifest_path).resolve()
-        mf_doc = json.loads(resolved_manifest_file.read_text(encoding="utf-8"))
-        preload_doc = mf_doc.get("preload") or {}
+    if resolved_manifest_doc is not None:
+        preload_doc = resolved_manifest_doc.get("preload") or {}
         for key, dst in (
             ("enemies", all_extra_enemies),
             ("projectiles", all_extra_projectiles),
@@ -630,12 +851,16 @@ def prepare_battle_config(
         ):
             for val in preload_doc.get(key) or []:
                 _append_unique(dst, val)
-        for op_doc in mf_doc.get("operators") or []:
+        for op_doc in resolved_manifest_doc.get("operators") or []:
             if op_doc.get("base_operator") and op_doc["base_operator"] not in all_extra_visual_operators:
                 all_extra_visual_operators.append(str(op_doc["base_operator"]))
             for sk_doc in op_doc.get("skills") or []:
                 _append_unique(all_extra_skill_icons, sk_doc.get("icon_id"))
-        if mf_doc.get("operators") or mf_doc.get("tokens") or mf_doc.get("traps"):
+        if (
+            resolved_manifest_doc.get("operators")
+            or resolved_manifest_doc.get("tokens")
+            or resolved_manifest_doc.get("traps")
+        ):
             _append_unique(all_extra_skills, "sktok_empty")
 
     all_custom_deck_tokens = prepared_custom_tokens + prepared_custom_traps
@@ -783,6 +1008,13 @@ def prepare_battle_config(
                 enemy_bundles=prepared_custom_enemies,
                 scripts=spec.custom_scripts,
             )
+
+        if resolved_manifest_file is not None and resolved_manifest_doc is not None:
+            base_mf = _resolve_relative_manifest_paths(
+                resolved_manifest_doc,
+                resolved_manifest_file.parent,
+            )
+            manifest_v2 = _merge_manifest_v2_docs(base_mf, manifest_v2)
 
         _rewrite_manifest_to_sandbox_wine_paths(manifest_v2, state=state)
         m_bytes = (json.dumps(manifest_v2, ensure_ascii=False, indent=2) + "\n").encode("utf-8")

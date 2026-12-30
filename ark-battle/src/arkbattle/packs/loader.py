@@ -274,14 +274,37 @@ def load_pack_dict(
     # Format B: Existing `ark-custom-manifest-v2` (with or without `"pack"` metadata header)
     if schema == MANIFEST_SCHEMA_VERSION or (
         schema == ""
-        and any(k in raw for k in ("operators", "enemies", "custom_elements", "buffs", "scripts"))
+        and any(
+            k in raw
+            for k in (
+                "operators",
+                "enemies",
+                "custom_elements",
+                "buffs",
+                "scripts",
+                "ep_rules",
+                "preload",
+                "tokens",
+                "traps",
+            )
+        )
         and "contributions" not in raw
     ):
         pack_meta = raw.get("pack") if isinstance(raw.get("pack"), Mapping) else {}
         inferred_kind = (
             "unit"
-            if (raw.get("operators") or raw.get("characters") or raw.get("enemies"))
-            else ("mechanic" if (raw.get("custom_elements") or raw.get("buffs") or raw.get("scripts")) else "manifest")
+            if (
+                raw.get("operators")
+                or raw.get("characters")
+                or raw.get("enemies")
+                or raw.get("tokens")
+                or raw.get("traps")
+            )
+            else (
+                "mechanic"
+                if (raw.get("custom_elements") or raw.get("buffs") or raw.get("scripts") or raw.get("ep_rules"))
+                else "manifest"
+            )
         )
         kind = str(pack_meta.get("kind") or inferred_kind).strip() or inferred_kind
 
