@@ -629,6 +629,7 @@ class LevelOverridesContributionHandler:
 class AutoChessMaterialization:
     rule_overrides: list[EffectRuleOverride] = field(default_factory=list)
     balance_overrides: dict[str, Any] = field(default_factory=dict)
+    catalog_overrides: dict[str, Any] = field(default_factory=dict)
     client_overrides: dict[str, Any] = field(default_factory=dict)
     pre_lua: str = ""
 
@@ -692,13 +693,26 @@ class AutoChessContributionHandler:
     _CLIENT_SECTIONS: tuple[tuple[str, str], ...] = (
         ("effect_buffs", "效果黑板"),
         ("garrison_blackboards", "特质黑板"),
+        ("garrison_defs", "自定义特质"),
+        ("char_chess_garrisons", "棋子特质绑定"),
+        ("char_chess_bonds", "棋子盟约绑定"),
+        ("diy_char_garrisons", "自选干员特质"),
+        ("diy_char_bonds", "自选干员盟约"),
         ("bond_overrides", "盟约配置"),
         ("band_overrides", "策略配置"),
         ("effect_info_overrides", "效果文案"),
     )
 
+    _CATALOG_SECTIONS: tuple[tuple[str, str], ...] = (
+        ("garrison_defs", "自定义特质"),
+        ("diy_char_overrides", "自选干员覆写"),
+        ("char_chess_overrides", "预设棋子覆写"),
+    )
+
     @staticmethod
-    def _extract_server_client(payload: Mapping[str, Any]) -> tuple[Mapping[str, Any], Mapping[str, Any]]:
+    def _extract_server_client(
+        payload: Mapping[str, Any],
+    ) -> tuple[Mapping[str, Any], Mapping[str, Any], dict[str, dict[str, Any]]]:
         server = payload.get("server") if isinstance(payload.get("server"), Mapping) else {}
         client = payload.get("client") if isinstance(payload.get("client"), Mapping) else {}
         # Also accept flat keys permissively (`rule_overrides`, `balance_overrides`, `client_overrides`)
@@ -708,10 +722,102 @@ class AutoChessContributionHandler:
             client = payload["client_overrides"]
         elif not client and any(
             k in payload
-            for k in ("effect_buffs", "garrison_blackboards", "bond_overrides", "band_overrides", "effect_info_overrides")
+            for k in (
+                "effect_buffs",
+                "garrison_blackboards",
+                "bond_overrides",
+                "band_overrides",
+                "effect_info_overrides",
+            )
         ):
             client = payload
-        return server, client
+
+        # Shared catalog overrides (accepted at top-level or inside server)
+        catalog_ov: dict[str, dict[str, Any]] = {}
+        for sec in ("garrison_defs", "diy_char_overrides", "char_chess_overrides"):
+            merged_sec: dict[str, Any] = {}
+            for container in (payload, server):
+                raw_sec = container.get(sec)
+                if isinstance(raw_sec, Mapping):
+                    for k, v in raw_sec.items():
+                        if isinstance(v, Mapping):
+                            merged_sec[str(k)] = copy.deepcopy(dict(v))
+            if merged_sec:
+                catalog_ov[sec] = merged_sec
+        return server, client, catalog_ov
+
+    @staticmethod
+    def _project_catalog_to_client(catalog_ov: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+        """Project SSOT ``garrison_defs`` / ``diy_char_overrides`` / ``char_chess_overrides`` to client Lua format."""
+        projected: dict[str, Any] = {}
+        gdefs = catalog_ov.get("garrison_defs")
+        if isinstance(gdefs, Mapping) and gdefs:
+            cli_g: dict[str, Any] = {}
+            for gid, raw in gdefs.items():
+                if not isinstance(raw, Mapping):
+                    continue
+                desc = str(raw.get("garrisonDesc") or raw.get("description") or "")
+                cli_g[str(gid)] = {
+                    "garrisonDesc": desc,
+                    "description": str(raw.get("description") or desc),
+                    "eventType": str(raw.get("eventType") or raw.get("event_type") or "SERVER_PREP_FIN"),
+                    "eventTypeDesc": str(raw.get("eventTypeDesc") or raw.get("event_type_desc") or "持续叠加"),
+                    "eventTypeIcon": str(raw.get("eventTypeIcon") or raw.get("event_type_icon") or "icon_bond"),
+                    "eventTypeSmallIcon": str(
+                        raw.get("eventTypeSmallIcon") or raw.get("event_type_small_icon") or "s_icon_bond"
+                    ),
+                    "effectType": str(raw.get("effectType") or raw.get("effect_type") or ""),
+                    "charLevel": int(raw.get("charLevel", raw.get("char_level", 0)) or 0),
+                    **(
+                        {"battleRuneKey": str(raw.get("battleRuneKey") or raw.get("battle_rune_key"))}
+                        if (raw.get("battleRuneKey") or raw.get("battle_rune_key"))
+                        else {}
+                    ),
+                    "blackboard": copy.deepcopy(dict(raw.get("blackboard") or {})),
+                }
+            if cli_g:
+                projected["garrison_defs"] = cli_g
+
+        diy_ov = catalog_ov.get("diy_char_overrides")
+        if isinstance(diy_ov, Mapping) and diy_ov:
+            cli_diy_g: dict[str, Any] = {}
+            cli_diy_b: dict[str, list[str]] = {}
+            for char_id, raw in diy_ov.items():
+                if not isinstance(raw, Mapping):
+                    continue
+                g_norm = [str(x) for x in (raw.get("garrison_ids") or ()) if str(x).strip()]
+                g_gold = [str(x) for x in (raw.get("golden_garrison_ids") or ()) if str(x).strip()]
+                if g_norm or g_gold:
+                    cli_diy_g[str(char_id)] = {
+                        "garrison_ids": g_norm,
+                        "golden_garrison_ids": g_gold or g_norm,
+                    }
+                if "bond_ids" in raw and isinstance(raw.get("bond_ids"), (list, tuple)):
+                    bids = [str(x) for x in raw["bond_ids"] if str(x).strip()]
+                    if bids:
+                        cli_diy_b[str(char_id)] = bids
+            if cli_diy_g:
+                projected["diy_char_garrisons"] = cli_diy_g
+            if cli_diy_b:
+                projected["diy_char_bonds"] = cli_diy_b
+
+        ch_ov = catalog_ov.get("char_chess_overrides")
+        if isinstance(ch_ov, Mapping) and ch_ov:
+            cli_ch_g: dict[str, list[str]] = {}
+            cli_ch_b: dict[str, list[str]] = {}
+            for chess_id, raw in ch_ov.items():
+                if not isinstance(raw, Mapping):
+                    continue
+                if "garrison_ids" in raw and isinstance(raw.get("garrison_ids"), list):
+                    cli_ch_g[str(chess_id)] = [str(x) for x in raw["garrison_ids"] if str(x).strip()]
+                if "bond_ids" in raw and isinstance(raw.get("bond_ids"), list):
+                    cli_ch_b[str(chess_id)] = [str(x) for x in raw["bond_ids"] if str(x).strip()]
+            if cli_ch_g:
+                projected["char_chess_garrisons"] = cli_ch_g
+            if cli_ch_b:
+                projected["char_chess_bonds"] = cli_ch_b
+
+        return projected
 
     def detect_conflicts(
         self,
@@ -727,12 +833,53 @@ class AutoChessContributionHandler:
         client_writes: dict[tuple[str, str, str], tuple[str, Any]] = {}
         # Track server bond_threshold_deltas / band_param_overrides writes
         server_writes: dict[tuple[str, str, str], tuple[str, Any]] = {}
+        # Track shared catalog overrides: (section, target_id, key) -> (pack_id, value)
+        catalog_writes: dict[tuple[str, str, str], tuple[str, Any]] = {}
 
         for pack in ordered_packs:
             payload = pack.contributions.get(self.namespace)
             if not isinstance(payload, Mapping):
                 continue
-            server, client = self._extract_server_client(payload)
+            server, client, catalog_ov = self._extract_server_client(payload)
+
+            for sec, label in self._CATALOG_SECTIONS:
+                sec_map = catalog_ov.get(sec)
+                if not isinstance(sec_map, Mapping):
+                    continue
+                for target_id, kv in sec_map.items():
+                    if not isinstance(kv, Mapping):
+                        continue
+                    for field_key, val in kv.items():
+                        slot = (sec, str(target_id), str(field_key))
+                        prev = catalog_writes.get(slot)
+                        if prev is None:
+                            catalog_writes[slot] = (pack.id, val)
+                        elif prev[1] != val:
+                            if pack.allows_override_of(prev[0]):
+                                catalog_writes[slot] = (pack.id, val)
+                                warnings.append(
+                                    ResolutionDiagnostic(
+                                        severity="warning",
+                                        code="autochess_catalog_overridden",
+                                        message=(
+                                            f"扩展包 '{pack.id}' 覆盖了 '{prev[0]}' 对卫戍{label} "
+                                            f"{target_id}.{field_key} 的修改"
+                                        ),
+                                        pack_ids=(prev[0], pack.id),
+                                    )
+                                )
+                            else:
+                                errors.append(
+                                    ResolutionDiagnostic(
+                                        severity="error",
+                                        code="autochess_catalog_conflict",
+                                        message=(
+                                            f"扩展包 '{prev[0]}' 与 '{pack.id}' 同时修改了卫戍{label} "
+                                            f"{target_id}.{field_key}（{prev[1]!r} vs {val!r}）"
+                                        ),
+                                        pack_ids=(prev[0], pack.id),
+                                    )
+                                )
 
             for sec, label in self._CLIENT_SECTIONS:
                 sec_map = client.get(sec)
@@ -811,6 +958,7 @@ class AutoChessContributionHandler:
         del ctx
         rules: list[EffectRuleOverride] = []
         balance: dict[str, Any] = {}
+        catalog_merged: dict[str, Any] = {}
         client_merged: dict[str, Any] = {}
         lua_parts: list[str] = []
 
@@ -818,7 +966,7 @@ class AutoChessContributionHandler:
             payload = pack.contributions.get(self.namespace)
             if not isinstance(payload, Mapping):
                 continue
-            server, client = self._extract_server_client(payload)
+            server, client, catalog_ov = self._extract_server_client(payload)
 
             if isinstance(server.get("rule_overrides"), list):
                 rules.extend(parse_effect_rule_overrides(server["rule_overrides"], default_prefix=pack.id))
@@ -826,6 +974,12 @@ class AutoChessContributionHandler:
                 balance = _deep_merge_dict(balance, server["balance_overrides"])
             if isinstance(server.get("sandbox_overrides"), Mapping):
                 balance = _deep_merge_dict(balance, {"sandbox_overrides": dict(server["sandbox_overrides"])})
+
+            if catalog_ov:
+                catalog_merged = _deep_merge_dict(catalog_merged, catalog_ov)
+                projected_cli = self._project_catalog_to_client(catalog_ov)
+                if projected_cli:
+                    client_merged = _deep_merge_dict(client_merged, projected_cli)
 
             if client:
                 client_slice = {
@@ -844,6 +998,7 @@ class AutoChessContributionHandler:
             AutoChessMaterialization(
                 rule_overrides=rules,
                 balance_overrides=balance,
+                catalog_overrides=catalog_merged,
                 client_overrides=client_merged,
                 pre_lua="\n".join(lua_parts),
             ),

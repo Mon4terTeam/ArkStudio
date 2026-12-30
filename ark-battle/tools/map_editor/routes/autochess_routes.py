@@ -256,8 +256,22 @@ class AutoChessWebManager:
                 self._default_version_id = cat.version_id
             return cat
 
-    def catalog_payload(self, version_id: str | None = None) -> dict[str, Any]:
+    def catalog_payload(
+        self,
+        version_id: str | None = None,
+        pack_ids: list[str] | None = None,
+    ) -> dict[str, Any]:
         cat = self.get_catalog(version_id=version_id)
+        if pack_ids:
+            assembled_preview = LaunchAssembler(PackRegistry.default()).assemble(
+                AssemblyRequest(
+                    mode="autochess",
+                    pack_refs=pack_ids,
+                    validate_assets=False,
+                )
+            )
+            if assembled_preview.ok and assembled_preview.autochess_catalog_overrides:
+                cat = cat.with_overrides(assembled_preview.autochess_catalog_overrides)
 
         def _mode_sort_key(m_id: str) -> tuple[int, int, str]:
             m = cat.modes[m_id]
@@ -616,6 +630,8 @@ class AutoChessWebManager:
             balance_overrides=eff_balance_overrides or None,
             version_id=version_id,
         )
+        if assembled.autochess_catalog_overrides:
+            catalog = catalog.with_overrides(assembled.autochess_catalog_overrides)
         if mode_id not in catalog.modes:
             raise ValueError(f"未知卫戍模式: {mode_id}")
         if stage_id not in catalog.stages:
@@ -723,6 +739,7 @@ class AutoChessWebManager:
             server = AutoChessServerThread(catalog, srv_cfg, host="127.0.0.1", port=0)
             address = server.start()
             try:
+                p0 = server.controller.match.players.get(0)
                 battle_spec = build_autochess_battle_spec(
                     catalog,
                     address,
@@ -734,6 +751,7 @@ class AutoChessWebManager:
                     preload_all_shop_operators=True,
                     preload_traps=True,
                     assembled=assembled,
+                    player_diy_slots=p0.diy_slots if p0 is not None else None,
                 )
 
                 run_id = f"autochess_{int(time.time())}_{os.getpid()}"
@@ -826,8 +844,20 @@ def handle_autochess_get(
         if qs and "version_id" in qs and qs["version_id"]:
             raw_v = str(qs["version_id"][0] or "").strip()
             version_id = raw_v or None
+        pack_ids_q: list[str] = []
+        if qs and "pack_ids" in qs:
+            for raw_item in qs["pack_ids"]:
+                for part in str(raw_item or "").split(","):
+                    p = part.strip()
+                    if p and p not in pack_ids_q:
+                        pack_ids_q.append(p)
         try:
-            handler._send_json(_ensure_manager(state).catalog_payload(version_id=version_id))
+            handler._send_json(
+                _ensure_manager(state).catalog_payload(
+                    version_id=version_id,
+                    pack_ids=pack_ids_q or None,
+                )
+            )
         except AutoChessCatalogError as exc:
             status = HTTPStatus.BAD_REQUEST if version_id and "Unknown AutoChess version_id" in str(exc) else HTTPStatus.SERVICE_UNAVAILABLE
             handler._send_json({"ok": False, "error": str(exc)}, status)

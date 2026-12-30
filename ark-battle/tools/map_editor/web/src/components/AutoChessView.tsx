@@ -127,42 +127,54 @@ export const AutoChessView: React.FC = () => {
   const [launching, setLaunching] = useState(false);
   const [stopping, setStopping] = useState(false);
 
-  const loadCatalog = useCallback(async (requestedVersion?: string) => {
-    if (requestedVersion) {
-      setVersionSwitching(true);
-    } else {
-      setLoading(true);
-    }
-    setError(null);
-    try {
-      const cat = await editorApi.fetchAutoChessCatalog(requestedVersion || undefined);
-      setCatalog(cat);
-      setVersionId(cat.version_id);
-      setModeId((prev) =>
-        cat.modes.some((m) => m.mode_id === prev)
-          ? prev
-          : cat.modes.some((m) => m.mode_id === "mode_single_20")
-            ? "mode_single_20"
-            : (cat.modes[0]?.mode_id ?? prev)
-      );
-      setStageId((prev) =>
-        cat.stages.length > 0 && !cat.stages.some((s) => s.stage_id === prev) ? cat.stages[0].stage_id : prev
-      );
-      setBandId((prev) =>
-        cat.bands.length > 0 && !cat.bands.some((b) => b.band_id === prev) ? cat.bands[0].band_id : prev
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-      setVersionSwitching(false);
-    }
-  }, []);
+  const loadCatalog = useCallback(
+    async (requestedVersion?: string, requestedPackIds?: string[], silent = false) => {
+      if (!silent) {
+        if (requestedVersion) {
+          setVersionSwitching(true);
+        } else {
+          setLoading(true);
+        }
+        setError(null);
+      }
+      try {
+        const cat = await editorApi.fetchAutoChessCatalog(
+          requestedVersion || undefined,
+          requestedPackIds && requestedPackIds.length > 0 ? requestedPackIds : undefined
+        );
+        setCatalog(cat);
+        setVersionId(cat.version_id);
+        setModeId((prev) =>
+          cat.modes.some((m) => m.mode_id === prev)
+            ? prev
+            : cat.modes.some((m) => m.mode_id === "mode_single_20")
+              ? "mode_single_20"
+              : (cat.modes[0]?.mode_id ?? prev)
+        );
+        setStageId((prev) =>
+          cat.stages.length > 0 && !cat.stages.some((s) => s.stage_id === prev) ? cat.stages[0].stage_id : prev
+        );
+        setBandId((prev) =>
+          cat.bands.length > 0 && !cat.bands.some((b) => b.band_id === prev) ? cat.bands[0].band_id : prev
+        );
+      } catch (e) {
+        if (!silent) {
+          setError(e instanceof Error ? e.message : String(e));
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+          setVersionSwitching(false);
+        }
+      }
+    },
+    []
+  );
 
   const handleVersionChange = async (nextVer: string) => {
     if (!nextVer || nextVer === versionId) return;
     setVersionId(nextVer);
-    await loadCatalog(nextVer);
+    await loadCatalog(nextVer, selectedPackIds);
     const picked = catalog?.versions?.find((v) => v.version_id === nextVer);
     showToast(`已切换规则版本：${picked?.label || nextVer}`, "info");
   };
@@ -195,8 +207,12 @@ export const AutoChessView: React.FC = () => {
     void pollStatus();
   }, [loadCatalog, loadAvailablePacks, pollStatus]);
 
-  // Live dependency & conflict resolution whenever selectedPackIds changes
+  // Live dependency & conflict resolution + catalog overlay refresh whenever selectedPackIds changes
+  const packSelectionKey = selectedPackIds.join(",");
   useEffect(() => {
+    if (versionId) {
+      void loadCatalog(versionId, selectedPackIds, true);
+    }
     if (selectedPackIds.length === 0) {
       setPackMountPlan(null);
       return;
@@ -213,7 +229,8 @@ export const AutoChessView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedPackIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packSelectionKey]);
 
   useEffect(() => {
     if (!status?.running) return;
@@ -1538,6 +1555,16 @@ export const AutoChessView: React.FC = () => {
                                     ))}
                                   </select>
                                 </div>
+                                {cand?.custom_garrison_desc && (
+                                  <div className="text-[10px] leading-snug text-amber-200/90 bg-amber-950/25 border border-amber-500/25 rounded px-2 py-1">
+                                    <div>特质：{stripRichTags(cand.custom_garrison_desc)}</div>
+                                    {cand.custom_golden_garrison_desc && (
+                                      <div className="text-amber-300/80">
+                                        精锐：{stripRichTags(cand.custom_golden_garrison_desc)}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -1593,6 +1620,14 @@ export const AutoChessView: React.FC = () => {
                         >
                           <div className="min-w-0 flex items-center gap-1.5">
                             <span className="font-medium text-slate-100 truncate">{cand.name}</span>
+                            {cand.custom_garrison_desc && (
+                              <span
+                                title={`特质：${stripRichTags(cand.custom_garrison_desc)}${cand.custom_golden_garrison_desc ? `\n精锐：${stripRichTags(cand.custom_golden_garrison_desc)}` : ""}`}
+                                className="shrink-0 px-1 py-0.2 rounded bg-amber-500/20 border border-amber-500/40 text-amber-200 text-[10px]"
+                              >
+                                特质
+                              </span>
+                            )}
                             {cand.bond_ids.map((bid) => (
                               <span
                                 key={bid}

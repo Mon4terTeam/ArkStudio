@@ -626,10 +626,19 @@ def _h_gain_free_refresh_upgrade_count(match: AutoChessMatch, player: PlayerStat
 
 def _h_add_bond_board_equip_char(match: AutoChessMatch, player: PlayerState, source: ChessInst, spec: GarrisonSpec, ctx: dict[str, Any], res: GarrisonDispatchResult) -> None:
     per = spec.bb_int("count", 2)
-    equipped_cnt = sum(1 for c in player.board_chesses() if c.attached_equip_ids)
+    filter_bond = spec.bb_str("filter_bond_id", "").strip()
+    if filter_bond:
+        equipped_cnt = sum(
+            1
+            for c in player.board_chesses()
+            if c.attached_equip_ids and filter_bond in get_chess_effective_bonds(match, player, c)
+        )
+    else:
+        equipped_cnt = sum(1 for c in player.board_chesses() if c.attached_equip_ids)
     delta = equipped_cnt * per
+    require_active = _garrison_requires_active(spec)
     for bid in _target_bond_ids_for_garrison(match, player, spec, source):
-        _record_bond_add(match, player, bid, delta, res, require_active=True)
+        _record_bond_add(match, player, bid, delta, res, require_active=require_active)
 
 
 def _h_upgrade_self_equip(match: AutoChessMatch, player: PlayerState, source: ChessInst, spec: GarrisonSpec, ctx: dict[str, Any], res: GarrisonDispatchResult) -> None:
@@ -667,11 +676,8 @@ def _h_front_same_effect_prep_fin(match: AutoChessMatch, player: PlayerState, so
     if not neighbors:
         return
     front = neighbors[0]
-    fspec = match.catalog.char_chesses.get(front.chess_id)
-    if fspec is None:
-        return
     sub_ctx = dict(ctx, _depth=ctx.get("_depth", 0) + 1)
-    for gid in fspec.garrison_ids:
+    for gid in player.get_chess_garrison_ids(front.chess_id, match.catalog, is_golden=front.is_golden):
         gspec = match.catalog.garrisons.get(gid)
         if gspec and gspec.event_type == GarrisonEvent.PREP_FIN and gspec.effect_type != "SERVER_FRONT_SAME_EFFECT_PREP_FIN":
             _execute_single_garrison(match, player, source, gspec, sub_ctx, res)
@@ -759,11 +765,8 @@ def compute_garrison_price_discount(
     chess_id: str,
 ) -> int:
     """Evaluate ``SERVER_PRICE`` garrisons attached to ``chess_id`` (returns discount delta)."""
-    cspec = match.catalog.char_chesses.get(chess_id)
-    if cspec is None:
-        return 0
     discount = 0
-    for gid in cspec.garrison_ids:
+    for gid in player.get_chess_garrison_ids(chess_id, match.catalog):
         gspec = match.catalog.garrisons.get(gid)
         if gspec is None or gspec.event_type != GarrisonEvent.PRICE:
             continue
@@ -808,10 +811,7 @@ def dispatch_garrisons(
     )
 
     for unit in targets:
-        cspec = match.catalog.char_chesses.get(unit.chess_id)
-        if cspec is None:
-            continue
-        for gid in cspec.garrison_ids:
+        for gid in player.get_chess_garrison_ids(unit.chess_id, match.catalog, is_golden=unit.is_golden):
             gspec = match.catalog.garrisons.get(gid)
             if gspec is None or gspec.event_type != event_type:
                 continue

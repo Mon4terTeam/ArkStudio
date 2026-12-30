@@ -297,6 +297,8 @@ class DiySlotConfig:
     tier: int
     char_id: str
     bond_ids: tuple[str, ...]
+    garrison_ids: tuple[str, ...] = ()
+    golden_garrison_ids: tuple[str, ...] = ()
     skill_index: int = 0
     current_equip: str = ""
     potential_rank: int | None = None
@@ -368,6 +370,23 @@ class PlayerState:
             if norm in self.diy_slots:
                 return self.diy_slots[norm]
         return None
+
+    def get_chess_garrison_ids(
+        self,
+        chess_id: str,
+        catalog: AutoChessCatalog,
+        *,
+        is_golden: bool | None = None,
+    ) -> tuple[str, ...]:
+        """Resolve effective garrison IDs for ``chess_id``, honoring per-player DIY custom garrisons."""
+        cspec = catalog.char_chesses.get(chess_id)
+        diy_cfg = self.get_diy_slot(chess_id, catalog)
+        if diy_cfg is not None:
+            gold = bool(is_golden) if is_golden is not None else bool(cspec.is_golden if cspec else chess_id.endswith("_b"))
+            gids = diy_cfg.golden_garrison_ids if gold else diy_cfg.garrison_ids
+            if gids:
+                return gids
+        return cspec.garrison_ids if cspec is not None else ()
 
     def board_chesses(self) -> list[ChessInst]:
         return [c for c in self.chesses.values() if c.position_type == PositionType.BOARD]
@@ -562,6 +581,7 @@ class AutoChessMatch:
                 bond_ids = catalog.resolve_diy_char_bonds(char_id)
                 if catalog.is_bonds_banned(bond_ids, active_bonds):
                     continue
+                g_norm, g_gold = catalog.resolve_diy_char_garrisons(char_id)
                 slot_cid = avail_slots[used]
                 tier_used[tier] = used + 1
                 seen_diy_chars.add(char_id)
@@ -571,6 +591,8 @@ class AutoChessMatch:
                     tier=tier,
                     char_id=char_id,
                     bond_ids=bond_ids,
+                    garrison_ids=g_norm,
+                    golden_garrison_ids=g_gold,
                     skill_index=int(entry.get("skill_index", 0) or 0),
                     current_equip=str(entry.get("current_equip") or ""),
                     potential_rank=int(pot_val) if pot_val is not None else None,

@@ -916,10 +916,7 @@ class AutoChessMatchController:
 
         # 3. Owned char `{showtag_value_1}` garrisons (BattleEffectStatusType.GARRISON = 2)
         for ch in sorted(player.chesses.values(), key=lambda x: x.inst_id):
-            cspec = self.catalog.char_chesses.get(ch.chess_id)
-            if cspec is None:
-                continue
-            for gid in cspec.garrison_ids:
+            for gid in player.get_chess_garrison_ids(ch.chess_id, self.catalog, is_golden=ch.is_golden):
                 val = self._compute_garrison_showtag_value(player, gid, shop_only=False)
                 if val is not None:
                     statuses.append(
@@ -942,10 +939,7 @@ class AutoChessMatchController:
         for slot in shop_slots:
             if slot.sold or slot.item_type != ItemType.CHAR:
                 continue
-            cspec = self.catalog.char_chesses.get(slot.chess_id)
-            if cspec is None:
-                continue
-            for gid in cspec.garrison_ids:
+            for gid in player.get_chess_garrison_ids(slot.chess_id, self.catalog):
                 val = self._compute_garrison_showtag_value(player, gid, shop_only=True)
                 if val is not None:
                     statuses.append(

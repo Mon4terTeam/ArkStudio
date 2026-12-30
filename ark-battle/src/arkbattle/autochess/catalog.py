@@ -1600,6 +1600,7 @@ class AutoChessCatalog:
         broadcast_id_codes: dict[str, int] | None = None,
         system_custom_chars: tuple[str, ...] = (),
         enemy_type_meta: dict[str, dict[str, Any]] | None = None,
+        diy_char_overrides: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> None:
         self.version_id = version_id
         self.client_version_id = client_version_id or version_id
@@ -1638,6 +1639,9 @@ class AutoChessCatalog:
         self.broadcast_id_codes: dict[str, int] = dict(broadcast_id_codes or {})
         self.system_custom_chars: tuple[str, ...] = tuple(system_custom_chars)
         self.enemy_type_meta: dict[str, dict[str, Any]] = dict(enemy_type_meta or {})
+        self.diy_char_overrides: dict[str, dict[str, Any]] = {
+            str(k): dict(v) for k, v in (diy_char_overrides or {}).items() if isinstance(v, Mapping)
+        }
 
         # Derived indices
         self.bond_by_identifier: dict[int, BondSpec] = {
@@ -2444,12 +2448,126 @@ class AutoChessCatalog:
     def _client_meta(self) -> dict[str, Any]:
         return _load_client_char_meta(self.source_path.parent)
 
+    def with_overrides(self, catalog_overrides: Mapping[str, Any] | None) -> AutoChessCatalog:
+        """Return a shallow overlay catalog with custom ``garrison_defs`` / ``diy_char_overrides`` / ``char_chess_overrides``."""
+        if not catalog_overrides:
+            return self
+        new_garrisons = dict(self.garrisons)
+        new_char_chesses = dict(self.char_chesses)
+        new_diy_overrides: dict[str, dict[str, Any]] = {k: dict(v) for k, v in self.diy_char_overrides.items()}
+
+        raw_gdefs = catalog_overrides.get("garrison_defs")
+        if isinstance(raw_gdefs, Mapping):
+            bond_name_map = {b.name: b.bond_id for b in self.bonds.values() if b.name}
+            for gid, raw in raw_gdefs.items():
+                if not isinstance(raw, Mapping):
+                    continue
+                gid_s = str(gid).strip()
+                if not gid_s:
+                    continue
+                ev_type = str(raw.get("event_type") or raw.get("eventType") or "SERVER_PREP_FIN").strip()
+                eff_type = str(raw.get("effect_type") or raw.get("effectType") or "").strip() or None
+                rune_key = str(raw.get("battle_rune_key") or raw.get("battleRuneKey") or "").strip() or None
+                desc = str(raw.get("description") or raw.get("garrisonDesc") or "")
+                bb_num, bb_str = _normalize_blackboard(raw.get("blackboard"))
+                if isinstance(raw.get("blackboard_str"), Mapping):
+                    for k, v in raw["blackboard_str"].items():
+                        bb_str[str(k)] = str(v)
+                raw_tb = raw.get("target_bonds") or raw.get("inferred_bonds")
+                if isinstance(raw_tb, (list, tuple)):
+                    inf_bonds = tuple(str(b).strip() for b in raw_tb if str(b).strip())
+                else:
+                    inf_bonds = tuple(
+                        bond_name_map[m]
+                        for m in re.findall(r"【([^】]+)】", desc)
+                        if m in bond_name_map
+                    )
+                new_garrisons[gid_s] = GarrisonSpec(
+                    garrison_id=gid_s,
+                    event_type=ev_type,
+                    effect_type=eff_type,
+                    battle_rune_key=rune_key,
+                    description=desc,
+                    blackboard=bb_num,
+                    blackboard_str=bb_str,
+                    inferred_bonds=inf_bonds,
+                    works_in_deck=bool(raw.get("works_in_deck", False)),
+                )
+
+        raw_diy_ov = catalog_overrides.get("diy_char_overrides")
+        if isinstance(raw_diy_ov, Mapping):
+            for cid, raw in raw_diy_ov.items():
+                if isinstance(raw, Mapping):
+                    cur = new_diy_overrides.get(str(cid), {})
+                    cur.update(dict(raw))
+                    new_diy_overrides[str(cid)] = cur
+
+        raw_ch_ov = catalog_overrides.get("char_chess_overrides")
+        if isinstance(raw_ch_ov, Mapping):
+            for ch_id, raw in raw_ch_ov.items():
+                if not isinstance(raw, Mapping):
+                    continue
+                base_cc = new_char_chesses.get(str(ch_id))
+                if base_cc is None:
+                    continue
+                patch: dict[str, Any] = {}
+                if "bond_ids" in raw and isinstance(raw["bond_ids"], (list, tuple)):
+                    patch["bond_ids"] = tuple(str(x) for x in raw["bond_ids"] if str(x).strip())
+                if "garrison_ids" in raw and isinstance(raw["garrison_ids"], (list, tuple)):
+                    patch["garrison_ids"] = tuple(str(x) for x in raw["garrison_ids"] if str(x).strip())
+                if patch:
+                    new_char_chesses[str(ch_id)] = replace(base_cc, **patch)
+
+        return AutoChessCatalog(
+            version_id=self.version_id,
+            client_version_id=self.client_version_id,
+            available_versions=self.available_versions,
+            default_client_overrides=self.default_client_overrides,
+            source_path=self.source_path,
+            balance=self.balance,
+            modes=self.modes,
+            stages=self.stages,
+            bosses=self.bosses,
+            bonds=self.bonds,
+            char_chesses=new_char_chesses,
+            char_shop_chesses=self.char_shop_chesses,
+            chess_normal_id_lookup=self.chess_normal_id_lookup,
+            trap_chesses=self.trap_chesses,
+            trap_shop_chesses=self.trap_shop_chesses,
+            shop_levels=self.shop_levels,
+            shop_char_prices=self.shop_char_prices,
+            garrisons=new_garrisons,
+            bands=self.bands,
+            skills=self.skills,
+            effects=self.effects,
+            choices=self.choices,
+            enemy_rewards=self.enemy_rewards,
+            battle_data=self.battle_data,
+            turn_info=self.turn_info,
+            const_data=self.const_data,
+            diy_chess=self.diy_chess,
+            cultivate_effects=self.cultivate_effects,
+            random_enemy_attrs=self.random_enemy_attrs,
+            dynamic_enemy_keys=self.dynamic_enemy_keys,
+            bounty_enemy_keys=self.bounty_enemy_keys,
+            special_enemy_random_types=self.special_enemy_random_types,
+            special_enemy_num=self.special_enemy_num,
+            special_enemy_num_single=self.special_enemy_num_single,
+            broadcast_id_codes=self.broadcast_id_codes,
+            system_custom_chars=self.system_custom_chars,
+            enemy_type_meta=self.enemy_type_meta,
+            diy_char_overrides=new_diy_overrides,
+        )
+
     def resolve_diy_char_bonds(self, char_id: str) -> tuple[str, ...]:
-        """Resolve a DIY operator's core bonds from ``mainPower`` + ``subPower`` -> ``PowerIdList``.
+        """Resolve a DIY operator's core bonds from overrides or ``mainPower`` + ``subPower`` -> ``PowerIdList``.
 
         Matches client ``AutoChessUtil.TraverseCharBasicBond``: if no current-season core bond
         matches, falls back to ``const_data.fallback_bond_id`` (``emptyShip`` / 协防干员).
         """
+        ov = self.diy_char_overrides.get(char_id)
+        if ov is not None and isinstance(ov.get("bond_ids"), (list, tuple)) and ov["bond_ids"]:
+            return tuple(str(b).strip() for b in ov["bond_ids"] if str(b).strip())
         meta = self._client_meta()["chars"].get(char_id)
         matched: list[str] = []
         if meta is not None:
@@ -2461,6 +2579,15 @@ class AutoChessCatalog:
             matched.sort(key=lambda bid: self.bonds[bid].identifier if bid in self.bonds else 999)
             return tuple(matched)
         return (self.const_data.fallback_bond_id or "emptyShip",)
+
+    def resolve_diy_char_garrisons(self, char_id: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        """Return ``(normal_garrison_ids, golden_garrison_ids)`` for a DIY operator if customized."""
+        ov = self.diy_char_overrides.get(char_id)
+        if not ov:
+            return (), ()
+        norm = tuple(str(x).strip() for x in (ov.get("garrison_ids") or ()) if str(x).strip())
+        gold = tuple(str(x).strip() for x in (ov.get("golden_garrison_ids") or ()) if str(x).strip())
+        return norm, (gold or norm)
 
     def get_boss_display_name(self, boss_id: str) -> str:
         spec = self.bosses.get(boss_id)
@@ -2494,23 +2621,30 @@ class AutoChessCatalog:
                 if info["is_not_obtainable"] or info["rarity"] != 5 or cid in preset_char_ids:
                     continue
             bonds = self.resolve_diy_char_bonds(cid)
+            g_norm, g_gold = self.resolve_diy_char_garrisons(cid)
             skills = info["skills"]
             modules = info["modules"]
             default_sk = max(0, len(skills) - 1) if skills else 0
             default_mod = modules[0]["equip_id"] if modules else ""
-            out.append(
-                {
-                    "char_id": cid,
-                    "name": info["name"],
-                    "profession": info["profession"],
-                    "is_system_custom": is_sys,
-                    "bond_ids": list(bonds),
-                    "skills": skills,
-                    "modules": modules,
-                    "default_skill_index": default_sk,
-                    "default_uni_equip_id": default_mod,
-                }
-            )
+            item: dict[str, Any] = {
+                "char_id": cid,
+                "name": info["name"],
+                "profession": info["profession"],
+                "is_system_custom": is_sys,
+                "bond_ids": list(bonds),
+                "skills": skills,
+                "modules": modules,
+                "default_skill_index": default_sk,
+                "default_uni_equip_id": default_mod,
+            }
+            if g_norm:
+                norm_descs = [self.garrisons[g].description for g in g_norm if g in self.garrisons]
+                gold_descs = [self.garrisons[g].description for g in g_gold if g in self.garrisons]
+                if norm_descs:
+                    item["custom_garrison_desc"] = "；".join(norm_descs)
+                if gold_descs and gold_descs != norm_descs:
+                    item["custom_golden_garrison_desc"] = "；".join(gold_descs)
+            out.append(item)
         out.sort(key=lambda x: (x["is_system_custom"], x["bond_ids"][0] if x["bond_ids"] else "zzz", x["name"]))
         return out
 

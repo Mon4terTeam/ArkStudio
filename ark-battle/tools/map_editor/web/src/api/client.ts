@@ -426,9 +426,12 @@ export const editorApi = {
   },
 
   // Local AutoChess (卫戍协议) Launcher
-  async fetchAutoChessCatalog(versionId?: string): Promise<AutoChessCatalogResponse> {
-    const q = versionId ? `?version_id=${encodeURIComponent(versionId)}` : "";
-    return apiGet<AutoChessCatalogResponse>(`/api/autochess/catalog${q}`);
+  async fetchAutoChessCatalog(versionId?: string, packIds?: string[]): Promise<AutoChessCatalogResponse> {
+    const q = new URLSearchParams();
+    if (versionId) q.set("version_id", versionId);
+    if (packIds && packIds.length > 0) q.set("pack_ids", packIds.join(","));
+    const qs = q.toString();
+    return apiGet<AutoChessCatalogResponse>(`/api/autochess/catalog${qs ? `?${qs}` : ""}`);
   },
 
   async fetchAutoChessBanPlan(params: {
@@ -585,6 +588,8 @@ export interface AutoChessDiyCandidateItem {
   modules: AutoChessOperatorModuleItem[];
   default_skill_index: number;
   default_uni_equip_id: string;
+  custom_garrison_desc?: string;
+  custom_golden_garrison_desc?: string;
 }
 
 export interface AutoChessPresetOperatorItem {

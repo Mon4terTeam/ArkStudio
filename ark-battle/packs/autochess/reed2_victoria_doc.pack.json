@@ -1,0 +1,56 @@
+{
+  "schema": "ark-pack-v1",
+  "id": "ac.mod.reed2_victoria_doc",
+  "version": "1.0.0",
+  "name": "焰影苇草·维多利亚聚合特化",
+  "description": "保持焰影苇草为自选干员，盟约调整为【维多利亚】【聚合】；新增特质：<战斗开始时>场上每有一名携带装备的【维多利亚】干员，使已激活的【维多利亚】【聚合】层数+4（精锐+8）。",
+  "kind": "mode_mod",
+  "tags": ["autochess", "operator", "garrison", "victoria", "doc", "reed2"],
+  "modes": ["autochess"],
+  "requires": [],
+  "conflicts": [],
+  "priority": 20,
+  "contributions": {
+    "autochess": {
+      "garrison_defs": {
+        "garrison_custom_reed2_a": {
+          "event_type": "SERVER_PREP_FIN",
+          "effect_type": "SERVER_ADD_BOND_BOARD_EQUIP_CHAR",
+          "event_type_desc": "持续叠加",
+          "event_type_icon": "icon_bond",
+          "event_type_small_icon": "s_icon_bond",
+          "description": "<战斗开始时>场上每有一名携带装备的【维多利亚】干员，使已激活的【维多利亚】【聚合】层数<@ba.vup>+4</>",
+          "blackboard": {
+            "count": 4
+          },
+          "blackboard_str": {
+            "filter_bond_id": "victoriaShip"
+          },
+          "target_bonds": ["victoriaShip", "docShip"]
+        },
+        "garrison_custom_reed2_b": {
+          "event_type": "SERVER_PREP_FIN",
+          "effect_type": "SERVER_ADD_BOND_BOARD_EQUIP_CHAR",
+          "event_type_desc": "持续叠加",
+          "event_type_icon": "icon_bond",
+          "event_type_small_icon": "s_icon_bond",
+          "description": "<战斗开始时>场上每有一名携带装备的【维多利亚】干员，使已激活的【维多利亚】【聚合】层数<@ba.vup>+8</>",
+          "blackboard": {
+            "count": 8
+          },
+          "blackboard_str": {
+            "filter_bond_id": "victoriaShip"
+          },
+          "target_bonds": ["victoriaShip", "docShip"]
+        }
+      },
+      "diy_char_overrides": {
+        "char_1020_reed2": {
+          "bond_ids": ["victoriaShip", "docShip"],
+          "garrison_ids": ["garrison_custom_reed2_a"],
+          "golden_garrison_ids": ["garrison_custom_reed2_b"]
+        }
+      }
+    }
+  }
+}

@@ -113,7 +113,7 @@ local function __ac_apply_to_actdata(vdata)
     return
   end
   local ok_res, res = pcall(function()
-    local applied = {{ effect_buffs = 0, garrisons = 0, bonds = 0, bands = 0, effect_infos = 0 }}
+    local applied = {{ effect_buffs = 0, garrisons = 0, garrison_defs = 0, char_chess_garrisons = 0, char_chess_bonds = 0, diy_char_bonds = 0, bonds = 0, bands = 0, effect_infos = 0 }}
     if type(cfg.effect_buffs) == 'table' and vdata.effectBuffInfoDataDict ~= nil then
       for eff_id, kv in pairs(cfg.effect_buffs) do
         local ok_e, buff_list = vdata.effectBuffInfoDataDict:TryGetValue(eff_id)
@@ -143,6 +143,106 @@ local function __ac_apply_to_actdata(vdata)
         local ok_g, gdata = vdata.garrisonDataDict:TryGetValue(gid)
         if ok_g and gdata ~= nil and gdata.blackboard ~= nil then
           applied.garrisons = applied.garrisons + __ac_apply_bb(gdata.blackboard, kv)
+        end
+      end
+    end
+
+    if type(cfg.garrison_defs) == 'table' and vdata.garrisonDataDict ~= nil then
+      local g_cls = CS.Torappu.ActAutoChessData.ActAutoChessGarrisonData
+      for gid, defn in pairs(cfg.garrison_defs) do
+        if type(defn) == 'table' then
+          local ok_exist, gdata = vdata.garrisonDataDict:TryGetValue(gid)
+          if not ok_exist or gdata == nil then
+            gdata = g_cls()
+          end
+          if defn.garrisonDesc ~= nil then gdata.garrisonDesc = tostring(defn.garrisonDesc) end
+          if defn.description ~= nil then gdata.description = tostring(defn.description) end
+          if defn.eventType ~= nil then gdata.eventType = tostring(defn.eventType) end
+          if defn.eventTypeDesc ~= nil then gdata.eventTypeDesc = tostring(defn.eventTypeDesc) end
+          if defn.eventTypeIcon ~= nil then gdata.eventTypeIcon = tostring(defn.eventTypeIcon) end
+          if defn.eventTypeSmallIcon ~= nil then gdata.eventTypeSmallIcon = tostring(defn.eventTypeSmallIcon) end
+          if defn.effectType ~= nil then gdata.effectType = tostring(defn.effectType) end
+          if defn.charLevel ~= nil then gdata.charLevel = math.floor(tonumber(defn.charLevel) or 0) end
+          if defn.battleRuneKey ~= nil and tostring(defn.battleRuneKey) ~= '' then
+            gdata.battleRuneKey = tostring(defn.battleRuneKey)
+          end
+          if gdata.blackboard == nil then
+            local ok_bb, bb_new = pcall(function() return CS.Torappu.Blackboard() end)
+            if ok_bb and bb_new ~= nil then gdata.blackboard = bb_new end
+          end
+          if type(defn.blackboard) == 'table' and gdata.blackboard ~= nil then
+            __ac_apply_bb(gdata.blackboard, defn.blackboard)
+          end
+          if ok_exist then
+            pcall(function() vdata.garrisonDataDict:Remove(gid) end)
+          end
+          vdata.garrisonDataDict:Add(gid, gdata)
+          applied.garrison_defs = applied.garrison_defs + 1
+        end
+      end
+    end
+
+    if type(cfg.char_chess_garrisons) == 'table' and vdata.charChessDataDict ~= nil then
+      for cid, gids in pairs(cfg.char_chess_garrisons) do
+        if type(gids) == 'table' then
+          local ok_c, cdata = vdata.charChessDataDict:TryGetValue(cid)
+          if ok_c and cdata ~= nil then
+            if cdata.garrisonIds == nil then
+              local ok_l, new_l = pcall(function() return CS.System.Collections.Generic.List(CS.System.String)() end)
+              if ok_l and new_l ~= nil then cdata.garrisonIds = new_l end
+            end
+            if cdata.garrisonIds ~= nil then
+              cdata.garrisonIds:Clear()
+              for _, gid in ipairs(gids) do
+                cdata.garrisonIds:Add(tostring(gid))
+              end
+              applied.char_chess_garrisons = applied.char_chess_garrisons + 1
+            end
+          end
+        end
+      end
+    end
+
+    if type(cfg.char_chess_bonds) == 'table' and vdata.charChessDataDict ~= nil then
+      for cid, bids in pairs(cfg.char_chess_bonds) do
+        if type(bids) == 'table' then
+          local ok_c, cdata = vdata.charChessDataDict:TryGetValue(cid)
+          if ok_c and cdata ~= nil then
+            if cdata.bondIds == nil then
+              local ok_l, new_l = pcall(function() return CS.System.Collections.Generic.List(CS.System.String)() end)
+              if ok_l and new_l ~= nil then cdata.bondIds = new_l end
+            end
+            if cdata.bondIds ~= nil then
+              cdata.bondIds:Clear()
+              for _, bid in ipairs(bids) do
+                cdata.bondIds:Add(tostring(bid))
+              end
+              applied.char_chess_bonds = applied.char_chess_bonds + 1
+            end
+          end
+        end
+      end
+    end
+
+    if type(cfg.diy_char_bonds) == 'table' and vdata.diyChessInfoDict ~= nil then
+      for char_id, bids in pairs(cfg.diy_char_bonds) do
+        if type(bids) == 'table' then
+          local ok_exist, blist = vdata.diyChessInfoDict:TryGetValue(char_id)
+          if not ok_exist or blist == nil then
+            local ok_l, new_l = pcall(function() return CS.System.Collections.Generic.List(CS.System.String)() end)
+            if ok_l and new_l ~= nil then
+              blist = new_l
+              if ok_exist then pcall(function() vdata.diyChessInfoDict:Remove(char_id) end) end
+              vdata.diyChessInfoDict:Add(char_id, blist)
+            end
+          end
+          if blist ~= nil then
+            blist:Clear()
+            for _, bid in ipairs(bids) do
+              blist:Add(tostring(bid))
+            end
+            applied.diy_char_bonds = applied.diy_char_bonds + 1
+          end
         end
       end
     end
@@ -385,6 +485,7 @@ def build_autochess_battle_spec(
     client_overrides: Mapping[str, Any] | None = None,
     custom_manifest_path: str | Path | None = None,
     assembled: AssembledLaunch | None = None,
+    player_diy_slots: Mapping[str, Any] | None = None,
     extra_pre_lua: str = "",
 ) -> BattleSpec:
     """Create a ``BattleSpec`` configured for direct-boot AutoChess against ``server_address``."""
@@ -419,6 +520,36 @@ def build_autochess_battle_spec(
         merged_client_overrides = _deep_merge(merged_client_overrides, assembled.autochess_client_overrides)
     if client_overrides:
         merged_client_overrides = _deep_merge(merged_client_overrides, client_overrides)
+
+    # Resolve per-player DIY slots into concrete `char_chess_garrisons` / `char_chess_bonds`
+    # so Unity displays custom garrisons & bonds on whichever chess_char_{5|6}_diy{1|2}_{a|b} slot is assigned.
+    diy_char_garrisons = merged_client_overrides.get("diy_char_garrisons")
+    if player_diy_slots:
+        ch_garrisons = dict(merged_client_overrides.get("char_chess_garrisons") or {})
+        ch_bonds = dict(merged_client_overrides.get("char_chess_bonds") or {})
+        for slot_cid, diy_cfg in player_diy_slots.items():
+            cid_char = getattr(diy_cfg, "char_id", "")
+            g_norm = list(getattr(diy_cfg, "garrison_ids", ()) or ())
+            g_gold = list(getattr(diy_cfg, "golden_garrison_ids", ()) or ())
+            if not g_norm and isinstance(diy_char_garrisons, Mapping) and cid_char in diy_char_garrisons:
+                entry = diy_char_garrisons[cid_char]
+                if isinstance(entry, Mapping):
+                    g_norm = [str(x) for x in (entry.get("garrison_ids") or ()) if str(x).strip()]
+                    g_gold = [str(x) for x in (entry.get("golden_garrison_ids") or ()) if str(x).strip()] or g_norm
+            gold_cid = catalog.resolve_golden_chess_id(slot_cid)
+            if g_norm:
+                ch_garrisons[slot_cid] = g_norm
+                if gold_cid:
+                    ch_garrisons[gold_cid] = g_gold or g_norm
+            b_ids = list(getattr(diy_cfg, "bond_ids", ()) or ())
+            if b_ids:
+                ch_bonds[slot_cid] = b_ids
+                if gold_cid:
+                    ch_bonds[gold_cid] = b_ids
+        if ch_garrisons:
+            merged_client_overrides["char_chess_garrisons"] = ch_garrisons
+        if ch_bonds:
+            merged_client_overrides["char_chess_bonds"] = ch_bonds
 
     pre_lua_parts: list[str] = []
     if merged_client_overrides:
@@ -559,6 +690,8 @@ class AutoChessSession:
             balance_overrides=eff_balance or None,
             version_id=version_id,
         )
+        if assembled is not None and assembled.autochess_catalog_overrides:
+            catalog = catalog.with_overrides(assembled.autochess_catalog_overrides)
         srv_cfg = AutoChessServerConfig(
             version_id=catalog.version_id,
             mode_id=mode_id,
@@ -581,6 +714,7 @@ class AutoChessSession:
         server = AutoChessServerThread(catalog, srv_cfg, host="127.0.0.1", port=0)
         address = server.start()
         try:
+            p0 = server.controller.match.players.get(0)
             spec = build_autochess_battle_spec(
                 catalog,
                 address,
@@ -594,6 +728,7 @@ class AutoChessSession:
                 preload_traps=preload_traps,
                 client_overrides=eff_client,
                 assembled=assembled,
+                player_diy_slots=p0.diy_slots if p0 is not None else None,
                 extra_pre_lua=extra_pre_lua,
             )
             battle = BattleSession.start(

@@ -74,6 +74,7 @@ class AssembledLaunch:
     level_overrides: dict[str, Any] = field(default_factory=dict)
     autochess_rule_overrides: list[EffectRuleOverride] = field(default_factory=list)
     autochess_balance_overrides: dict[str, Any] = field(default_factory=dict)
+    autochess_catalog_overrides: dict[str, Any] = field(default_factory=dict)
     autochess_client_overrides: dict[str, Any] = field(default_factory=dict)
     extra_pre_lua: str = ""
     extra_contributions: dict[str, list[tuple[str, Any]]] = field(default_factory=dict)
@@ -295,6 +296,7 @@ class LaunchAssembler:
             level_overrides=lvl_ov,
             autochess_rule_overrides=ac_res.rule_overrides,
             autochess_balance_overrides=ac_res.balance_overrides,
+            autochess_catalog_overrides=ac_res.catalog_overrides,
             autochess_client_overrides=ac_res.client_overrides,
             extra_pre_lua="\n".join(lua_parts),
             extra_contributions=extra_contribs,
