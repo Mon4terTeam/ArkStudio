@@ -24,7 +24,7 @@ from map_editor._paths import DEFAULT_MERGED_MANIFESTS_DIR, DEFAULT_PLAY_RUNTIME
 ensure_sys_paths()
 
 from arkbattle.autochess.catalog import AutoChessCatalog, AutoChessCatalogError  # noqa: E402
-from arkbattle.autochess.lan_server import AutoChessLanHost  # noqa: E402
+from arkbattle.autochess.lan_server import AutoChessLanHost, AutoChessLanLobby  # noqa: E402
 from arkbattle.autochess.launcher import build_autochess_battle_spec  # noqa: E402
 from arkbattle.autochess.server import AutoChessServerConfig, AutoChessServerThread  # noqa: E402
 from arkbattle.client_tables import STATE, load_level_data  # noqa: E402
@@ -240,6 +240,7 @@ class AutoChessWebManager:
         self._catalogs: dict[str, AutoChessCatalog] = {}
         self._stage_previews: dict[str, dict[str, Any] | None] = {}
         self._default_version_id: str | None = None
+        self._lobby: AutoChessLanLobby | None = None
         self._lan_host: AutoChessLanHost | None = None
         self._server: AutoChessServerThread | None = None
         self._handle: PlayerProcessHandle | None = None
@@ -467,8 +468,16 @@ class AutoChessWebManager:
                     proc_running = True
                 else:
                     exit_code = int(rc)
-                    # Auto-stop TCP/LAN server once local player process exits cleanly
-                    if self._lan_host is not None:
+                    # Auto-stop TCP/LAN server & lobby once local player process exits cleanly
+                    if self._lobby is not None:
+                        try:
+                            self._lobby.stop()
+                        except Exception:
+                            pass
+                        self._lobby = None
+                        self._lan_host = None
+                        self._server = None
+                    elif self._lan_host is not None:
                         try:
                             self._lan_host.stop()
                         except Exception:
@@ -487,6 +496,9 @@ class AutoChessWebManager:
                 self._lan_host is not None and self._handle is None and self._meta.get("dedicated_only")
             )
             running = proc_running or dedicated_running
+            lobby_open = bool(self._lobby is not None and self._lan_host is None and not running)
+            phase = "running" if running else ("lobby" if lobby_open else "idle")
+            lobby_snap = self._lobby.build_lobby_snapshot() if lobby_open and self._lobby is not None else None
 
             srv = self._server
             lan = self._lan_host
@@ -611,10 +623,12 @@ class AutoChessWebManager:
 
             return {
                 "ok": True,
+                "phase": phase,
                 "running": running,
                 "pid": pid,
                 "exit_code": exit_code,
                 "server_address": server_address,
+                "lobby": lobby_snap,
                 "lan": lan_snap,
                 "meta": dict(self._meta),
                 "match": match_snap,
@@ -629,7 +643,15 @@ class AutoChessWebManager:
                 except Exception:
                     pass
                 self._handle = None
-            if self._lan_host is not None:
+            if self._lobby is not None:
+                try:
+                    self._lobby.stop()
+                except Exception:
+                    pass
+                self._lobby = None
+                self._lan_host = None
+                self._server = None
+            elif self._lan_host is not None:
                 try:
                     self._lan_host.stop()
                 except Exception:
@@ -645,7 +667,72 @@ class AutoChessWebManager:
             self._meta["stopped_at"] = time.time()
             return self.status()
 
+    def open_lobby(self, body: Mapping[str, Any]) -> dict[str, Any]:
+        """Open a dynamic 1-4 player LAN lobby waiting for teammates to join before starting."""
+        mode_id = str(body.get("mode_id") or "mode_multi_abyss").strip()
+        stage_id = str(body.get("stage_id") or "act3autochess_m01").strip()
+        band_id = str(body.get("band_id") or "band_amiya").strip()
+        nick_name = str(body.get("nick_name") or "房主").strip() or "房主"
+        dedicated_only = bool(body.get("dedicated_only", False))
+        lan_http_port = int(body.get("lan_http_port", 19101) or 0)
+
+        with self._lock:
+            self.stop()
+
+            def _make_lobby(p_http: int) -> AutoChessLanLobby:
+                return AutoChessLanLobby(
+                    host="0.0.0.0",
+                    http_port=p_http,
+                    mode_id=mode_id,
+                    stage_id=stage_id,
+                    band_id=band_id,
+                    include_host_seat=not dedicated_only,
+                    host_nick_name=nick_name,
+                )
+
+            lobby = _make_lobby(lan_http_port)
+            try:
+                lobby.start()
+            except OSError:
+                lobby.stop()
+                lobby = _make_lobby(0)
+                lobby.start()
+
+            self._lobby = lobby
+            self._meta = {
+                "mode_id": mode_id,
+                "stage_id": stage_id,
+                "band_id": band_id,
+                "dedicated_only": dedicated_only,
+                "lobby_opened_at": time.time(),
+            }
+            return self.status()
+
+    def kick_lobby_member(self, uid: str) -> dict[str, Any]:
+        with self._lock:
+            if self._lobby is not None and self._lan_host is None:
+                self._lobby.kick_member(uid.strip())
+            return self.status()
+
+    def start_lobby(self, body: Mapping[str, Any]) -> dict[str, Any]:
+        """Lock the currently connected lobby members (1-4) and start the match for everyone."""
+        with self._lock:
+            if self._lobby is None or self._lan_host is not None:
+                raise ValueError("当前没有等待中的联机大厅，请先开放局域网房间")
+            members = self._lobby.get_members()
+            if not members:
+                raise ValueError("当前房间暂无已加入的玩家，请等待至少 1 名队友加入")
+            return self._launch_impl(body, active_lobby=self._lobby)
+
     def launch(self, body: Mapping[str, Any]) -> dict[str, Any]:
+        return self._launch_impl(body, active_lobby=None)
+
+    def _launch_impl(
+        self,
+        body: Mapping[str, Any],
+        *,
+        active_lobby: AutoChessLanLobby | None,
+    ) -> dict[str, Any]:
         version_id = str(body.get("version_id") or "").strip() or None
         mode_id = str(body.get("mode_id") or "mode_single_20").strip()
         stage_id = str(body.get("stage_id") or "act3autochess_m01").strip()
@@ -780,37 +867,53 @@ class AutoChessWebManager:
 
         mode_obj = catalog.modes[mode_id]
         is_multi_mode = (mode_obj.mode_type == 2) or mode_id.startswith("mode_multi_")
-        raw_pc = body.get("player_count")
-        player_count = max(1, min(4, int(raw_pc))) if raw_pc is not None else (2 if is_multi_mode else 1)
-        host_lan = bool(body.get("host_lan", player_count > 1 or is_multi_mode))
-        dedicated_only = bool(body.get("dedicated_only", False))
         lan_port = int(body.get("lan_port", 19100) or 0)
         lan_http_port = int(body.get("lan_http_port", 19101) or 0)
 
-        raw_nicks = body.get("nick_names")
-        nick_names_list: list[str] = []
-        if isinstance(raw_nicks, list):
-            nick_names_list = [str(x).strip() for x in raw_nicks if str(x).strip()]
-        if not nick_names_list:
-            nick_names_list = [nick_name]
-        while len(nick_names_list) < player_count:
-            nick_names_list.append(f"队友 {len(nick_names_list) + 1}")
-        nick_names = tuple(nick_names_list[:player_count])
+        player_uids: tuple[str, ...] | None = None
+        if active_lobby is not None:
+            members = active_lobby.get_members()
+            if not members:
+                raise ValueError("当前房间暂无已加入的玩家，请等待至少 1 名队友加入")
+            player_count = len(members)
+            player_uids = tuple(m.uid for m in members)
+            nick_names = tuple(m.nick_name for m in members)
+            band_ids = tuple(
+                m.band_id if m.band_id in catalog.bands else band_id
+                for m in members
+            )
+            host_lan = True
+            dedicated_only = bool(body.get("dedicated_only", not active_lobby.include_host_seat))
+        else:
+            raw_pc = body.get("player_count")
+            player_count = max(1, min(4, int(raw_pc))) if raw_pc is not None else (2 if is_multi_mode else 1)
+            host_lan = bool(body.get("host_lan", player_count > 1 or is_multi_mode))
+            dedicated_only = bool(body.get("dedicated_only", False))
 
-        raw_bands = body.get("band_ids")
-        band_ids_list: list[str] = []
-        if isinstance(raw_bands, list):
-            for rb in raw_bands:
-                bid_s = str(rb).strip()
-                if bid_s:
-                    if bid_s not in catalog.bands:
-                        raise ValueError(f"未知卫戍策略(分队): {bid_s}")
-                    band_ids_list.append(bid_s)
-        if not band_ids_list:
-            band_ids_list = [band_id]
-        while len(band_ids_list) < player_count:
-            band_ids_list.append(band_id)
-        band_ids = tuple(band_ids_list[:player_count])
+            raw_nicks = body.get("nick_names")
+            nick_names_list: list[str] = []
+            if isinstance(raw_nicks, list):
+                nick_names_list = [str(x).strip() for x in raw_nicks if str(x).strip()]
+            if not nick_names_list:
+                nick_names_list = [nick_name]
+            while len(nick_names_list) < player_count:
+                nick_names_list.append(f"队友 {len(nick_names_list) + 1}")
+            nick_names = tuple(nick_names_list[:player_count])
+
+            raw_bands = body.get("band_ids")
+            band_ids_list: list[str] = []
+            if isinstance(raw_bands, list):
+                for rb in raw_bands:
+                    bid_s = str(rb).strip()
+                    if bid_s:
+                        if bid_s not in catalog.bands:
+                            raise ValueError(f"未知卫戍策略(分队): {bid_s}")
+                        band_ids_list.append(bid_s)
+            if not band_ids_list:
+                band_ids_list = [band_id]
+            while len(band_ids_list) < player_count:
+                band_ids_list.append(band_id)
+            band_ids = tuple(band_ids_list[:player_count])
 
         eff_display = _resolve_display(display_override)
         plan_summary = {
@@ -852,15 +955,16 @@ class AutoChessWebManager:
             raise ValueError("未检测到可用图形显示 (DISPLAY 未设置)，无法打开游玩窗口")
 
         with self._lock:
-            self.stop()
+            if active_lobby is None:
+                self.stop()
 
             lan_host: AutoChessLanHost | None = None
             server: AutoChessServerThread
             srv_cfg: AutoChessServerConfig
             local_tcp_address: str
 
-            if host_lan or player_count > 1 or dedicated_only:
-                def _make_lan_host(p_tcp: int, p_http: int) -> AutoChessLanHost:
+            if host_lan or player_count > 1 or dedicated_only or active_lobby is not None:
+                def _make_lan_host(p_tcp: int, p_http: int | None) -> AutoChessLanHost:
                     return AutoChessLanHost(
                         host="0.0.0.0",
                         port=p_tcp,
@@ -872,6 +976,7 @@ class AutoChessWebManager:
                         hidden_boss_id=hidden_boss_id,
                         seed=seed,
                         player_count=player_count,
+                        player_uids=player_uids,
                         nick_names=nick_names,
                         band_ids=band_ids,
                         banned_bond_ids=banned_bond_ids,
@@ -887,13 +992,16 @@ class AutoChessWebManager:
                         assembled=assembled,
                     )
 
-                lan_host = _make_lan_host(lan_port, lan_http_port)
+                eff_http_port = None if active_lobby is not None else lan_http_port
+                lan_host = _make_lan_host(lan_port, eff_http_port)
                 try:
                     lan_host.start()
                 except OSError:
                     lan_host.stop()
-                    lan_host = _make_lan_host(0, 0)
+                    lan_host = _make_lan_host(0, None if active_lobby is not None else 0)
                     lan_host.start()
+                if active_lobby is not None:
+                    active_lobby.attach_lan_host(lan_host)
                 server = lan_host.server
                 srv_cfg = lan_host.config
                 local_tcp_address = f"127.0.0.1:{lan_host.tcp_port}"
@@ -980,12 +1088,17 @@ class AutoChessWebManager:
                         )
                     )
             except Exception:
+                if active_lobby is not None:
+                    # Detach failed host but keep lobby open or close cleanly
+                    active_lobby._lan_host = None
                 if lan_host is not None:
                     lan_host.stop()
                 else:
                     server.stop()
                 raise
 
+            if active_lobby is not None:
+                self._lobby = active_lobby
             self._lan_host = lan_host
             self._server = server
             self._handle = handle
@@ -1081,6 +1194,28 @@ def handle_autochess_get(
 def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str, Any]) -> bool:
     if path == "/api/autochess/stop":
         handler._send_json(_ensure_manager(state).stop())
+        return True
+    if path == "/api/autochess/lobby/open":
+        try:
+            res = _ensure_manager(state).open_lobby(body)
+        except (ValueError, AutoChessCatalogError, OSError) as exc:
+            handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        handler._send_json(res)
+        return True
+    if path == "/api/autochess/lobby/kick":
+        uid = str(body.get("uid") or "").strip()
+        handler._send_json(_ensure_manager(state).kick_lobby_member(uid))
+        return True
+    if path == "/api/autochess/lobby/start":
+        if not bool(body.get("dry_run", False)):
+            _release_preview_worker(state)
+        try:
+            res = _ensure_manager(state).start_lobby(body)
+        except (ValueError, AutoChessCatalogError) as exc:
+            handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        handler._send_json(res)
         return True
     if path == "/api/autochess/launch":
         if not bool(body.get("dry_run", False)):

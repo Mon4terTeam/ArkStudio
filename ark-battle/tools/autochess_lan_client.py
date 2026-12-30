@@ -14,26 +14,45 @@ import argparse
 import json
 import os
 from pathlib import Path
+import socket
 import sys
 import time
 import urllib.request
 from typing import Any
 
 
-def fetch_join_info(url: str) -> dict[str, Any]:
+def _normalize_base_url(url: str) -> str:
     norm = url.strip().rstrip("/")
     if not norm.startswith("http://") and not norm.startswith("https://"):
         norm = "http://" + norm
-    if not norm.endswith("/join-info"):
-        norm = norm + "/join-info"
-    with urllib.request.urlopen(norm, timeout=15) as resp:
+    if norm.endswith("/join-info"):
+        norm = norm[: -len("/join-info")]
+    return norm
+
+
+def fetch_join_info(url: str) -> dict[str, Any]:
+    base = _normalize_base_url(url)
+    with urllib.request.urlopen(base + "/join-info", timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Join a LAN Arknights AutoChess server")
     parser.add_argument("--join-url", required=True, help="Server HTTP join-info URL (e.g. http://192.168.1.102:19101/join-info)")
-    parser.add_argument("--uid", default="", help="Player UID (default: second slot UID from join-info)")
+    parser.add_argument("--uid", default="", help="Optional preferred player UID (auto-assigned by lobby if omitted)")
+    parser.add_argument("--nick", default="", help="Player display nickname in lobby (default: computer hostname)")
+    parser.add_argument("--band", default="", help="Optional band_id override when joining a lobby")
     parser.add_argument("--slot", default="lan_p2", help="Isolated runtime slot name")
     parser.add_argument("--state-dir", default="", help="Override ArkStudio state dir")
     parser.add_argument("--headless", action="store_true", help="Run headless (-batchmode -nographics)")
@@ -44,12 +63,57 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-preload-ops", action="store_true", help="Skip operator preload (fast smoke test)")
     args = parser.parse_args(argv)
 
+    base_url = _normalize_base_url(args.join_url)
     info = fetch_join_info(args.join_url)
     if not info.get("ok"):
         raise SystemExit(f"Server returned error: {info}")
 
-    players = info.get("players") or []
     uid = args.uid.strip()
+    # Dynamic LAN Lobby handshake: register seat & wait until host clicks Start!
+    if info.get("phase") == "lobby":
+        nick = args.nick.strip() or socket.gethostname()
+        joined = _post_json(
+            base_url + "/lobby/join",
+            {"nick_name": nick, "band_id": args.band.strip(), "uid": uid},
+        )
+        if not joined.get("ok"):
+            raise SystemExit(f"Failed to join lobby: {joined}")
+        uid = str(joined["uid"])
+        token = str(joined.get("token") or "")
+        print(
+            f"[LAN Lobby] Joined as P{joined.get('wire_index', '?')} ({joined.get('nick_name')}, uid={uid}). "
+            "Waiting for host to start match...",
+            flush=True,
+        )
+        last_hb = time.time()
+        try:
+            while True:
+                time.sleep(1.0)
+                if time.time() - last_hb >= 3.0:
+                    try:
+                        _post_json(base_url + "/lobby/heartbeat", {"uid": uid, "token": token})
+                    except Exception:
+                        pass
+                    last_hb = time.time()
+                try:
+                    info = fetch_join_info(args.join_url)
+                except Exception as exc:
+                    raise SystemExit(f"[LAN Lobby] Host closed the room ({exc})")
+                if info.get("phase") == "started" and info.get("tcp_address"):
+                    print(
+                        f"[LAN Lobby] Match started with {len(info.get('players') or ())} player(s)! Launching game...",
+                        flush=True,
+                    )
+                    break
+        except KeyboardInterrupt:
+            try:
+                _post_json(base_url + "/lobby/leave", {"uid": uid, "token": token})
+            except Exception:
+                pass
+            print("\n[LAN Lobby] Left room.", flush=True)
+            return 0
+
+    players = info.get("players") or []
     if not uid:
         # Pick the first offline player slot (e.g. P2=100002 when host is P1=100001), or fallback
         offline = [p["uid"] for p in players if not p.get("online")]

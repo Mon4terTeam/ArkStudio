@@ -457,6 +457,25 @@ export const editorApi = {
     return apiPost<AutoChessStatusResponse>("/api/autochess/launch", payload);
   },
 
+  async openAutoChessLobby(payload: {
+    mode_id: string;
+    stage_id: string;
+    band_id: string;
+    nick_name?: string;
+    dedicated_only?: boolean;
+    lan_http_port?: number;
+  }): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/lobby/open", payload);
+  },
+
+  async startAutoChessLobby(payload: AutoChessLaunchRequest): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/lobby/start", payload);
+  },
+
+  async kickAutoChessLobbyMember(uid: string): Promise<AutoChessStatusResponse> {
+    return apiPost<AutoChessStatusResponse>("/api/autochess/lobby/kick", { uid });
+  },
+
   async stopAutoChess(): Promise<AutoChessStatusResponse> {
     return apiPost<AutoChessStatusResponse>("/api/autochess/stop", {});
   },
@@ -619,6 +638,7 @@ export interface AutoChessBanPlanResponse {
   ok: boolean;
   mode_id: string;
   seed: number;
+  has_random_ban?: boolean;
   group_a: string[];
   group_b: string[];
   chosen_group: number;
@@ -736,12 +756,42 @@ export interface AutoChessLanInfo {
   mac_join_cmd: string | null;
 }
 
+export interface AutoChessLobbyMemberItem {
+  index: number;
+  wire_index: number;
+  uid: string;
+  nick_name: string;
+  band_id: string;
+  is_host: boolean;
+  remote_ip: string;
+  joined_at: number;
+}
+
+export interface AutoChessLobbyInfo {
+  ok: boolean;
+  phase: string;
+  advertise_host: string;
+  http_port: number | null;
+  join_url: string | null;
+  status_url: string | null;
+  mode_id: string;
+  stage_id: string;
+  max_players: number;
+  member_count: number;
+  include_host_seat: boolean;
+  members: AutoChessLobbyMemberItem[];
+  windows_join_cmd: string | null;
+  mac_join_cmd: string | null;
+}
+
 export interface AutoChessStatusResponse {
   ok: boolean;
+  phase?: "idle" | "lobby" | "running";
   running: boolean;
   pid: number | null;
   exit_code: number | null;
   server_address: string | null;
+  lobby?: AutoChessLobbyInfo | null;
   lan?: AutoChessLanInfo | null;
   meta: Record<string, unknown>;
   match: {

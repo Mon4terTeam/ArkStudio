@@ -2403,6 +2403,22 @@ class AutoChessCatalog:
         core_pool = [b for b in mode_active if self.bonds[b].is_power and self.is_bond_bannable(b)]
         sub_pool = [b for b in mode_active if not self.bonds[b].is_power and self.is_bond_bannable(b)]
 
+        # Simplified-pool modes (e.g. 标准模拟 / 极速模拟 / 规程1~4) already restrict the bond pool via
+        # `mode_inactive` (2 core + 6 sub) and do NOT stack an extra random half-ban on top.
+        if mode_inactive:
+            active_bonds = [b for b in mode_active if b not in set(mode_inactive)]
+            return {
+                "has_random_ban": False,
+                "group_a": list(core_pool),
+                "group_b": [],
+                "chosen_group": 0,
+                "banned_core": [],
+                "banned_sub": [],
+                "mode_inactive": mode_inactive,
+                "banned_bonds": list(mode_inactive),
+                "active_bonds": active_bonds,
+            }
+
         rng = random.Random(((int(seed) & 0xFFFFFFFF) ^ 0x5B4A10F3))
         shuffled_core = list(core_pool)
         rng.shuffle(shuffled_core)
@@ -2424,6 +2440,7 @@ class AutoChessCatalog:
         banned_set = set(banned_bonds)
         active_bonds = [b for b in mode_active if b not in banned_set]
         return {
+            "has_random_ban": True,
             "group_a": group_a,
             "group_b": group_b,
             "chosen_group": chosen,

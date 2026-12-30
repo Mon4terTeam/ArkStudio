@@ -71,7 +71,6 @@ export const AutoChessView: React.FC = () => {
   // Core match config
   const [versionId, setVersionId] = useState<string>("");
   const [modeId, setModeId] = useState("mode_single_20");
-  const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
   const [hostNickName, setHostNickName] = useState<string>("房主");
   const [dedicatedOnly, setDedicatedOnly] = useState<boolean>(false);
   const [stageId, setStageId] = useState("act3autochess_m01");
@@ -238,12 +237,12 @@ export const AutoChessView: React.FC = () => {
   }, [packSelectionKey]);
 
   useEffect(() => {
-    if (!status?.running) return;
+    if (!status?.running && status?.phase !== "lobby") return;
     const timer = window.setInterval(() => {
       void pollStatus();
-    }, 1500);
+    }, 1200);
     return () => window.clearInterval(timer);
-  }, [status?.running, pollStatus]);
+  }, [status?.running, status?.phase, pollStatus]);
 
   // Fetch authoritative standard BAN plan whenever mode/banSeed/groupChoice/version changes
   useEffect(() => {
@@ -595,7 +594,7 @@ export const AutoChessView: React.FC = () => {
     [diySelections, diyCandidateMap, isBondListBanned]
   );
 
-  const handleLaunch = async () => {
+  const buildLaunchPayload = () => {
     let parsedRules: Record<string, unknown>[] = [];
     let parsedClient: Record<string, unknown> = {};
     try {
@@ -604,7 +603,7 @@ export const AutoChessView: React.FC = () => {
       parsedRules = r as Record<string, unknown>[];
     } catch (e) {
       showToast(`服务端规则 JSON 解析失败：${e instanceof Error ? e.message : String(e)}`, "err");
-      return;
+      return null;
     }
     try {
       const c = JSON.parse(clientOverridesText || "{}");
@@ -614,7 +613,7 @@ export const AutoChessView: React.FC = () => {
       parsedClient = c as Record<string, unknown>;
     } catch (e) {
       showToast(`客户端覆盖 JSON 解析失败：${e instanceof Error ? e.message : String(e)}`, "err");
-      return;
+      return null;
     }
 
     const bannedPayload: string[] =
@@ -624,56 +623,54 @@ export const AutoChessView: React.FC = () => {
 
     if (packMountPlan && !packMountPlan.ok) {
       showToast(packMountPlan.errors[0]?.message || "扩展包存在依赖或冲突问题", "err");
-      return;
+      return null;
     }
 
+    return {
+      version_id: versionId || catalog?.version_id || null,
+      mode_id: modeId,
+      host_lan: isMultiMode,
+      dedicated_only: isMultiMode && dedicatedOnly,
+      nick_name: isMultiMode ? hostNickName.trim() || "房主" : "Doctor",
+      stage_id: stageId,
+      band_id: bandId,
+      boss_id: bossId || null,
+      hidden_boss_id: hiddenBossId || null,
+      enemy_types: selectedEnemyTypes.length > 0 ? selectedEnemyTypes : null,
+      seed,
+      default_potential_rank: defaultPotentialRank,
+      ban_mode: banMode,
+      ban_seed: banSeed,
+      ban_group_choice: banGroupChoice,
+      banned_bond_ids: bannedPayload,
+      diy_selections: validDiySelections,
+      squad_overrides: Object.keys(squadOverrides).length > 0 ? squadOverrides : undefined,
+      pack_ids: selectedPackIds.length > 0 ? selectedPackIds : undefined,
+      ep_rules: selectedPackIds.includes("mech.concurrent_ep")
+        ? { scope: concurrentEpScope }
+        : undefined,
+      sandbox_overrides: {
+        enabled: sandboxEnabled,
+        bonus_gold: bonusGold,
+        coin_carry_over: coinCarryOver,
+        infinite_refresh: infiniteRefresh,
+        free_upgrade: freeUpgrade,
+        god_mode_no_hp_loss: godMode,
+        start_shop_level: startShopLevel,
+      },
+      rule_overrides: parsedRules,
+      client_overrides: parsedClient,
+    };
+  };
+
+  const handleLaunch = async () => {
+    const payload = buildLaunchPayload();
+    if (!payload) return;
     setLaunching(true);
     try {
-      const res = await editorApi.launchAutoChess({
-        version_id: versionId || catalog?.version_id || null,
-        mode_id: modeId,
-        player_count: isMultiMode ? playerCount : 1,
-        host_lan: isMultiMode,
-        dedicated_only: isMultiMode && dedicatedOnly,
-        nick_name: isMultiMode ? hostNickName.trim() || "房主" : "Doctor",
-        stage_id: stageId,
-        band_id: bandId,
-        boss_id: bossId || null,
-        hidden_boss_id: hiddenBossId || null,
-        enemy_types: selectedEnemyTypes.length > 0 ? selectedEnemyTypes : null,
-        seed,
-        default_potential_rank: defaultPotentialRank,
-        ban_mode: banMode,
-        ban_seed: banSeed,
-        ban_group_choice: banGroupChoice,
-        banned_bond_ids: bannedPayload,
-        diy_selections: validDiySelections,
-        squad_overrides: Object.keys(squadOverrides).length > 0 ? squadOverrides : undefined,
-        pack_ids: selectedPackIds.length > 0 ? selectedPackIds : undefined,
-        ep_rules: selectedPackIds.includes("mech.concurrent_ep")
-          ? { scope: concurrentEpScope }
-          : undefined,
-        sandbox_overrides: {
-          enabled: sandboxEnabled,
-          bonus_gold: bonusGold,
-          coin_carry_over: coinCarryOver,
-          infinite_refresh: infiniteRefresh,
-          free_upgrade: freeUpgrade,
-          god_mode_no_hp_loss: godMode,
-          start_shop_level: startShopLevel,
-        },
-        rule_overrides: parsedRules,
-        client_overrides: parsedClient,
-      });
+      const res = await editorApi.launchAutoChess(payload);
       setStatus(res);
-      showToast(
-        isMultiMode
-          ? dedicatedOnly
-            ? "局域网独立服务端已启动，请将加入命令发给队友"
-            : "多人局域网联机已启动，请将加入命令发给队友"
-          : "卫戍协议已启动，本地对局窗口加载中",
-        "ok"
-      );
+      showToast("卫戍协议已启动，本地对局窗口加载中", "ok");
     } catch (e) {
       showToast(`启动失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
@@ -681,12 +678,57 @@ export const AutoChessView: React.FC = () => {
     }
   };
 
+  const handleOpenLobby = async () => {
+    setLaunching(true);
+    try {
+      const res = await editorApi.openAutoChessLobby({
+        mode_id: modeId,
+        stage_id: stageId,
+        band_id: bandId,
+        nick_name: hostNickName.trim() || "房主",
+        dedicated_only: dedicatedOnly,
+      });
+      setStatus(res);
+      showToast("局域网房间已开放，队友加入后随时可点开始", "ok");
+    } catch (e) {
+      showToast(`开放房间失败：${e instanceof Error ? e.message : String(e)}`, "err");
+    } finally {
+      setLaunching(false);
+    }
+  };
+
+  const handleStartLobby = async () => {
+    const payload = buildLaunchPayload();
+    if (!payload) return;
+    setLaunching(true);
+    try {
+      const res = await editorApi.startAutoChessLobby(payload);
+      setStatus(res);
+      const cnt = res.match?.player_count ?? 1;
+      showToast(`已按当前 ${cnt} 人开局，所有队友正在自动拉起游戏`, "ok");
+    } catch (e) {
+      showToast(`开局失败：${e instanceof Error ? e.message : String(e)}`, "err");
+    } finally {
+      setLaunching(false);
+    }
+  };
+
+  const handleKickMember = async (uid: string) => {
+    try {
+      const res = await editorApi.kickAutoChessLobbyMember(uid);
+      setStatus(res);
+    } catch (e) {
+      showToast(`移除失败：${e instanceof Error ? e.message : String(e)}`, "err");
+    }
+  };
+
   const handleStop = async () => {
     setStopping(true);
     try {
+      const wasLobby = status?.phase === "lobby";
       const res = await editorApi.stopAutoChess();
       setStatus(res);
-      showToast("已停止卫戍协议对局与本地服务", "info");
+      showToast(wasLobby ? "已关闭局域网联机房间" : "已停止卫戍协议对局与本地服务", "info");
     } catch (e) {
       showToast(`停止失败：${e instanceof Error ? e.message : String(e)}`, "err");
     } finally {
@@ -736,7 +778,28 @@ export const AutoChessView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            {status?.running ? (
+            {status?.phase === "lobby" && status.lobby ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleStartLobby()}
+                  disabled={launching || status.lobby.member_count < 1}
+                  className="h-9 px-5 rounded-md bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>开始对局（当前 {status.lobby.member_count} 人）</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleStop()}
+                  disabled={stopping}
+                  className="h-9 px-3.5 rounded-md bg-rose-600/90 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
+                  <span>关闭房间</span>
+                </button>
+              </>
+            ) : status?.running ? (
               <button
                 type="button"
                 onClick={() => void handleStop()}
@@ -746,6 +809,16 @@ export const AutoChessView: React.FC = () => {
                 {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
                 <span>停止当前对局</span>
               </button>
+            ) : isMultiMode ? (
+              <button
+                type="button"
+                onClick={() => void handleOpenLobby()}
+                disabled={launching}
+                className="h-9 px-5 rounded-md bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
+                <span>{dedicatedOnly ? "开放独立服务端房间" : "开放局域网房间"}</span>
+              </button>
             ) : (
               <button
                 type="button"
@@ -754,13 +827,7 @@ export const AutoChessView: React.FC = () => {
                 className="h-9 px-5 rounded-md bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-                <span>
-                  {isMultiMode
-                    ? dedicatedOnly
-                      ? `启动 ${playerCount}人独立服务端`
-                      : `创建 ${playerCount}人局域网房间`
-                    : "启动对局"}
-                </span>
+                <span>启动对局</span>
               </button>
             )}
           </div>
@@ -783,6 +850,116 @@ export const AutoChessView: React.FC = () => {
             </button>
           ))}
         </div>
+
+        {/* Dynamic LAN Waiting Lobby Card */}
+        {status?.phase === "lobby" && status.lobby && (
+          <div className="p-4 rounded-xl bg-[#0e1a2b] border border-sky-500/45 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-sky-300">
+                <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+                <span>
+                  局域网联机等待大厅 · 已加入 {status.lobby.member_count} / {status.lobby.max_players} 人（几人加入就几人开局）
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {status.lobby.join_url && (
+                  <button
+                    type="button"
+                    onClick={() => void copyText(status.lobby!.join_url!, "Join URL")}
+                    className="px-2 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-[11px] text-sky-200 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>复制 Join URL</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void pollStatus()}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>刷新</span>
+                </button>
+              </div>
+            </div>
+
+            {status.lobby.windows_join_cmd && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                <div className="p-2.5 rounded bg-[#080d17] border border-[#1d2b40] space-y-1">
+                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <span>Windows 队友加入命令（运行后自动进入大厅等待开局）</span>
+                    <button
+                      type="button"
+                      onClick={() => void copyText(status.lobby!.windows_join_cmd!, "Windows 加入命令")}
+                      className="text-sky-300 hover:text-sky-200 flex items-center gap-0.5 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>复制</span>
+                    </button>
+                  </div>
+                  <div className="font-mono text-[11px] text-emerald-200 break-all select-all">
+                    {status.lobby.windows_join_cmd}
+                  </div>
+                </div>
+                {status.lobby.mac_join_cmd && (
+                  <div className="p-2.5 rounded bg-[#080d17] border border-[#1d2b40] space-y-1">
+                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                      <span>Mac / Linux 队友加入命令</span>
+                      <button
+                        type="button"
+                        onClick={() => void copyText(status.lobby!.mac_join_cmd!, "Mac/Linux 加入命令")}
+                        className="text-sky-300 hover:text-sky-200 flex items-center gap-0.5 cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>复制</span>
+                      </button>
+                    </div>
+                    <div className="font-mono text-[11px] text-amber-200 break-all select-all">
+                      {status.lobby.mac_join_cmd}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+              {status.lobby.members.map((m) => (
+                <div
+                  key={m.uid}
+                  className="p-2.5 rounded bg-[#0b1524] border border-emerald-500/35 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-100 truncate">
+                      P{m.wire_index} · {m.nick_name}
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-mono truncate">
+                      {m.is_host ? "房主（本机）" : m.remote_ip || `UID ${m.uid}`}
+                    </div>
+                  </div>
+                  {m.is_host ? (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 shrink-0">
+                      房主
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      title="移出房间"
+                      onClick={() => void handleKickMember(m.uid)}
+                      className="p-1 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {status.lobby.member_count < status.lobby.max_players && (
+                <div className="p-2.5 rounded bg-[#09101b] border border-dashed border-[#24344e] text-[11px] text-slate-500 flex items-center justify-center">
+                  等待更多队友加入…（最多 {status.lobby.max_players} 人）
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Live Telemetry Card when running */}
         {status?.running && status.match && (
@@ -1035,7 +1212,10 @@ export const AutoChessView: React.FC = () => {
                         onClick={() => {
                           if (!isMultiMode) {
                             const target =
-                              multiModes.find((m) => m.mode_id === "mode_multi_funny") || multiModes[0];
+                              multiModes.find((m) => m.mode_id === "mode_multi_abyss") ||
+                              multiModes.find((m) => m.mode_id === "mode_multi_hard") ||
+                              multiModes.find((m) => m.mode_id === "mode_multi_normal") ||
+                              multiModes[0];
                             if (target) setModeId(target.mode_id);
                           }
                         }}
@@ -1052,28 +1232,14 @@ export const AutoChessView: React.FC = () => {
 
                     {isMultiMode && (
                       <div className="space-y-2 pt-1 border-t border-[#1e2a3d]">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <span className="text-[11px] text-slate-400">联机人数</span>
-                            <div className="grid grid-cols-3 gap-1">
-                              {([2, 3, 4] as const).map((cnt) => (
-                                <button
-                                  key={cnt}
-                                  type="button"
-                                  onClick={() => setPlayerCount(cnt)}
-                                  className={`h-7 rounded text-[11px] font-medium border cursor-pointer ${
-                                    playerCount === cnt
-                                      ? "bg-sky-500/25 border-sky-400 text-sky-100"
-                                      : "bg-[#0c111b] border-[#25334a] text-slate-400 hover:text-slate-200"
-                                  }`}
-                                >
-                                  {cnt} 人
-                                </button>
-                              ))}
-                            </div>
-                          </div>
+                        <div className="grid grid-cols-1 gap-2">
                           <label className="block space-y-1">
-                            <span className="text-[11px] text-slate-400">房主昵称</span>
+                            <span className="text-[11px] text-slate-400 flex items-center justify-between">
+                              <span>房主昵称</span>
+                              <span className="text-[10px] text-sky-300/80">
+                                开放房间后按实际加入人数（1~4人）直接开局
+                              </span>
+                            </span>
                             <input
                               type="text"
                               value={hostNickName}
@@ -1360,7 +1526,7 @@ export const AutoChessView: React.FC = () => {
                     ))}
                   </div>
 
-                  {banMode === "standard" && (
+                  {banMode === "standard" && banPlan?.has_random_ban !== false && (
                     <button
                       type="button"
                       onClick={() => setBanSeed((s) => ((s * 1664525 + 1013904223) >>> 0) % 900000 + 1)}
@@ -1373,7 +1539,28 @@ export const AutoChessView: React.FC = () => {
                 </div>
 
                 {/* Standard 5+5 Mode */}
-                {banMode === "standard" && banPlan && (
+                {banMode === "standard" && banPlan && banPlan.has_random_ban === false && (
+                  <div className="space-y-3">
+                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200/90 leading-relaxed">
+                      当前模式（{selectedMode?.name}）采用官方简化盟约池，仅固定关闭以下 {banPlan.mode_inactive.length} 个高阶盟约，不额外叠加随机 5+5 禁用。若需完整盟约池与标准 5+5 禁用，请切换到险境 / 绝境 / 终极模拟（或单人规程 5~20）。
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="text-xs text-slate-300 font-medium">本模式固定未开放盟约</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {banPlan.mode_inactive.map((bid) => (
+                          <span
+                            key={bid}
+                            className="px-2 py-0.5 rounded text-[11px] bg-slate-900 border border-slate-700 text-slate-400 line-through"
+                          >
+                            {bondMap.get(bid)?.name || bid}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {banMode === "standard" && banPlan && banPlan.has_random_ban !== false && (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-slate-300 font-medium">核心盟约二选一</span>
