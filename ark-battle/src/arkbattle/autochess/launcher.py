@@ -113,7 +113,7 @@ local function __ac_apply_to_actdata(vdata)
     return
   end
   local ok_res, res = pcall(function()
-    local applied = {{ effect_buffs = 0, garrisons = 0, bonds = 0, bands = 0 }}
+    local applied = {{ effect_buffs = 0, garrisons = 0, bonds = 0, bands = 0, effect_infos = 0 }}
     if type(cfg.effect_buffs) == 'table' and vdata.effectBuffInfoDataDict ~= nil then
       for eff_id, kv in pairs(cfg.effect_buffs) do
         local ok_e, buff_list = vdata.effectBuffInfoDataDict:TryGetValue(eff_id)
@@ -154,6 +154,34 @@ local function __ac_apply_to_actdata(vdata)
           if kv.activeCount ~= nil then bdata.activeCount = kv.activeCount; applied.bonds = applied.bonds + 1 end
           if kv.maxInactiveBondCount ~= nil then bdata.maxInactiveBondCount = kv.maxInactiveBondCount; applied.bonds = applied.bonds + 1 end
           if kv.noStack ~= nil then bdata.noStack = kv.noStack; applied.bonds = applied.bonds + 1 end
+          if kv.name ~= nil then bdata.name = tostring(kv.name); applied.bonds = applied.bonds + 1 end
+          if kv.desc ~= nil then bdata.desc = tostring(kv.desc); applied.bonds = applied.bonds + 1 end
+          if kv.descAppend ~= nil then
+            local cur = tostring(bdata.desc or '')
+            local suf = tostring(kv.descAppend)
+            if string.find(cur, suf, 1, true) == nil then
+              bdata.desc = cur .. suf
+              applied.bonds = applied.bonds + 1
+            end
+          end
+        end
+      end
+    end
+
+    if type(cfg.effect_info_overrides) == 'table' and vdata.effectInfoDataDict ~= nil then
+      for eid, kv in pairs(cfg.effect_info_overrides) do
+        local ok_ei, eidata = vdata.effectInfoDataDict:TryGetValue(eid)
+        if ok_ei and eidata ~= nil then
+          if kv.effectName ~= nil then eidata.effectName = tostring(kv.effectName); applied.effect_infos = applied.effect_infos + 1 end
+          if kv.effectDesc ~= nil then eidata.effectDesc = tostring(kv.effectDesc); applied.effect_infos = applied.effect_infos + 1 end
+          if kv.effectDescAppend ~= nil then
+            local cur = tostring(eidata.effectDesc or '')
+            local suf = tostring(kv.effectDescAppend)
+            if string.find(cur, suf, 1, true) == nil then
+              eidata.effectDesc = cur .. suf
+              applied.effect_infos = applied.effect_infos + 1
+            end
+          end
         end
       end
     end

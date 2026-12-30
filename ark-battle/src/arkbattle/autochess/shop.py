@@ -175,6 +175,57 @@ def get_char_bond_ids(
     return cspec.bond_ids if cspec is not None else ()
 
 
+def list_available_shop_char_ids(
+    match: AutoChessMatch,
+    player: PlayerState | None = None,
+    *,
+    bond_id: str | None = None,
+    max_tier: int = 6,
+    exact_tier: int | None = None,
+    exclude_chess_id: str | None = None,
+) -> list[str]:
+    """List eligible shop & per-player DIY operator chess IDs matching tier/bond/ban/pool rules."""
+    catalog = match.catalog
+    exclude_norm = catalog.resolve_normal_chess_id(exclude_chess_id) if exclude_chess_id else None
+    cands: list[str] = []
+
+    for cid, cs in catalog.char_shop_chesses.items():
+        if cs.is_hidden or not cs.char_id:
+            continue
+        if exclude_norm and cid == exclude_norm:
+            continue
+        if match.char_pool and match.char_pool.get(cid, 0) <= 0:
+            continue
+        if catalog.is_char_banned_by_bonds(cid, match.active_bond_ids):
+            continue
+        if exact_tier is not None and cs.chess_level != exact_tier:
+            continue
+        if exact_tier is None and cs.chess_level > max_tier:
+            continue
+        if bond_id is not None and bond_id not in get_char_bond_ids(match, player, cid):
+            continue
+        cands.append(cid)
+
+    if player is not None and player.diy_slots:
+        for cid, diy_cfg in player.diy_slots.items():
+            if exclude_norm and cid == exclude_norm:
+                continue
+            if player.diy_char_pool and player.diy_char_pool.get(cid, 0) <= 0:
+                continue
+            if catalog.is_bonds_banned(diy_cfg.bond_ids, match.active_bond_ids):
+                continue
+            if exact_tier is not None and diy_cfg.tier != exact_tier:
+                continue
+            if exact_tier is None and diy_cfg.tier > max_tier:
+                continue
+            if bond_id is not None and bond_id not in diy_cfg.bond_ids:
+                continue
+            if cid not in cands:
+                cands.append(cid)
+
+    return cands
+
+
 def take_char_from_pool(
     match: AutoChessMatch,
     player: PlayerState,

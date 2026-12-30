@@ -472,6 +472,8 @@ class AutoChessWebManager:
                     "mode_id": m.mode_id,
                     "stage_id": m.stage_id,
                     "boss_id": m.boss_id,
+                    "banned_bond_ids": list(m.banned_bond_ids),
+                    "global_effects": list(m.global_effects),
                     "player": (
                         {
                             "hp": p.hp,

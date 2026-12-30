@@ -155,10 +155,12 @@ def recalculate_bonds(
         for c in player.chesses.values()
     }
 
+    # Banned bonds only filter the shop/card pool; any bond whose units are owned/deployed
+    # in-match can still activate and stack normally (verified against official AutoChess rules).
     bond_ids = (
         list(catalog.bonds.keys())
         if include_all_catalog_bonds
-        else list(match.active_bond_ids or catalog.bonds.keys())
+        else list(catalog.get_mode_active_bonds(match.mode_id) or catalog.bonds.keys())
     )
 
     # Ensure every tracked bond has a BondRuntimeState
@@ -417,8 +419,13 @@ def get_visi_buy_discount(match: AutoChessMatch, player: PlayerState, chess_id: 
     bstate = player.bonds.get("visiShip")
     if bstate is None or not bstate.active:
         return 0
-    cspec = match.catalog.char_chesses.get(chess_id)
-    if cspec is None or "visiShip" not in cspec.bond_ids:
+    diy_cfg = player.get_diy_slot(chess_id, match.catalog)
+    if diy_cfg is not None:
+        bond_ids: tuple[str, ...] = diy_cfg.bond_ids
+    else:
+        cspec = match.catalog.char_chesses.get(chess_id)
+        bond_ids = cspec.bond_ids if cspec is not None else ()
+    if "visiShip" not in bond_ids:
         return 0
     discount = 0
     if bstate.layer >= 80:

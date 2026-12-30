@@ -149,6 +149,14 @@
     "chess_item_5_06_e_a": 5,
     "chess_item_5_12_e_a": 5
   },
+  "shop_excluded_equips": [
+    "chess_item_2_03_e_a",
+    "chess_item_3_08_e_a",
+    "chess_item_3_09_e_a",
+    "chess_item_4_05_e_a",
+    "chess_item_5_07_e_a",
+    "chess_item_6_11_e_a"
+  ],
   "equip_sell_price": {
     "_comment": "Equipment cannot be sold for gold (destroy-only -> 0 base gold; destroy-triggered equip effects still fire).",
     "base_by_tier": {

@@ -232,22 +232,19 @@ def _pick_random_char_for_bond(
     match: AutoChessMatch,
     bond_id: str,
     *,
+    player: PlayerState | None = None,
     max_tier: int = 6,
     exclude_normal_id: str | None = None,
 ) -> str | None:
-    candidates: list[str] = []
-    for cid, cshop in match.catalog.char_shop_chesses.items():
-        if cshop.is_hidden or cshop.chess_level > max_tier:
-            continue
-        if match.char_pool and cid not in match.char_pool:
-            continue
-        if match.catalog.is_char_banned_by_bonds(cid, match.active_bond_ids):
-            continue
-        if exclude_normal_id and cid == exclude_normal_id:
-            continue
-        cchess = match.catalog.char_chesses.get(cid)
-        if cchess and bond_id in cchess.bond_ids:
-            candidates.append(cid)
+    from arkbattle.autochess.shop import list_available_shop_char_ids
+
+    candidates = list_available_shop_char_ids(
+        match,
+        player,
+        bond_id=bond_id,
+        max_tier=max_tier,
+        exclude_chess_id=exclude_normal_id,
+    )
     if not candidates:
         return None
     return match.rng.choice(candidates)
@@ -407,7 +404,13 @@ def _h_most_bond(match: AutoChessMatch, player: PlayerState, source: ChessInst, 
     if best.count <= 0:
         return
     exclude = match.catalog.resolve_normal_chess_id(source.chess_id) if spec.event_type == GarrisonEvent.CHESS_SOLD else None
-    picked = _pick_random_char_for_bond(match, best.bond_id, max_tier=player.shop_level, exclude_normal_id=exclude)
+    picked = _pick_random_char_for_bond(
+        match,
+        best.bond_id,
+        player=player,
+        max_tier=player.shop_level,
+        exclude_normal_id=exclude,
+    )
     if picked:
         grant_char_chess(match, player, picked, from_pool=True, trigger_gain=True)
         res.chars_gained.append(picked)

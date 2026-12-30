@@ -18,6 +18,20 @@
           "source_file": "yan_concurrent_ep.js"
         }
       ]
+    },
+    "autochess": {
+      "client": {
+        "bond_overrides": {
+          "yanShip": {
+            "descAppend": "；敌方所有元素损伤可<@ba.vup>独立并行爆发</>，互不抢条"
+          }
+        },
+        "effect_info_overrides": {
+          "bondeffect_yan_2": {
+            "effectDescAppend": "；敌方所有元素损伤可<@ba.vup>独立并行爆发</>，互不抢条"
+          }
+        }
+      }
     }
   }
 }

@@ -621,6 +621,18 @@ DEFAULT_R11_TYPE_SAMPLE_WEIGHTS: dict[str, float] = {
     "buff_select": 15.0,
 }
 
+# Special Victoria hammers never appear in the regular shop (only from Catherine / Victoria rewards).
+DEFAULT_SHOP_EXCLUDED_EQUIPS: frozenset[str] = frozenset(
+    {
+        "chess_item_2_03_e_a",  # 战栗维式重锤
+        "chess_item_3_08_e_a",  # 坚固维式重锤
+        "chess_item_3_09_e_a",  # 加速维式重锤
+        "chess_item_4_05_e_a",  # 灼燃维式重锤
+        "chess_item_5_07_e_a",  # 电流维式重锤
+        "chess_item_6_11_e_a",  # 终极维式重锤
+    }
+)
+
 
 def is_single_player_mode(mode_id: str | None) -> bool:
     """Return True for single-player / training modes; multi-player & None fall back to multi."""
@@ -758,6 +770,9 @@ class ServerBalanceConfig:
     )
     equip_pool_copy_overrides: dict[str, int] = field(
         default_factory=lambda: dict(DEFAULT_EQUIP_POOL_COPY_OVERRIDES)
+    )
+    shop_excluded_equips: frozenset[str] = field(
+        default_factory=lambda: DEFAULT_SHOP_EXCLUDED_EQUIPS
     )
     sp_prepare_pools: SpPreparePoolsConfig = field(default_factory=SpPreparePoolsConfig)
     band_random_exclude_effect_ids: frozenset[str] = field(default_factory=frozenset)
@@ -934,6 +949,12 @@ def _load_server_balance(
         if isinstance(raw_equip_overrides, Mapping)
         else dict(DEFAULT_EQUIP_POOL_COPY_OVERRIDES)
     )
+    raw_shop_excluded = raw.get("shop_excluded_equips")
+    shop_excluded_equips = (
+        frozenset(str(x).strip() for x in raw_shop_excluded if str(x).strip())
+        if isinstance(raw_shop_excluded, (list, tuple, set, frozenset))
+        else DEFAULT_SHOP_EXCLUDED_EQUIPS
+    )
 
     sell_raw = raw.get("equip_sell_price", {})
     sell_base = dict(DEFAULT_EQUIP_SELL_PRICE_BY_TIER)
@@ -1058,6 +1079,7 @@ def _load_server_balance(
         char_pool_copies_single=char_copies_single,
         char_pool_copy_overrides=char_copy_overrides,
         equip_pool_copy_overrides=equip_copy_overrides,
+        shop_excluded_equips=shop_excluded_equips,
         sp_prepare_pools=sp_prepare_pools,
         band_random_exclude_effect_ids=band_random_exclude,
     )
@@ -1918,7 +1940,10 @@ class AutoChessCatalog:
                 item_level=_to_int(get_ci(ts, "ItemLevel"), 1),
                 item_type=_to_int(get_ci(ts, "ItemType"), 1),
                 golden_item_id=get_ci(ts, "GoldenItemId") or None,
-                hide_in_shop=bool(get_ci(ts, "HideInShop", default=False)),
+                hide_in_shop=(
+                    bool(get_ci(ts, "HideInShop", default=False))
+                    or tid_str in balance.shop_excluded_equips
+                ),
                 shop_level_sort_id=_to_int(get_ci(ts, "ShopLevelSortId"), 0),
             )
 

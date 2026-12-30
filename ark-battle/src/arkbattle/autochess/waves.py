@@ -844,6 +844,35 @@ def step_boss_lockstep(
                 ls.cur_hp = max(0, ls.cur_hp - dmg)
                 ls.pending_damage = max(0, ls.pending_damage - dmg)
                 ls.damage_by_player[uid_index] = ls.damage_by_player.get(uid_index, 0) + dmg
+                # Disassembly-verified AutoChessStepModeManager._OnBossEnemyTakeDamage (0x180C399F0):
+                # param_list = [damage, attackerInstId, damageSrc, killedByPlayerWireIndex]
+                attacker_inst_id = int(action.param_list[1]) if len(action.param_list) >= 2 else 0
+                owner_wire_idx = (
+                    int(action.param_list[3])
+                    if len(action.param_list) >= 4 and int(action.param_list[3]) > 0
+                    else (uid_index + 1)
+                )
+                if attacker_inst_id > 0:
+                    owner_p = match.players.get(owner_wire_idx - 1) or match.players.get(uid_index)
+                    chess_obj = owner_p.chesses.get(attacker_inst_id) if owner_p is not None else None
+                    resolved_wire_idx = (
+                        (owner_p.uid_index + 1)
+                        if (owner_p is not None and chess_obj is not None)
+                        else owner_wire_idx
+                    )
+                    if chess_obj is None:
+                        for p_cand in match.players.values():
+                            if attacker_inst_id in p_cand.chesses:
+                                chess_obj = p_cand.chesses[attacker_inst_id]
+                                resolved_wire_idx = p_cand.uid_index + 1
+                                break
+                    if chess_obj is not None:
+                        cspec = match.catalog.char_chesses.get(chess_obj.chess_id)
+                        chess_ident = cspec.identifier if cspec is not None else 0
+                        if chess_ident > 0:
+                            stat_key = (resolved_wire_idx, chess_ident)
+                            ls.damage_by_chess[stat_key] = ls.damage_by_chess.get(stat_key, 0) + dmg
+                            ls.damage_stats_dirty = True
             hp_changed_groups.setdefault(player_group, []).append(client_seq)
         elif op == StepActionOp.ENEMY_KILLED:
             ls.killed_enemy_count += 1
@@ -909,6 +938,31 @@ def step_boss_lockstep(
                 team_hp_changed = True
 
     # Check Boss death, team wipe, or mid-fight team HP update
+    will_finish = ls.cur_hp <= 0 or ls.team_hp <= 0
+
+    # Emit BOSS_DAMAGE_STATS (op=20) every 10 frames (~0.5s) when dirty, and on battle finish.
+    # Disassembly-verified UpdateBossDamageList (0x180C34860) & LoadData (0x182A0B720):
+    # flat 3-int tuples [wireUidIndex_1based, chessIdentifier, cumulativeDamage, ...]
+    if ls.damage_by_chess and (
+        (ls.damage_stats_dirty and (seq - ls.damage_stats_last_emit_seq >= 10 or will_finish))
+        or (will_finish and ls.damage_stats_last_emit_seq < 0)
+    ):
+        ranked = sorted(
+            ls.damage_by_chess.items(),
+            key=lambda kv: (-kv[1], kv[0][0], kv[0][1]),
+        )
+        flat_stats: list[int] = []
+        for (w_uid, c_ident), total_dmg in ranked:
+            flat_stats.extend((int(w_uid), int(c_ident), int(total_dmg)))
+        out_actions.append(
+            BossStepAction(
+                operate=StepActionOp.BOSS_DAMAGE_STATS,
+                param_list=flat_stats,
+            )
+        )
+        ls.damage_stats_dirty = False
+        ls.damage_stats_last_emit_seq = seq
+
     if ls.cur_hp <= 0:
         ls.finished = True
         ls.boss_dead = True

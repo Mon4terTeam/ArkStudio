@@ -694,6 +694,7 @@ class AutoChessContributionHandler:
         ("garrison_blackboards", "特质黑板"),
         ("bond_overrides", "盟约配置"),
         ("band_overrides", "策略配置"),
+        ("effect_info_overrides", "效果文案"),
     )
 
     @staticmethod
@@ -705,7 +706,10 @@ class AutoChessContributionHandler:
             server = payload
         if not client and isinstance(payload.get("client_overrides"), Mapping):
             client = payload["client_overrides"]
-        elif not client and any(k in payload for k in ("effect_buffs", "garrison_blackboards", "bond_overrides", "band_overrides")):
+        elif not client and any(
+            k in payload
+            for k in ("effect_buffs", "garrison_blackboards", "bond_overrides", "band_overrides", "effect_info_overrides")
+        ):
             client = payload
         return server, client
 

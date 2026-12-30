@@ -272,6 +272,10 @@ class BossLockstepState:
     pending_confirm_seqs: dict[int, list[int]] = field(default_factory=dict)
     step_history: deque[BossStepFrame] = field(default_factory=lambda: deque(maxlen=4000))
     damage_by_player: dict[int, int] = field(default_factory=dict)
+    # Per-chess cumulative Boss damage keyed by (wire_uid_index_1based, chess_identifier)
+    damage_by_chess: dict[tuple[int, int], int] = field(default_factory=dict)
+    damage_stats_dirty: bool = False
+    damage_stats_last_emit_seq: int = -100
     finished: bool = False
     boss_dead: bool = False
     killed_enemy_count: int = 0

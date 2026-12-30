@@ -41,8 +41,10 @@ from arkbattle.autochess.shop import (
     compute_char_buy_price,
     create_special_recruit_offer,
     equip_item,
+    get_char_bond_ids,
     grant_char_chess,
     grant_equip_chess,
+    list_available_shop_char_ids,
     refresh_shop,
     sell_chess,
 )
@@ -199,30 +201,20 @@ def _infer_band_bond(match: AutoChessMatch, effect_desc: str, bb_bond: str = "")
 def _pick_random_char(
     match: AutoChessMatch,
     *,
+    player: PlayerState | None = None,
     bond_id: str | None = None,
     max_tier: int = 6,
     exact_tier: int | None = None,
     exclude_chess_id: str | None = None,
 ) -> str | None:
-    cands: list[str] = []
-    for cid, cs in match.catalog.char_shop_chesses.items():
-        if cs.is_hidden:
-            continue
-        if match.char_pool and cid not in match.char_pool:
-            continue
-        if match.catalog.is_char_banned_by_bonds(cid, match.active_bond_ids):
-            continue
-        if exclude_chess_id and cid == exclude_chess_id:
-            continue
-        if exact_tier is not None and cs.chess_level != exact_tier:
-            continue
-        if exact_tier is None and cs.chess_level > max_tier:
-            continue
-        if bond_id is not None:
-            cc = match.catalog.char_chesses.get(cid)
-            if cc is None or bond_id not in cc.bond_ids:
-                continue
-        cands.append(cid)
+    cands = list_available_shop_char_ids(
+        match,
+        player,
+        bond_id=bond_id,
+        max_tier=max_tier,
+        exact_tier=exact_tier,
+        exclude_chess_id=exclude_chess_id,
+    )
     return match.rng.choice(cands) if cands else None
 
 
@@ -688,7 +680,7 @@ def on_band_event(
                         )
                         tier = 2 if pool_idx == 0 else 4
                     for _ in range(count):
-                        cid = _pick_random_char(match, exact_tier=tier)
+                        cid = _pick_random_char(match, player=player, exact_tier=tier)
                         if cid:
                             grant_char_chess(match, player, cid, from_pool=True, trigger_gain=True)
                             res.chars_gained.append(cid)
@@ -712,7 +704,7 @@ def on_band_event(
                     count = max(1, buff.bb_int("count", 1))
                     bid = _infer_band_bond(match, eff.effect_desc, buff.bb_str("bond"))
                     for _ in range(count):
-                        cid = _pick_random_char(match, bond_id=bid, max_tier=player.shop_level)
+                        cid = _pick_random_char(match, player=player, bond_id=bid, max_tier=player.shop_level)
                         if cid:
                             grant_char_chess(match, player, cid, from_pool=True, trigger_gain=True)
                             res.chars_gained.append(cid)
@@ -771,8 +763,7 @@ def on_band_event(
         # --- GAIN_CHESS opcodes (counts ALL char gains including non-buy gains) ---
         elif event_name == "GAIN_CHESS":
             gained_cid = ctx.get("chess_id")
-            cspec = match.catalog.char_chesses.get(gained_cid) if gained_cid else None
-            gained_bonds = set(cspec.bond_ids) if cspec else set()
+            gained_bonds = set(get_char_bond_ids(match, player, gained_cid)) if gained_cid else set()
 
             if op == "gain_bond_cnt_shop_up_discount" and gained_bonds:
                 target_b = _infer_band_bond(match, eff.effect_desc, buff.bb_str("bond"))
@@ -792,8 +783,7 @@ def on_band_event(
         # --- BUY_CHESS opcodes ---
         elif event_name == "BUY_CHESS":
             bought_cid = ctx.get("chess_id")
-            cspec = match.catalog.char_chesses.get(bought_cid) if bought_cid else None
-            bought_bonds = set(cspec.bond_ids) if cspec else set()
+            bought_bonds = set(get_char_bond_ids(match, player, bought_cid)) if bought_cid else set()
 
             if op == "buy_bond_char_cnt_gain_equip" and bought_bonds:
                 target_b = _infer_band_bond(match, eff.effect_desc, buff.bb_str("bond"))
@@ -897,7 +887,7 @@ def on_band_event(
                 req_cnt = max(1, buff.bb_int("refresh_count", 4))
                 if player.round_refreshes >= req_cnt and not player.band_state.get("round_siracusa_refresh_triggered"):
                     target_b = _infer_band_bond(match, eff.effect_desc, buff.bb_str("bond"))
-                    cid = _pick_random_char(match, bond_id=target_b, max_tier=player.shop_level)
+                    cid = _pick_random_char(match, player=player, bond_id=target_b, max_tier=player.shop_level)
                     if cid:
                         grant_char_chess(match, player, cid, from_pool=True, trigger_gain=True)
                         res.chars_gained.append(cid)
@@ -963,13 +953,13 @@ def get_band_buy_price_override(
     eff = match.catalog.effects.get(sk.effect_id)
     if eff is None:
         return None
-    cspec = match.catalog.char_chesses.get(chess_id)
-    if cspec is None:
+    char_bonds = get_char_bond_ids(match, player, chess_id)
+    if not char_bonds:
         return None
     for buff in eff.buffs:
         if buff.key == "round_buy_bond_char_price":
             target_b = _infer_band_bond(match, eff.effect_desc, buff.bb_str("bond"))
-            if target_b and target_b in cspec.bond_ids:
+            if target_b and target_b in char_bonds:
                 return max(0, buff.bb_int("price", 1))
     return None
 
@@ -1170,7 +1160,7 @@ def use_player_skill(
             count = max(1, buff.bb_int("count", 1))
             bid = _infer_band_bond(match, eff.effect_desc, buff.bb_str("bond"))
             for _ in range(count):
-                cid = _pick_random_char(match, bond_id=bid, max_tier=player.shop_level)
+                cid = _pick_random_char(match, player=player, bond_id=bid, max_tier=player.shop_level)
                 if cid:
                     grant_char_chess(match, player, cid, from_pool=True, trigger_gain=True)
                     res.chars_gained.append(cid)
@@ -1181,10 +1171,11 @@ def use_player_skill(
             if buff.bb_int("in_shop", 0) >= 1 and target_slot is not None and target_slot.item_type == ItemType.CHAR:
                 cid = _pick_random_char(
                     match,
+                    player=player,
                     bond_id=bid,
                     max_tier=target_slot.tier,
                     exclude_chess_id=target_slot.chess_id,
-                ) or _pick_random_char(match, bond_id=bid, max_tier=target_slot.tier)
+                ) or _pick_random_char(match, player=player, bond_id=bid, max_tier=target_slot.tier)
                 if cid:
                     target_slot.chess_id = cid
                     target_slot.tier = match.catalog.get_char_tier(cid)
@@ -1193,7 +1184,7 @@ def use_player_skill(
             elif target_chess is not None:
                 max_t = target_chess.tier
                 _remove_char_and_recycle(match, player, target_chess)
-                cid = _pick_random_char(match, bond_id=bid, max_tier=max_t)
+                cid = _pick_random_char(match, player=player, bond_id=bid, max_tier=max_t)
                 if cid:
                     grant_char_chess(match, player, cid, from_pool=True, trigger_gain=True)
                     res.chars_gained.append(cid)
@@ -1239,7 +1230,7 @@ def use_player_skill(
         elif op == "skill_transform_char_same_tier":
             if target_slot is not None and target_slot.item_type == ItemType.CHAR:
                 new_cid = _pick_random_char(
-                    match, exact_tier=target_slot.tier, exclude_chess_id=target_slot.chess_id
+                    match, player=player, exact_tier=target_slot.tier, exclude_chess_id=target_slot.chess_id
                 )
                 if new_cid:
                     target_slot.chess_id = new_cid
@@ -1253,11 +1244,11 @@ def use_player_skill(
                 was_golden = target_chess.is_golden
                 if target_chess.tier >= 6:
                     new_cid = _pick_random_char(
-                        match, exact_tier=6, exclude_chess_id=base_id
-                    ) or _pick_random_char(match, exact_tier=6)
+                        match, player=player, exact_tier=6, exclude_chess_id=base_id
+                    ) or _pick_random_char(match, player=player, exact_tier=6)
                 else:
                     next_tier = min(6, target_chess.tier + 1)
-                    new_cid = _pick_random_char(match, exact_tier=next_tier)
+                    new_cid = _pick_random_char(match, player=player, exact_tier=next_tier)
                 if new_cid:
                     grant_cid = new_cid
                     if was_golden:

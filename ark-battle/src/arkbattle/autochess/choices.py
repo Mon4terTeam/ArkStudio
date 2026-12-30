@@ -22,6 +22,7 @@ from arkbattle.autochess.shop import (
     buy_chess,
     grant_char_chess,
     grant_equip_chess,
+    list_available_shop_char_ids,
 )
 from arkbattle.autochess.state import (
     AutoChessMatch,
@@ -126,20 +127,19 @@ def _infer_bonds_from_desc(match: AutoChessMatch, desc: str, bb_str_val: str = "
     return bonds
 
 
-def _pick_random_char_for_bond(match: AutoChessMatch, bond_id: str | None, max_tier: int) -> str | None:
-    cands: list[str] = []
-    for cid, cs in match.catalog.char_shop_chesses.items():
-        if cs.is_hidden or cs.chess_level > max_tier:
-            continue
-        if match.char_pool and cid not in match.char_pool:
-            continue
-        if match.catalog.is_char_banned_by_bonds(cid, match.active_bond_ids):
-            continue
-        if bond_id is not None:
-            cc = match.catalog.char_chesses.get(cid)
-            if cc is None or bond_id not in cc.bond_ids:
-                continue
-        cands.append(cid)
+def _pick_random_char_for_bond(
+    match: AutoChessMatch,
+    bond_id: str | None,
+    max_tier: int,
+    *,
+    player: PlayerState | None = None,
+) -> str | None:
+    cands = list_available_shop_char_ids(
+        match,
+        player,
+        bond_id=bond_id,
+        max_tier=max_tier,
+    )
     return match.rng.choice(cands) if cands else None
 
 
@@ -333,9 +333,9 @@ def apply_special_choice_effect(
             bonds = _infer_bonds_from_desc(match, eff.effect_desc, buff.bb_str("bond"))
             target_bond = bonds[0] if bonds else None
             for _ in range(count):
-                cid = _pick_random_char_for_bond(match, target_bond, picker.shop_level)
+                cid = _pick_random_char_for_bond(match, target_bond, picker.shop_level, player=picker)
                 if cid is None:
-                    cid = _pick_random_char_for_bond(match, None, picker.shop_level)
+                    cid = _pick_random_char_for_bond(match, None, picker.shop_level, player=picker)
                 if cid:
                     grant_char_chess(match, picker, cid, from_pool=True, trigger_gain=True)
                     res.chars_gained.append(cid)
@@ -584,15 +584,12 @@ def _build_options_for_choice_event(
 
     else:
         # Fallback: char recruit choice
-        cands = [
-            cid
-            for cid, cs in match.catalog.char_shop_chesses.items()
-            if not cs.is_hidden
-            and cs.chess_level <= max_tier
-            and (not match.char_pool or cid in match.char_pool)
-            and not match.catalog.is_char_banned_by_bonds(cid, match.active_bond_ids)
-            and (bond_id is None or bond_id in match.catalog.char_chesses[cid].bond_ids)
-        ]
+        cands = list_available_shop_char_ids(
+            match,
+            None,
+            bond_id=bond_id,
+            max_tier=max_tier,
+        )
         match.rng.shuffle(cands)
         for idx, cid in enumerate(cands[:option_count]):
             options.append(

@@ -194,12 +194,25 @@ class EquipEffectResult:
     unhandled_ops: list[str] = field(default_factory=list)
 
 
-def _first_bond_of_char(match: AutoChessMatch, char_inst: ChessInst | None) -> str | None:
+def _first_bond_of_char(
+    match: AutoChessMatch,
+    char_inst: ChessInst | None,
+    player: PlayerState | None = None,
+) -> str | None:
     if char_inst is None:
         return None
     spec = match.catalog.char_chesses.get(char_inst.chess_id)
     if spec and spec.bond_ids:
         return spec.bond_ids[0]
+    if player is not None:
+        diy_cfg = player.get_diy_slot(char_inst.chess_id, match.catalog)
+        if diy_cfg is not None and diy_cfg.bond_ids:
+            return diy_cfg.bond_ids[0]
+    else:
+        for p in match.players.values():
+            diy_cfg = p.get_diy_slot(char_inst.chess_id, match.catalog)
+            if diy_cfg is not None and diy_cfg.bond_ids:
+                return diy_cfg.bond_ids[0]
     if char_inst.extra_bond_ids:
         return char_inst.extra_bond_ids[0]
     return None
@@ -208,27 +221,22 @@ def _first_bond_of_char(match: AutoChessMatch, char_inst: ChessInst | None) -> s
 def _pick_random_char_matching(
     match: AutoChessMatch,
     *,
+    player: PlayerState | None = None,
     bond_id: str | None = None,
     exact_tier: int | None = None,
     max_tier: int = 6,
+    exclude_chess_id: str | None = None,
 ) -> str | None:
-    cands: list[str] = []
-    for cid, cshop in match.catalog.char_shop_chesses.items():
-        if cshop.is_hidden:
-            continue
-        if match.char_pool and cid not in match.char_pool:
-            continue
-        if match.catalog.is_char_banned_by_bonds(cid, match.active_bond_ids):
-            continue
-        if exact_tier is not None and cshop.chess_level != exact_tier:
-            continue
-        if exact_tier is None and cshop.chess_level > max_tier:
-            continue
-        if bond_id is not None:
-            cspec = match.catalog.char_chesses.get(cid)
-            if cspec is None or bond_id not in cspec.bond_ids:
-                continue
-        cands.append(cid)
+    from arkbattle.autochess.shop import list_available_shop_char_ids
+
+    cands = list_available_shop_char_ids(
+        match,
+        player,
+        bond_id=bond_id,
+        max_tier=max_tier,
+        exact_tier=exact_tier,
+        exclude_chess_id=exclude_chess_id,
+    )
     if not cands:
         return None
     return match.rng.choice(cands)
@@ -464,11 +472,15 @@ def on_equip_attached(
 
         elif op == "equip_destory_first_bond_char":
             count = max(1, buff.bb_int("count", 1))
-            first_bond = _first_bond_of_char(match, char_inst)
+            first_bond = _first_bond_of_char(match, char_inst, player)
             for _ in range(count):
-                cid = _pick_random_char_matching(match, bond_id=first_bond, max_tier=player.shop_level)
+                cid = (
+                    _pick_random_char_matching(match, player=player, bond_id=first_bond, max_tier=player.shop_level)
+                    if first_bond is not None
+                    else None
+                )
                 if cid is None:
-                    cid = _pick_random_char_matching(match, max_tier=player.shop_level)
+                    cid = _pick_random_char_matching(match, player=player, max_tier=player.shop_level)
                 if cid:
                     grant_char_chess(match, player, cid, from_pool=True, trigger_gain=True)
                     res.chars_gained.append(cid)
@@ -529,7 +541,7 @@ def on_equip_attached(
             res.executed_ops.append(op)
 
         elif op == "equip_use_main_bond":
-            first_bond = _first_bond_of_char(match, char_inst)
+            first_bond = _first_bond_of_char(match, char_inst, player)
             if first_bond:
                 player.special_refresh_bond_queue.append((first_bond, 3))
             refresh_shop(match, player, free=True, is_round_auto=True)
@@ -591,18 +603,33 @@ def on_equip_attached(
             res.executed_ops.append(op)
 
         elif op == "use_equip_spe_goods_first_bond":
+            from arkbattle.autochess.shop import list_available_shop_char_ids
+
             opt_cnt = max(1, buff.bb_int("option_count", 3))
             sel_cnt = max(1, buff.bb_int("select_count", 1))
-            first_bond = _first_bond_of_char(match, char_inst)
-            cands = [
-                cid
-                for cid, cs in match.catalog.char_shop_chesses.items()
-                if not cs.is_hidden
-                and cs.chess_level <= player.shop_level
-                and (not match.char_pool or cid in match.char_pool)
-                and not match.catalog.is_char_banned_by_bonds(cid, match.active_bond_ids)
-                and (first_bond is None or first_bond in match.catalog.char_chesses[cid].bond_ids)
-            ]
+            first_bond = _first_bond_of_char(match, char_inst, player)
+            self_normal_id = (
+                match.catalog.resolve_normal_chess_id(char_inst.chess_id)
+                if char_inst is not None
+                else None
+            )
+            if first_bond is not None:
+                cands = list_available_shop_char_ids(
+                    match,
+                    player,
+                    bond_id=first_bond,
+                    max_tier=player.shop_level,
+                    exclude_chess_id=self_normal_id,
+                )
+                if not cands:
+                    cands = list_available_shop_char_ids(
+                        match,
+                        player,
+                        bond_id=first_bond,
+                        max_tier=player.shop_level,
+                    )
+            else:
+                cands = []
             res.choice_offer = _create_char_choice_offer(
                 match,
                 player,
@@ -759,11 +786,15 @@ def on_equip_destroyed(
             res.executed_ops.append(op)
         elif op == "equip_destory_first_bond_char":
             count = max(1, buff.bb_int("count", 1))
-            first_bond = _first_bond_of_char(match, target_char)
+            first_bond = _first_bond_of_char(match, target_char, player)
             for _ in range(count):
-                cid = _pick_random_char_matching(match, bond_id=first_bond, max_tier=player.shop_level)
+                cid = (
+                    _pick_random_char_matching(match, player=player, bond_id=first_bond, max_tier=player.shop_level)
+                    if first_bond is not None
+                    else None
+                )
                 if cid is None:
-                    cid = _pick_random_char_matching(match, max_tier=player.shop_level)
+                    cid = _pick_random_char_matching(match, player=player, max_tier=player.shop_level)
                 if cid:
                     grant_char_chess(match, player, cid, from_pool=True, trigger_gain=True)
                     res.chars_gained.append(cid)
