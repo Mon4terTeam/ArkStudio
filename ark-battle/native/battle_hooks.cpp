@@ -297,6 +297,9 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
     QueueBinding(runtime, HookId::AutoChessBridgeRequestFriendSimpleDatas,
                  &HookAutoChessRequestFriendSimpleDatas, orig_autochess_request_friends_,
                  "AutoChessDataBridgeMultiPlayer._RequestFriendSimpleDatas");
+    QueueBinding(runtime, HookId::UiButtonLinkCheckClickFunc,
+                 &HookUiButtonLinkCheckClickFunc, orig_ui_button_link_check_click_,
+                 "UIButtonLink.CheckClickFunc");
     installed_ = true;
 }
 
@@ -1895,6 +1898,55 @@ void BattleHookBus::HookAutoChessRequestFriendSimpleDatas(il2cpp::Object* self, 
     if (bus.orig_autochess_request_friends_) {
         bus.orig_autochess_request_friends_(self, m);
     }
+}
+
+bool BattleHookBus::HookUiButtonLinkCheckClickFunc(il2cpp::Object* self, il2cpp::Object* ui_button,
+                                                   const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (!bus.runtime_) {
+        return bus.orig_ui_button_link_check_click_
+                   ? bus.orig_ui_button_link_check_click_(self, ui_button, m)
+                   : true;
+    }
+    // In offline direct-boot ArkStudioPlayer.exe, Torappu.Network.Networker (ISingletonNotAutoCreate)
+    // is never instantiated, so UIButtonLink._CheckCommonAvail inlined inside CheckClickFunc throws
+    // NullReferenceException on Networker.instance.isBusy, blocking every UIButton click (Ready / Refresh / Freeze / etc.).
+    bool has_networker = false;
+    GuardTrampoline(bus, "UIButtonLink.CheckClickFunc.NetworkerCheck", [&] {
+        auto& rt = *bus.runtime_;
+        if (auto* net_cls = rt.TryFindClass("Torappu.Network", "Networker", "Torappu.Common")) {
+            if (rt.HasField(net_cls, "s_instance")) {
+                has_networker = (rt.GetStaticField<il2cpp::Object*>(net_cls, "s_instance") != nullptr);
+            }
+        }
+    });
+    if (has_networker && bus.orig_ui_button_link_check_click_) {
+        return bus.orig_ui_button_link_check_click_(self, ui_button, m);
+    }
+    if (!ui_button) return false;
+    bool allow = true;
+    GuardTrampoline(bus, "UIButtonLink.CheckClickFunc.OfflineGuard", [&] {
+        auto& rt = *bus.runtime_;
+        if (auto* box = rt.Call(ui_button, rt.FindBoundMethod(native::MethodId::UiButtonCheckSelfDefineFuncClick))) {
+            if (!*static_cast<const bool*>(rt.Unbox(box))) {
+                allow = false;
+                return;
+            }
+        }
+        if (auto* box = rt.Call(nullptr, rt.FindBoundMethod(native::MethodId::GameFlowGetIsTransiting))) {
+            if (*static_cast<const bool*>(rt.Unbox(box))) {
+                allow = false;
+                return;
+            }
+        }
+        if (auto* box = rt.Call(nullptr, rt.FindBoundMethod(native::MethodId::UiPageControllerGetIsTransiting))) {
+            if (*static_cast<const bool*>(rt.Unbox(box))) {
+                allow = false;
+                return;
+            }
+        }
+    });
+    return allow;
 }
 
 }  // namespace ark::engine

@@ -681,6 +681,8 @@ private:
                                                     il2cpp::Object** out_version_id,
                                                     const il2cpp::Method* m);
     static void HookAutoChessRequestFriendSimpleDatas(il2cpp::Object* self, const il2cpp::Method* m);
+    static bool HookUiButtonLinkCheckClickFunc(il2cpp::Object* self, il2cpp::Object* ui_button,
+                                               const il2cpp::Method* m);
 
     il2cpp::Runtime* runtime_ = nullptr;
     bool installed_ = false;
@@ -798,6 +800,8 @@ private:
     BattleLoggerLogEpBreakFn orig_logger_log_ep_break_ = nullptr;
     AutoChessTryGetVersionIdFn orig_autochess_try_get_version_id_ = nullptr;
     VoidThisFn orig_autochess_request_friends_ = nullptr;
+    using UiButtonLinkCheckClickFn = bool (*)(il2cpp::Object*, il2cpp::Object*, const il2cpp::Method*);
+    UiButtonLinkCheckClickFn orig_ui_button_link_check_click_ = nullptr;
 };
 
 }  // namespace ark::engine
