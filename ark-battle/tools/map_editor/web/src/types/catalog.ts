@@ -218,6 +218,8 @@ export interface SavedProjectSummary {
   width: number;
   height: number;
   stacked_mechanics?: string[];
+  custom_manifests?: string[];
+  pack_ids?: string[];
   mtime?: number;
 }
 

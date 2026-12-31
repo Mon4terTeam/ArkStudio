@@ -553,12 +553,89 @@ export const editorApi = {
     return apiPost<AutoChessStatusResponse>("/api/autochess/stop", {});
   },
 
+  // Dual-Player Co-op (双人协作)
+  async fetchCooperateCatalog(): Promise<CooperateCatalogResponse> {
+    return apiGet<CooperateCatalogResponse>("/api/cooperate/catalog");
+  },
+
+  async searchCooperateStages(params?: {
+    q?: string;
+    limit?: number;
+  }): Promise<CooperateStagesSearchResponse> {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set("q", params.q);
+    if (params?.limit != null && params.limit > 0) sp.set("limit", String(params.limit));
+    const qs = sp.toString();
+    return apiGet<CooperateStagesSearchResponse>(`/api/cooperate/stages${qs ? `?${qs}` : ""}`);
+  },
+
+  async fetchCooperateStatus(): Promise<CooperateStatusResponse> {
+    return apiGet<CooperateStatusResponse>("/api/cooperate/status");
+  },
+
+  async openCooperateLobby(payload: CooperateLobbyRequest): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/lobby/open", payload);
+  },
+
+  async updateCooperateLobby(payload: CooperateLobbyRequest): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/lobby/update", payload);
+  },
+
+  async kickCooperateLobbyMember(uid: string): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/lobby/kick", { uid });
+  },
+
+  async startCooperateLobby(
+    payload?: Partial<CooperateLobbyRequest>
+  ): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/lobby/start", payload ?? {});
+  },
+
+  async inspectRemoteCooperateRoom(address: string): Promise<CooperateRemoteInspectResponse> {
+    return apiPost<CooperateRemoteInspectResponse>("/api/cooperate/remote/inspect", { address });
+  },
+
+  async joinRemoteCooperateRoom(
+    payload: CooperateRemoteJoinRequest
+  ): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/remote/join", payload);
+  },
+
+  async updateRemoteCooperate(
+    payload: CooperateRemoteUpdateRequest
+  ): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/remote/update", payload);
+  },
+
+  async confirmRemoteCooperatePacks(payload: {
+    trusted_pack_fingerprint: string;
+  }): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/remote/confirm-packs", payload);
+  },
+
+  async leaveRemoteCooperateRoom(): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/remote/leave", {});
+  },
+
+  async stopCooperate(): Promise<CooperateStatusResponse> {
+    return apiPost<CooperateStatusResponse>("/api/cooperate/stop", {});
+  },
+
   // Unified Packs (`ark-pack-v1`)
-  async fetchPacks(params?: { mode?: string; kind?: string; tag?: string }): Promise<PackListResponse> {
+  async fetchPacks(params?: {
+    mode?: string;
+    kind?: string;
+    tag?: string;
+    exclude_kinds?: string[];
+  }): Promise<PackListResponse> {
     const q = new URLSearchParams();
     if (params?.mode) q.set("mode", params.mode);
     if (params?.kind) q.set("kind", params.kind);
     if (params?.tag) q.set("tag", params.tag);
+    if (params?.exclude_kinds && params.exclude_kinds.length > 0) {
+      const cleaned = params.exclude_kinds.map((k) => k.trim()).filter(Boolean);
+      if (cleaned.length > 0) q.set("exclude_kinds", cleaned.join(","));
+    }
     const qs = q.toString();
     return apiGet<PackListResponse>(`/api/packs${qs ? `?${qs}` : ""}`);
   },
@@ -567,6 +644,8 @@ export const editorApi = {
     mode: string;
     pack_ids?: string[];
     manifest_paths?: string[];
+    operator_ids?: string[];
+    strict_modes?: boolean;
   }): Promise<MountPlanResponse> {
     return apiPost<MountPlanResponse>("/api/packs/resolve", payload);
   },
@@ -677,6 +756,11 @@ export interface AutoChessDiyCandidateItem {
   name: string;
   profession: string;
   is_system_custom: boolean;
+  is_custom_unit?: boolean;
+  pack_id?: string;
+  requires?: string[];
+  avatar_asset_key?: string;
+  avatar_url?: string;
   bond_ids: string[];
   skills: AutoChessOperatorSkillItem[];
   modules: AutoChessOperatorModuleItem[];
@@ -744,6 +828,20 @@ export interface AutoChessVersionItem {
   is_latest: boolean;
 }
 
+export interface AutoChessRoundDifficultyEntry {
+  hp: number;
+  atk: number;
+  aspd: number;
+  mspd: number;
+}
+
+export interface AutoChessRoundWaveSlotInfo {
+  is_boss: boolean;
+  slots: number;
+  total_template_units: number;
+  fixed_groups: number;
+}
+
 export interface AutoChessCatalogResponse {
   ok: boolean;
   version_id: string;
@@ -758,7 +856,10 @@ export interface AutoChessCatalogResponse {
   diy_limits: Record<string, number>;
   diy_candidates: AutoChessDiyCandidateItem[];
   preset_operators: AutoChessPresetOperatorItem[];
-  default_balance: Record<string, unknown>;
+  default_balance?: Record<string, unknown>;
+  default_round_gold?: number[];
+  default_difficulty_curve?: Record<string, AutoChessRoundDifficultyEntry>;
+  default_round_wave_slots?: Record<string, AutoChessRoundWaveSlotInfo>;
   presets: AutoChessPresetItem[];
 }
 
@@ -828,12 +929,24 @@ export interface AutoChessLanInfo {
   loading_ready_count: number;
 }
 
-export interface AutoChessRemotePackSummary {
+export interface RemotePackSummary {
   id: string;
   name: string;
   version?: string;
   description?: string;
+  kind?: string;
+  origin?: "explicit" | "implicit_unit" | "dependency" | string;
 }
+
+export interface PackTrustChallenge {
+  roomAddress: string;
+  packFingerprint: string;
+  packSummaries: RemotePackSummary[];
+  isMidLobbyChange?: boolean;
+  hasCustomMap?: boolean;
+}
+
+export type AutoChessRemotePackSummary = RemotePackSummary;
 
 export interface AutoChessRemoteRoomConfig {
   version_id?: string;
@@ -1067,9 +1180,191 @@ export interface MountPlanResponse {
   root_pack_ids: string[];
   pack_ids: string[];
   auto_dependency_ids: string[];
+  implicit_unit_pack_ids?: string[];
   packs: PackSummaryItem[];
   dependency_edges: Record<string, string[]>;
   provided_capabilities: Record<string, string[]>;
   warnings: ResolutionDiagnosticItem[];
   errors: ResolutionDiagnosticItem[];
+}
+
+// Dual-Player Co-op (双人协作) types
+export interface CooperateStageItem {
+  stage_id: string;
+  code: string;
+  name: string;
+  level_id: string;
+  zone_name?: string;
+  has_challenge?: boolean;
+}
+
+export interface CooperateSquadEntry {
+  id: string;
+  name?: string;
+  skill_index?: number;
+  skill_level?: number;
+  module_id?: string | null;
+  module_level?: number;
+  potential_rank?: number;
+  favor_battle_phase?: number;
+  level?: number;
+  phase?: number;
+  skin_id?: string;
+  is_custom?: boolean;
+  manifest_path?: string | null;
+}
+
+export interface CooperateRoomCustomOperator {
+  id: string;
+  name: string;
+  profession?: string;
+  rarity?: number;
+  is_custom: true;
+  pack_id?: string;
+  skills?: Array<{ index: number; id?: string; name?: string }>;
+  avatar_url?: string | null;
+}
+
+export interface CooperateCatalogResponse {
+  ok: boolean;
+  featured_stages: CooperateStageItem[];
+  projects: SavedProjectSummary[];
+  packs: PackSummaryItem[];
+  default_p1_operators: string[];
+  default_p2_operators: string[];
+  lan_ip: string;
+  default_tcp_port: number;
+  default_http_port: number;
+}
+
+export interface CooperateStagesSearchResponse {
+  ok: boolean;
+  total: number;
+  stages: CooperateStageItem[];
+}
+
+export interface CooperateMemberInfo {
+  uid: string;
+  side: number;
+  nick_name: string;
+  is_host: boolean;
+  ready: boolean;
+  online: boolean;
+  operators: CooperateSquadEntry[];
+}
+
+export interface CooperateRoomConfig {
+  stage_source: "official" | "project";
+  stage_id: string;
+  stage_code?: string;
+  stage_name?: string;
+  project_name?: string | null;
+  challenge: boolean;
+  seed: number;
+  shared_cost: boolean;
+  shared_deploy_limit: boolean;
+  character_limit?: number | null;
+  pack_ids: string[];
+  pack_summaries?: AutoChessRemotePackSummary[];
+  room_custom_operators?: CooperateRoomCustomOperator[];
+}
+
+export interface CooperateServerTelemetry {
+  address?: string;
+  stage_id?: string;
+  connected_uids?: string[];
+  ready_uids?: string[];
+  started?: boolean;
+  ended?: boolean;
+  step_index?: number;
+  total_ops_relayed?: number;
+  checks_total?: number;
+  checks_matched?: number;
+  checks_mismatched?: number;
+  last_check?: Record<string, unknown> | null;
+}
+
+export interface CooperatePackTrustPending {
+  room_address: string;
+  pack_fingerprint: string;
+  pack_summaries: AutoChessRemotePackSummary[];
+  message?: string;
+}
+
+export interface CooperateStatusResponse {
+  ok: boolean;
+  phase: "idle" | "lobby" | "remote_lobby" | "running";
+  role: "host" | "join" | null;
+  running: boolean;
+  error?: string | null;
+  room_config?: CooperateRoomConfig | null;
+  lobby?: {
+    http_url?: string;
+    join_address?: string;
+    tcp_address?: string;
+    started?: boolean;
+    members?: CooperateMemberInfo[];
+  } | null;
+  remote?: {
+    room_address?: string;
+    uid?: string;
+    side?: number;
+    nick_name?: string;
+    connected?: boolean;
+    started?: boolean;
+    pack_trust_pending?: CooperatePackTrustPending | null;
+    members?: CooperateMemberInfo[];
+    room_config?: CooperateRoomConfig | null;
+    last_error?: string | null;
+  } | null;
+  server?: CooperateServerTelemetry | null;
+  players?: Record<string, { alive?: boolean; slot?: string }> | null;
+}
+
+export interface CooperateRemoteInspectResponse {
+  ok: boolean;
+  room_address: string;
+  started: boolean;
+  members: CooperateMemberInfo[];
+  room_config: CooperateRoomConfig;
+  requires_pack_trust: boolean;
+  pack_fingerprint: string;
+  pack_summaries: AutoChessRemotePackSummary[];
+  has_custom_map?: boolean;
+  room_custom_operators?: CooperateRoomCustomOperator[];
+}
+
+export interface CooperateLobbyRequest {
+  stage_source: "official" | "project" | "editor";
+  stage_id?: string;
+  project_name?: string | null;
+  project?: Record<string, unknown> | null;
+  project_custom_manifests?: string[];
+  ep_rules?: Record<string, unknown> | null;
+  challenge?: boolean;
+  seed?: number;
+  shared_cost?: boolean;
+  shared_deploy_limit?: boolean;
+  character_limit?: number | null;
+  pack_ids?: string[];
+  operators?: CooperateSquadEntry[];
+  nick_name?: string;
+  http_port?: number;
+  tcp_port?: number;
+  advertise_host?: string;
+}
+
+export interface CooperateRemoteJoinRequest {
+  address: string;
+  nick_name?: string;
+  operators?: CooperateSquadEntry[];
+  ready?: boolean;
+  trust_remote_packs?: boolean;
+  trusted_pack_fingerprint?: string;
+}
+
+export interface CooperateRemoteUpdateRequest {
+  nick_name?: string;
+  operators?: CooperateSquadEntry[];
+  ready?: boolean;
 }

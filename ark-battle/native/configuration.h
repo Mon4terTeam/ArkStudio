@@ -176,6 +176,23 @@ struct SandboxAutoChessConfig {
     std::int64_t sync_timestamp = 1798588800;
 };
 
+struct SandboxCooperateConfig {
+    bool enabled = false;
+    std::string activity_id = "act2multi";
+    std::string scene_id = "local_coop_1";
+    std::string server_address = "127.0.0.1:19200";
+    std::string server_token = "coop_token";
+    std::string player_uid = "100001";
+    std::string partner_uid = "100002";
+    std::string player_nick = "Player 1";
+    std::string partner_nick = "Player 2";
+    std::int32_t player_side = 1;  // 1 = SIDE_A, 2 = SIDE_B
+    std::vector<OperatorInput> partner_operators;
+    std::int64_t sync_timestamp = 1798588800;
+    bool shared_cost = false;
+    bool shared_deploy_limit = false;
+};
+
 struct SandboxConfig {
     bool enabled = false;
     std::string game_mode = "DEFAULT";
@@ -198,6 +215,7 @@ struct SandboxConfig {
     std::filesystem::path custom_manifest_dir;
     std::string custom_map_json;
     SandboxAutoChessConfig autochess;
+    SandboxCooperateConfig cooperate;
 };
 
 struct BattleConfiguration {

@@ -52,6 +52,7 @@ from map_editor.project import compile_project, get_starter_templates, normalize
 from map_editor.render import PreviewRenderQueue, RenderEngine  # noqa: E402
 from map_editor.routes.autochess_routes import handle_autochess_get, handle_autochess_post  # noqa: E402
 from map_editor.routes.catalog_routes import handle_catalog_get, handle_catalog_post  # noqa: E402
+from map_editor.routes.cooperate_routes import handle_cooperate_get, handle_cooperate_post  # noqa: E402
 from map_editor.routes.pack_routes import handle_pack_get, handle_pack_post  # noqa: E402
 from map_editor.routes.play_routes import handle_play_get, handle_play_post  # noqa: E402
 from map_editor.routes.preview_routes import handle_preview_get, handle_preview_post  # noqa: E402
@@ -173,6 +174,12 @@ class EditorState:
                     "width": doc.get("width", 12),
                     "height": doc.get("height", 8),
                     "stacked_mechanics": doc.get("stacked_mechanics") or [],
+                    "custom_manifests": [
+                        str(x).strip() for x in (doc.get("custom_manifests") or []) if str(x or "").strip()
+                    ],
+                    "pack_ids": [
+                        str(x).strip() for x in (doc.get("pack_ids") or []) if str(x or "").strip()
+                    ],
                     "mtime": int(p.stat().st_mtime),
                 }
                 if tid in theme_names:
@@ -458,6 +465,8 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
                 return
             if handle_autochess_get(self, state, path, qs):
                 return
+            if handle_cooperate_get(self, state, path, qs):
+                return
             if handle_pack_get(self, state, path, qs):
                 return
             if handle_wiki_get(self, state, path, qs):
@@ -502,7 +511,7 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
 
             # Clean direct path shortcuts (redirect /wiki, /roster, /modes, /setup -> SPA hash route)
             first_seg = path.lstrip("/").split("/", 1)[0].lower()
-            if first_seg in ("wiki", "roster", "modes", "autochess", "roguelike", "setup", "map"):
+            if first_seg in ("wiki", "roster", "modes", "autochess", "cooperate", "roguelike", "setup", "map"):
                 base_prefix = "/editor/" if state.preview_root is not None else "/"
                 self._send_redirect(f"{base_prefix}#{path}")
                 return
@@ -562,6 +571,8 @@ class MapEditorRequestHandler(BaseHTTPRequestHandler):
             if handle_play_post(self, state, path, body):
                 return
             if handle_autochess_post(self, state, path, body):
+                return
+            if handle_cooperate_post(self, state, path, body):
                 return
             if handle_pack_post(self, state, path, body):
                 return
@@ -692,6 +703,20 @@ def main(argv: list[str] | None = None) -> int:
         timer = threading.Timer(0.25, lambda: webbrowser.open(open_url))
         timer.daemon = True
         timer.start()
+    def _prewarm_autochess() -> None:
+        try:
+            from map_editor.routes.autochess_routes import _ensure_manager as _ensure_ac_manager
+
+            _ensure_ac_manager(srv.editor_state).catalog_payload()
+        except Exception:
+            pass
+
+    threading.Thread(
+        target=_prewarm_autochess,
+        name="arkstudio-autochess-prewarm",
+        daemon=True,
+    ).start()
+
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -701,6 +726,12 @@ def main(argv: list[str] | None = None) -> int:
         if ac_mgr is not None:
             try:
                 ac_mgr.stop()
+            except Exception:
+                pass
+        coop_mgr = getattr(srv.editor_state, "cooperate_manager", None)
+        if coop_mgr is not None:
+            try:
+                coop_mgr.stop()
             except Exception:
                 pass
         try:

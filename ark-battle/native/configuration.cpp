@@ -750,6 +750,52 @@ BattleConfiguration ReadSandboxBattleConfiguration(const Json& root, const std::
         if (result.sandbox.game_mode == "DEFAULT") result.sandbox.game_mode = "AUTOCHESS";
         if (result.sandbox.game_tag.empty()) result.sandbox.game_tag = "autochess";
     }
+    if (StrictJson::HasNonNull(root, "cooperate")) {
+        const auto& coop = StrictJson::Get(root, "cooperate");
+        auto& dst = result.sandbox.cooperate;
+        dst.enabled = StrictJson::Has(coop, "enabled") ? StrictJson::Boolean(coop, "enabled") : true;
+        if (StrictJson::HasNonNull(coop, "activity_id")) dst.activity_id = StrictJson::Text(coop, "activity_id");
+        if (StrictJson::HasNonNull(coop, "scene_id")) dst.scene_id = StrictJson::Text(coop, "scene_id");
+        if (StrictJson::HasNonNull(coop, "server_address")) dst.server_address = StrictJson::Text(coop, "server_address");
+        if (StrictJson::HasNonNull(coop, "server_token")) dst.server_token = StrictJson::Text(coop, "server_token");
+        if (StrictJson::HasNonNull(coop, "player_uid")) dst.player_uid = StrictJson::Text(coop, "player_uid");
+        if (StrictJson::HasNonNull(coop, "partner_uid")) dst.partner_uid = StrictJson::Text(coop, "partner_uid");
+        if (StrictJson::HasNonNull(coop, "player_nick")) {
+            dst.player_nick = StrictJson::TextValue(StrictJson::Get(coop, "player_nick"), "cooperate.player_nick", true);
+        }
+        if (StrictJson::HasNonNull(coop, "partner_nick")) {
+            dst.partner_nick = StrictJson::TextValue(StrictJson::Get(coop, "partner_nick"), "cooperate.partner_nick", true);
+        }
+        if (StrictJson::Has(coop, "player_side")) {
+            const auto side = StrictJson::Integer(coop, "player_side", 1);
+            if (side != 1 && side != 2) {
+                throw std::runtime_error("Unsupported cooperate.player_side (expected 1 or 2)");
+            }
+            dst.player_side = side;
+        }
+        if (StrictJson::HasNonNull(coop, "partner_operators")) {
+            for (const auto& row : StrictJson::Array(coop, "partner_operators")) {
+                dst.partner_operators.push_back(ReadSandboxOperator(row));
+            }
+        }
+        if (StrictJson::Has(coop, "sync_timestamp")) {
+            const auto& ts_tok = StrictJson::Get(coop, "sync_timestamp");
+            if (!ts_tok.is_number_integer()) {
+                throw std::runtime_error("Battle input JSON type mismatch: cooperate.sync_timestamp");
+            }
+            dst.sync_timestamp = ts_tok.get<std::int64_t>();
+        }
+        if (StrictJson::Has(coop, "shared_cost")) {
+            dst.shared_cost = StrictJson::Boolean(coop, "shared_cost");
+        }
+        if (StrictJson::Has(coop, "shared_deploy_limit")) {
+            dst.shared_deploy_limit = StrictJson::Boolean(coop, "shared_deploy_limit");
+        }
+        if (dst.enabled) {
+            if (result.sandbox.game_mode == "DEFAULT") result.sandbox.game_mode = "COOPERATE";
+            if (result.sandbox.game_tag.empty()) result.sandbox.game_tag = "multiplay";
+        }
+    }
     return result;
 }
 

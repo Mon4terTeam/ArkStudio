@@ -217,6 +217,18 @@ def ingest_round_enemies(
 
 def get_round_difficulty_effects(match: AutoChessMatch, round_num: int) -> list[str]:
     """Return all ``aceffect_enemy_*`` buff IDs active at ``round_num`` for ``match.mode_id`` & catalog version."""
+    sb = match.catalog.balance.sandbox
+    if sb.enabled and sb.round_difficulty_curve:
+        target_r: int | None = None
+        if round_num in sb.round_difficulty_curve:
+            target_r = round_num
+        else:
+            lower = [r for r in sb.round_difficulty_curve if r <= round_num]
+            if lower:
+                target_r = max(lower)
+        if target_r is not None:
+            return [f"aceffect_custom_diff_r{target_r}"]
+
     sched = match.catalog.balance.get_difficulty_schedule(
         match.mode_id,
         version_id=match.catalog.version_id,
@@ -756,12 +768,24 @@ def init_boss_lockstep(
     alive_players = [p for p in match.players.values() if p.alive]
     alive_cnt = max(1, len(alive_players))
     base_hp = match.catalog.get_boss_hp(boss_id, match.mode_id)
-    max_hp = base_hp * alive_cnt if alive_cnt > 1 else base_hp
     sb = match.catalog.balance.sandbox
-    if sb.enabled and sb.boss_hp_scale != 1.0:
-        max_hp = min(2_147_483_647, max(1, int(round(max_hp * sb.boss_hp_scale))))
-    else:
-        max_hp = min(2_147_483_647, max(1, max_hp))
+    if sb.enabled:
+        if boss_id in sb.boss_hp_overrides:
+            base_hp = int(sb.boss_hp_overrides[boss_id])
+        elif is_hidden_boss and sb.hidden_boss_hp_override is not None:
+            base_hp = int(sb.hidden_boss_hp_override)
+        elif not is_hidden_boss and sb.boss_hp_override is not None:
+            base_hp = int(sb.boss_hp_override)
+    max_hp = base_hp * alive_cnt if alive_cnt > 1 else base_hp
+    if sb.enabled:
+        eff_scale = (
+            sb.hidden_boss_hp_scale
+            if (is_hidden_boss and sb.hidden_boss_hp_scale is not None)
+            else sb.boss_hp_scale
+        )
+        if eff_scale != 1.0:
+            max_hp = int(round(max_hp * eff_scale))
+    max_hp = min(2_147_483_647, max(1, max_hp))
     normal_battle_sec = 120
     steps_per_sec = max(1, round(1000 / max(1, step_duration_ms)))
     saved_team_hp = getattr(match, "last_boss_team_hp", None)

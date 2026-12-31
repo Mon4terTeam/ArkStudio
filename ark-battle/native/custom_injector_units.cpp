@@ -581,13 +581,22 @@ void CustomInjector::SynthesizeCharacterPrototype(Runtime& rt, const CustomOpera
     p.base_range_id = op.base_range_id;
     p.base_attack = op.base_attack;
 
-    const CustomSkillDef* active_sk = op.ActiveSkill();
-    if (SkillNeedsMode1(active_sk, op.base_range_id)) {
+    const CustomSkillDef* mode1_sk = op.ActiveSkill();
+    if (!SkillNeedsMode1(mode1_sk, op.base_range_id)) {
+        mode1_sk = nullptr;
+        for (const auto& sk : op.skills) {
+            if (SkillNeedsMode1(&sk, op.base_range_id)) {
+                mode1_sk = &sk;
+                break;
+            }
+        }
+    }
+    if (mode1_sk) {
         p.has_skill_mode = true;
-        p.skill_mode_range_id = active_sk->range_id;
-        p.skill_attack = active_sk->attack_override;
-        p.skill_animator_hooker = active_sk->animator_hooker;
-        p.skill_mode_ammo_count = IsAmmoSkill(*active_sk) ? ResolveSkillAmmoCount(*active_sk) : 0;
+        p.skill_mode_range_id = mode1_sk->range_id;
+        p.skill_attack = mode1_sk->attack_override;
+        p.skill_animator_hooker = mode1_sk->animator_hooker;
+        p.skill_mode_ammo_count = IsAmmoSkill(*mode1_sk) ? ResolveSkillAmmoCount(*mode1_sk) : 0;
     }
     p.need_blocked_selector_mode0 = op.base_attack.max_targets_by_block;
 
@@ -949,107 +958,127 @@ void CustomInjector::PatchOperators(Runtime& rt, const std::vector<CustomOperato
     const auto pcount = Unbox<std::int32_t>(rt, rt.Call(players, "get_Count"));
     if (pcount <= 0) return;
 
-    std::int32_t zero = 0;
-    std::array<void*, 1> p0args{&zero};
-    Object* player = rt.Call(players, "get_Item", p0args);
-    Object* chars = rt.GetField<Object*>(player, "characters");
-    if (!chars) {
-        report_.errors.push_back("BattlePlayerData.characters is null");
-        return;
-    }
-    const std::size_t char_len = rt.ArrayLength(chars);
-    std::set<std::size_t> used_slots;
-
+    std::unordered_map<std::string, const CustomOperatorDef*> ops_by_id;
+    ops_by_id.reserve(ops.size());
     for (const auto& op : ops) {
-        try {
-            // Pure Append matches by cd.id == op.id cleanly!
-            Object* target_cd = nullptr;
-            for (std::size_t i = 0; i < char_len; ++i) {
-                if (used_slots.contains(i)) continue;
-                Object* cd = rt.ArrayGetValue(chars, i);
-                if (!cd) continue;
-                Object* cid_obj = rt.GetField<Object*>(cd, "id");
-                if (cid_obj && rt.ReadString(cid_obj) == op.id) {
-                    target_cd = cd;
-                    used_slots.insert(i);
-                    break;
+        ops_by_id[op.id] = &op;
+    }
+    std::unordered_set<std::string> patched_ids;
+
+    for (std::int32_t pi = 0; pi < pcount; ++pi) {
+        std::int32_t idx_arg = pi;
+        std::array<void*, 1> pargs{&idx_arg};
+        Object* player = rt.Call(players, "get_Item", pargs);
+        if (!player) continue;
+        Object* chars = rt.GetField<Object*>(player, "characters");
+        if (!chars) {
+            if (pi == 0) report_.errors.push_back("BattlePlayerData.characters is null");
+            continue;
+        }
+        const std::size_t char_len = rt.ArrayLength(chars);
+        for (std::size_t i = 0; i < char_len; ++i) {
+            Object* target_cd = rt.ArrayGetValue(chars, i);
+            if (!target_cd) continue;
+            Object* cid_obj = rt.GetField<Object*>(target_cd, "id");
+            if (!cid_obj) continue;
+            const std::string cid = rt.ReadString(cid_obj);
+            const auto op_it = ops_by_id.find(cid);
+            if (op_it == ops_by_id.end() || !op_it->second) continue;
+            const CustomOperatorDef& op = *op_it->second;
+
+            try {
+                SetStr(rt, target_cd, "id", op.id);
+                SetStr(rt, target_cd, "nameCn", op.name);
+                SetStr(rt, target_cd, "nameEn", op.id);
+                SetStr(rt, target_cd, "prefabKey", op.id);
+                SetEnumField(rt, target_cd, "profession", op.profession);
+                SetEnumField(rt, target_cd, "deployPositionFromData", op.position);
+                if (!op.base_range_id.empty()) {
+                    SetStr(rt, target_cd, "rangeId", op.base_range_id);
                 }
-            }
-            if (!target_cd) {
-                report_.errors.push_back("PatchOperator(" + op.id + "): BattleCharacterData not found");
-                continue;
-            }
 
-            SetStr(rt, target_cd, "id", op.id);
-            SetStr(rt, target_cd, "nameCn", op.name);
-            SetStr(rt, target_cd, "nameEn", op.id);
-            SetStr(rt, target_cd, "prefabKey", op.id);
-            SetEnumField(rt, target_cd, "profession", op.profession);
-            SetEnumField(rt, target_cd, "deployPositionFromData", op.position);
-            if (!op.base_range_id.empty()) {
-                SetStr(rt, target_cd, "rangeId", op.base_range_id);
-            }
-
-            if (Object* attrs = rt.GetField<Object*>(target_cd, "attributes")) {
-                PopulateAttributesData(rt, attrs,
-                    op.max_hp, op.atk, op.def, op.magic_resistance,
-                    -1.0f, op.attack_speed, op.base_attack_time,
-                    op.hp_recovery_per_sec, op.sp_recovery_per_sec,
-                    op.cost, op.block_cnt, op.respawn_time, std::nullopt,
-                    0.0f, 0.0f,
-                    true, op.stun_immune, op.silence_immune, op.sleep_immune,
-                    op.frozen_immune, op.levitate_immune);
-                if (op.taunt_level != 0) {
-                    SetObscuredInt(rt, attrs, "tauntLevel", op.taunt_level);
-                }
-                if (op.max_deploy_count != 1) {
-                    SetObscuredInt(rt, attrs, "maxDeployCount", op.max_deploy_count);
-                }
-            }
-
-            PopulateTalentsAndTrait(rt, target_cd, op.talents, op.trait_description, op.description);
-            if (Object* equips = rt.GetField<Object*>(target_cd, "uniEquips")) {
-                rt.Call(equips, "Clear");
-            }
-            if (Object* eq_q = rt.GetField<Object*>(target_cd, "uniEquipQueries")) {
-                rt.Call(eq_q, "Clear");
-            }
-            if (Object* eq_s = rt.GetField<Object*>(target_cd, "uniEquipSettings")) {
-                rt.Call(eq_s, "Clear");
-            }
-
-            // Clear any inherited chassis token binding
-            const auto old_op_uid = rt.GetField<std::uint32_t>(target_cd, "uniqueId");
-            SetStr(rt, target_cd, "tokenOrHostKey", "");
-            rt.SetField<std::uint32_t>(target_cd, "tokenOrHostUniqueId", 0u);
-            if (Object* tok_arr_op = rt.GetField<Object*>(player, "tokens")) {
-                const std::size_t tl = rt.ArrayLength(tok_arr_op);
-                for (std::size_t ti = 0; ti < tl; ++ti) {
-                    Object* tcd = rt.ArrayGetValue(tok_arr_op, ti);
-                    if (!tcd) continue;
-                    Object* al = rt.GetField<Object*>(tcd, "alias");
-                    const bool has_alias = al && !rt.ReadString(al).empty();
-                    if (!has_alias && rt.GetField<std::uint32_t>(tcd, "tokenOrHostUniqueId") == old_op_uid) {
-                        rt.SetField(tcd, "isHidden", true);
-                        rt.SetField<std::uint32_t>(tcd, "tokenOrHostUniqueId", 0u);
+                if (Object* attrs = rt.GetField<Object*>(target_cd, "attributes")) {
+                    PopulateAttributesData(rt, attrs,
+                        op.max_hp, op.atk, op.def, op.magic_resistance,
+                        -1.0f, op.attack_speed, op.base_attack_time,
+                        op.hp_recovery_per_sec, op.sp_recovery_per_sec,
+                        op.cost, op.block_cnt, op.respawn_time, std::nullopt,
+                        0.0f, 0.0f,
+                        true, op.stun_immune, op.silence_immune, op.sleep_immune,
+                        op.frozen_immune, op.levitate_immune);
+                    if (op.taunt_level != 0) {
+                        SetObscuredInt(rt, attrs, "tauntLevel", op.taunt_level);
+                    }
+                    if (op.max_deploy_count != 1) {
+                        SetObscuredInt(rt, attrs, "maxDeployCount", op.max_deploy_count);
                     }
                 }
-            }
 
-            const CustomSkillDef* active_sk = op.ActiveSkill();
-            if (!active_sk) {
-                // Empty skill — explicitly detach mainSkill & mainSkillIndex = -1
-                SetRef(rt, target_cd, "mainSkill", nullptr);
-                SafeSetField(rt, target_cd, "mainSkillIndex", std::int32_t{-1});
-            } else {
-                SafeSetField(rt, target_cd, "mainSkillIndex", op.ActiveSkillIndex());
-                PatchMainSkillAndDb(rt, target_cd, op.id, *active_sk, op.auras,
-                                    SkillNeedsMode1(active_sk, op.base_range_id), false);
-            }
+                PopulateTalentsAndTrait(rt, target_cd, op.talents, op.trait_description, op.description);
+                if (Object* equips = rt.GetField<Object*>(target_cd, "uniEquips")) {
+                    rt.Call(equips, "Clear");
+                }
+                if (Object* eq_q = rt.GetField<Object*>(target_cd, "uniEquipQueries")) {
+                    rt.Call(eq_q, "Clear");
+                }
+                if (Object* eq_s = rt.GetField<Object*>(target_cd, "uniEquipSettings")) {
+                    rt.Call(eq_s, "Clear");
+                }
 
-            report_.patched_operators.push_back(op.id);
-        } catch (const std::exception& e) {
-            report_.errors.push_back("PatchOperator(" + op.id + "): " + e.what());
+                // Clear any inherited chassis token binding
+                const auto old_op_uid = rt.GetField<std::uint32_t>(target_cd, "uniqueId");
+                SetStr(rt, target_cd, "tokenOrHostKey", "");
+                rt.SetField<std::uint32_t>(target_cd, "tokenOrHostUniqueId", 0u);
+                if (Object* tok_arr_op = rt.GetField<Object*>(player, "tokens")) {
+                    const std::size_t tl = rt.ArrayLength(tok_arr_op);
+                    for (std::size_t ti = 0; ti < tl; ++ti) {
+                        Object* tcd = rt.ArrayGetValue(tok_arr_op, ti);
+                        if (!tcd) continue;
+                        Object* al = rt.GetField<Object*>(tcd, "alias");
+                        const bool has_alias = al && !rt.ReadString(al).empty();
+                        if (!has_alias && rt.GetField<std::uint32_t>(tcd, "tokenOrHostUniqueId") == old_op_uid) {
+                            rt.SetField(tcd, "isHidden", true);
+                            rt.SetField<std::uint32_t>(tcd, "tokenOrHostUniqueId", 0u);
+                        }
+                    }
+                }
+
+                // Preserve per-player skillIndex selected via BattleDataConverter (e.g. Co-op P1 S2 vs P2 S1)
+                std::int32_t eff_skill_idx = op.ActiveSkillIndex();
+                if (!op.skills.empty() && rt.HasField(rt.GetObjectClass(target_cd), "mainSkillIndex")) {
+                    const std::int32_t card_idx = rt.GetField<std::int32_t>(target_cd, "mainSkillIndex");
+                    if (card_idx >= 0 && static_cast<std::size_t>(card_idx) < op.skills.size()) {
+                        eff_skill_idx = card_idx;
+                    }
+                }
+                const CustomSkillDef* active_sk =
+                    (eff_skill_idx >= 0 && static_cast<std::size_t>(eff_skill_idx) < op.skills.size())
+                        ? &op.skills[static_cast<std::size_t>(eff_skill_idx)]
+                        : nullptr;
+                if (!active_sk) {
+                    // Empty skill — explicitly detach mainSkill & mainSkillIndex = -1
+                    SetRef(rt, target_cd, "mainSkill", nullptr);
+                    SafeSetField(rt, target_cd, "mainSkillIndex", std::int32_t{-1});
+                } else {
+                    SafeSetField(rt, target_cd, "mainSkillIndex", eff_skill_idx);
+                    PatchMainSkillAndDb(rt, target_cd, op.id, *active_sk, op.auras,
+                                        SkillNeedsMode1(active_sk, op.base_range_id), false);
+                }
+
+                if (patched_ids.insert(op.id).second) {
+                    report_.patched_operators.push_back(op.id);
+                }
+            } catch (const std::exception& e) {
+                report_.errors.push_back("PatchOperator(" + op.id + "): " + e.what());
+            }
+        }
+    }
+
+    if (pcount == 1) {
+        for (const auto& op : ops) {
+            if (!patched_ids.contains(op.id)) {
+                report_.errors.push_back("PatchOperator(" + op.id + "): BattleCharacterData not found");
+            }
         }
     }
 }
@@ -1063,136 +1092,147 @@ void CustomInjector::PatchTokens(Runtime& rt, const std::vector<CustomTokenDef>&
     const auto pcount = Unbox<std::int32_t>(rt, rt.Call(players, "get_Count"));
     if (pcount <= 0) return;
 
-    std::int32_t zero = 0;
-    std::array<void*, 1> p0args{&zero};
-    Object* player = rt.Call(players, "get_Item", p0args);
-    Object* char_arr = player ? rt.GetField<Object*>(player, "characters") : nullptr;
-    const std::size_t char_len = char_arr ? rt.ArrayLength(char_arr) : 0;
-    std::unordered_map<std::string, Object*> op_cds;
-    for (std::size_t i = 0; i < char_len; ++i) {
-        Object* cd = rt.ArrayGetValue(char_arr, i);
-        if (!cd) continue;
-        if (Object* id_obj = rt.GetField<Object*>(cd, "id")) {
-            op_cds[rt.ReadString(id_obj)] = cd;
-        }
-    }
-
-    Object* tok_arr = player ? rt.GetField<Object*>(player, "tokens") : nullptr;
-    const std::size_t tok_len = tok_arr ? rt.ArrayLength(tok_arr) : 0;
-    std::set<std::size_t> used_slots;
-
     const auto converter_tokens = CollectConverterManagedTokenKeys(operators);
+    std::unordered_set<std::string> patched_token_ids;
 
     for (const auto& tok : tokens) {
-        try {
-            token_configs_[tok.id] = tok;
+        token_configs_[tok.id] = tok;
+    }
 
-            Object* target_cd = nullptr;
-            for (std::size_t i = 0; i < tok_len; ++i) {
-                if (used_slots.contains(i)) continue;
-                Object* cd = rt.ArrayGetValue(tok_arr, i);
-                if (!cd) continue;
-                Object* al_obj = rt.GetField<Object*>(cd, "alias");
-                Object* cid_obj = rt.GetField<Object*>(cd, "id");
-                const bool m_al = al_obj && rt.ReadString(al_obj) == tok.id;
-                const bool m_id = cid_obj && rt.ReadString(cid_obj) == tok.id;
-                if (m_al || m_id) {
-                    target_cd = cd;
-                    used_slots.insert(i);
-                    break;
-                }
-            }
-            if (!target_cd) {
-                // Tokens bound via TalentData.tokenKey / MainSkill.overrideTokenKey are instantiated
-                // strictly by BattleDataConverter for the active skill — unselected skills' tokens are absent.
-                if (converter_tokens.contains(tok.id)) continue;
-                report_.errors.push_back("PatchToken(" + tok.id + "): BattleCharacterData not found in tokens");
-                continue;
-            }
+    for (std::int32_t pi = 0; pi < pcount; ++pi) {
+        std::int32_t idx_arg = pi;
+        std::array<void*, 1> pargs{&idx_arg};
+        Object* player = rt.Call(players, "get_Item", pargs);
+        if (!player) continue;
 
-            SetStr(rt, target_cd, "id", tok.id);
-            SetStr(rt, target_cd, "nameCn", tok.name);
-            SetStr(rt, target_cd, "nameEn", tok.id);
-            SetStr(rt, target_cd, "prefabKey", tok.id);
-            SetEnumField(rt, target_cd, "profession", tok.profession);
-            SetEnumField(rt, target_cd, "deployPositionFromData", tok.position);
-            rt.SetField<bool>(target_cd, "isHidden", tok.hidden);
-            if (!tok.base_range_id.empty()) {
-                SetStr(rt, target_cd, "rangeId", tok.base_range_id);
+        Object* char_arr = rt.GetField<Object*>(player, "characters");
+        const std::size_t char_len = char_arr ? rt.ArrayLength(char_arr) : 0;
+        std::unordered_map<std::string, Object*> op_cds;
+        for (std::size_t i = 0; i < char_len; ++i) {
+            Object* cd = rt.ArrayGetValue(char_arr, i);
+            if (!cd) continue;
+            if (Object* id_obj = rt.GetField<Object*>(cd, "id")) {
+                op_cds[rt.ReadString(id_obj)] = cd;
             }
-            if (Object* attrs = rt.GetField<Object*>(target_cd, "attributes")) {
-                PopulateAttributesData(rt, attrs,
-                    tok.max_hp, tok.atk, tok.def, tok.magic_resistance,
-                    -1.0f, tok.attack_speed, tok.base_attack_time,
-                    tok.hp_recovery_per_sec, tok.sp_recovery_per_sec,
-                    tok.cost, tok.block_cnt, tok.respawn_time, std::nullopt,
-                    0.0f, 0.0f,
-                    false, false, false, false, false, false);
-                const std::int32_t eff_max_deploy = tok.max_deploy_cnt > 0 ? tok.max_deploy_cnt : 1;
-                const std::int32_t eff_max_stack =
-                    tok.max_deck_stack_cnt > 0 ? tok.max_deck_stack_cnt : std::max<std::int32_t>(1, tok.initial_cnt);
-                SetObscuredInt(rt, attrs, "maxDeployCount", eff_max_deploy);
-                SetObscuredInt(rt, attrs, "maxDeckStackCnt", eff_max_stack);
-            }
-            rt.SetField(target_cd, "isToken", true);
-            rt.SetField<std::int32_t>(target_cd, "tokenInitialCnt", tok.initial_cnt);
+        }
 
-            if (!tok.token_or_host_key.empty()) {
-                const auto hit = op_cds.find(tok.token_or_host_key);
-                if (hit != op_cds.end() && hit->second) {
-                    Object* host_cd = hit->second;
-                    const auto host_uid = rt.GetField<std::uint32_t>(host_cd, "uniqueId");
-                    const auto tok_uid = rt.GetField<std::uint32_t>(target_cd, "uniqueId");
-                    rt.SetField(target_cd, "isPredefined", false);
-                    SetStr(rt, target_cd, "tokenOrHostKey", tok.token_or_host_key);
-                    rt.SetField(target_cd, "tokenOrHostUniqueId", host_uid);
-                    if (rt.GetField<std::uint32_t>(host_cd, "tokenOrHostUniqueId") == 0) {
-                        SetStr(rt, host_cd, "tokenOrHostKey", tok.id);
-                        rt.SetField(host_cd, "tokenOrHostUniqueId", tok_uid);
+        Object* tok_arr = rt.GetField<Object*>(player, "tokens");
+        const std::size_t tok_len = tok_arr ? rt.ArrayLength(tok_arr) : 0;
+        std::set<std::size_t> used_slots;
+
+        for (const auto& tok : tokens) {
+            try {
+                Object* target_cd = nullptr;
+                for (std::size_t i = 0; i < tok_len; ++i) {
+                    if (used_slots.contains(i)) continue;
+                    Object* cd = rt.ArrayGetValue(tok_arr, i);
+                    if (!cd) continue;
+                    Object* al_obj = rt.GetField<Object*>(cd, "alias");
+                    Object* cid_obj = rt.GetField<Object*>(cd, "id");
+                    const bool m_al = al_obj && rt.ReadString(al_obj) == tok.id;
+                    const bool m_id = cid_obj && rt.ReadString(cid_obj) == tok.id;
+                    if (m_al || m_id) {
+                        target_cd = cd;
+                        used_slots.insert(i);
+                        break;
                     }
-                } else {
-                    report_.errors.push_back("PatchToken(" + tok.id + "): token_or_host_key '" +
-                                             tok.token_or_host_key + "' not found in BattlePlayerData.characters");
                 }
-            }
+                if (!target_cd) continue;
 
-            PopulateTalentsAndTrait(rt, target_cd, tok.talents, tok.trait_description, tok.description);
+                SetStr(rt, target_cd, "id", tok.id);
+                SetStr(rt, target_cd, "nameCn", tok.name);
+                SetStr(rt, target_cd, "nameEn", tok.id);
+                SetStr(rt, target_cd, "prefabKey", tok.id);
+                SetEnumField(rt, target_cd, "profession", tok.profession);
+                SetEnumField(rt, target_cd, "deployPositionFromData", tok.position);
+                rt.SetField<bool>(target_cd, "isHidden", tok.hidden);
+                if (!tok.base_range_id.empty()) {
+                    SetStr(rt, target_cd, "rangeId", tok.base_range_id);
+                }
+                if (Object* attrs = rt.GetField<Object*>(target_cd, "attributes")) {
+                    PopulateAttributesData(rt, attrs,
+                        tok.max_hp, tok.atk, tok.def, tok.magic_resistance,
+                        -1.0f, tok.attack_speed, tok.base_attack_time,
+                        tok.hp_recovery_per_sec, tok.sp_recovery_per_sec,
+                        tok.cost, tok.block_cnt, tok.respawn_time, std::nullopt,
+                        0.0f, 0.0f,
+                        false, false, false, false, false, false);
+                    const std::int32_t eff_max_deploy = tok.max_deploy_cnt > 0 ? tok.max_deploy_cnt : 1;
+                    const std::int32_t eff_max_stack =
+                        tok.max_deck_stack_cnt > 0 ? tok.max_deck_stack_cnt : std::max<std::int32_t>(1, tok.initial_cnt);
+                    SetObscuredInt(rt, attrs, "maxDeployCount", eff_max_deploy);
+                    SetObscuredInt(rt, attrs, "maxDeckStackCnt", eff_max_stack);
+                }
+                rt.SetField(target_cd, "isToken", true);
+                rt.SetField<std::int32_t>(target_cd, "tokenInitialCnt", tok.initial_cnt);
 
-            // Populate skinData on synthesized tokens (PredefinedTokenCard has no skinId field)
-            if (rt.HasField(rt.GetObjectClass(target_cd), "skinData") &&
-                !rt.GetField<Object*>(target_cd, "skinData")) {
-                std::string vis_skin;
-                std::string vis_char;
-                ResolveVisualSkin(rt, tok.skin_id, tok.base_token, 0, vis_skin, vis_char, tok.id);
-                if (!vis_skin.empty()) {
-                    if (Object* sdb = TrySingletonInstance(rt, "Torappu", "SkinDB")) {
-                        if (const auto* try_get = rt.TryFindMethod(sdb, "TryGetCharSkin", 2)) {
-                            Object* sdata = nullptr;
-                            Object* ks = rt.NewString(vis_skin);
-                            std::array<void*, 2> sargs{ks, &sdata};
-                            if (UnboxOr<bool>(rt, rt.Call(sdb, try_get, sargs), false) && sdata) {
-                                SetRef(rt, target_cd, "skinData", sdata);
+                if (!tok.token_or_host_key.empty()) {
+                    const auto hit = op_cds.find(tok.token_or_host_key);
+                    if (hit != op_cds.end() && hit->second) {
+                        Object* host_cd = hit->second;
+                        const auto host_uid = rt.GetField<std::uint32_t>(host_cd, "uniqueId");
+                        const auto tok_uid = rt.GetField<std::uint32_t>(target_cd, "uniqueId");
+                        rt.SetField(target_cd, "isPredefined", false);
+                        SetStr(rt, target_cd, "tokenOrHostKey", tok.token_or_host_key);
+                        rt.SetField(target_cd, "tokenOrHostUniqueId", host_uid);
+                        if (rt.GetField<std::uint32_t>(host_cd, "tokenOrHostUniqueId") == 0) {
+                            SetStr(rt, host_cd, "tokenOrHostKey", tok.id);
+                            rt.SetField(host_cd, "tokenOrHostUniqueId", tok_uid);
+                        }
+                    } else if (pcount == 1) {
+                        report_.errors.push_back("PatchToken(" + tok.id + "): token_or_host_key '" +
+                                                 tok.token_or_host_key + "' not found in BattlePlayerData.characters");
+                    }
+                }
+
+                PopulateTalentsAndTrait(rt, target_cd, tok.talents, tok.trait_description, tok.description);
+
+                // Populate skinData on synthesized tokens (PredefinedTokenCard has no skinId field)
+                if (rt.HasField(rt.GetObjectClass(target_cd), "skinData") &&
+                    !rt.GetField<Object*>(target_cd, "skinData")) {
+                    std::string vis_skin;
+                    std::string vis_char;
+                    ResolveVisualSkin(rt, tok.skin_id, tok.base_token, 0, vis_skin, vis_char, tok.id);
+                    if (!vis_skin.empty()) {
+                        if (Object* sdb = TrySingletonInstance(rt, "Torappu", "SkinDB")) {
+                            if (const auto* try_get = rt.TryFindMethod(sdb, "TryGetCharSkin", 2)) {
+                                Object* sdata = nullptr;
+                                Object* ks = rt.NewString(vis_skin);
+                                std::array<void*, 2> sargs{ks, &sdata};
+                                if (UnboxOr<bool>(rt, rt.Call(sdb, try_get, sargs), false) && sdata) {
+                                    SetRef(rt, target_cd, "skinData", sdata);
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            if (tok.skill.has_value()) {
-                PatchMainSkillAndDb(rt, target_cd, tok.id, *tok.skill, tok.auras,
-                                    SkillNeedsMode1(&*tok.skill, tok.base_range_id), true);
-            } else {
-                SetRef(rt, target_cd, "mainSkill", nullptr);
-                SafeSetField(rt, target_cd, "mainSkillIndex", std::int32_t{-1});
-            }
+                if (tok.skill.has_value()) {
+                    PatchMainSkillAndDb(rt, target_cd, tok.id, *tok.skill, tok.auras,
+                                        SkillNeedsMode1(&*tok.skill, tok.base_range_id), true);
+                } else {
+                    SetRef(rt, target_cd, "mainSkill", nullptr);
+                    SafeSetField(rt, target_cd, "mainSkillIndex", std::int32_t{-1});
+                }
 
-            if (tok.is_trap) {
-                report_.patched_traps.push_back(tok.id);
-            } else {
-                report_.patched_tokens.push_back(tok.id);
+                if (patched_token_ids.insert(tok.id).second) {
+                    if (tok.is_trap) {
+                        report_.patched_traps.push_back(tok.id);
+                    } else {
+                        report_.patched_tokens.push_back(tok.id);
+                    }
+                }
+            } catch (const std::exception& e) {
+                report_.errors.push_back("PatchToken(" + tok.id + "): " + e.what());
             }
-        } catch (const std::exception& e) {
-            report_.errors.push_back("PatchToken(" + tok.id + "): " + e.what());
+        }
+    }
+
+    if (pcount == 1) {
+        for (const auto& tok : tokens) {
+            if (!patched_token_ids.contains(tok.id) && !converter_tokens.contains(tok.id)) {
+                report_.errors.push_back("PatchToken(" + tok.id + "): BattleCharacterData not found in tokens");
+            }
         }
     }
 }

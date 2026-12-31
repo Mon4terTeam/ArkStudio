@@ -28,8 +28,10 @@ from arkbattle.sandbox import (
     LARGE_MAP_CAMERA_PLUGIN_ASSET,
     SCRIPTED_CAMERA_MOVE_ASSETS,
     extract_custom_map_deps,
+    extract_custom_operator_defs,
     prepare_sandbox_battle,
     resolve_explicit_camera_type,
+    resolve_operator_or_custom,
     resolve_operator_spec,
     resolve_stage_spec,
 )
@@ -87,6 +89,7 @@ class BattleSpec:
     rune_packages: list[dict[str, Any]] | None = None
     roguelike: dict[str, Any] | None = None
     autochess: dict[str, Any] | None = None
+    cooperate: dict[str, Any] | None = None
     pre_lua: str = ""
     seed: int = 123456
     skip_avg: bool = True
@@ -142,6 +145,40 @@ def _custom_map_uses_native_scene(custom_map: str | Path | Mapping[str, Any] | N
     return False
 
 
+def _cooperate_enabled(coop: Any) -> bool:
+    """Return True when a cooperate config block is present and enabled."""
+    return isinstance(coop, Mapping) and bool(coop.get("enabled", True))
+
+
+def _normalize_cooperate_config(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Normalize a ``BattleSpec.cooperate`` mapping into the shared ``sandbox.cooperate`` schema."""
+    coop_raw = dict(raw)
+    coop_cfg: dict[str, Any] = {
+        "enabled": True,
+        "activity_id": str(coop_raw.get("activity_id") or "act2multi"),
+        "scene_id": str(coop_raw.get("scene_id") or "local_coop_1"),
+        "server_address": str(coop_raw.get("server_address") or ""),
+        "server_token": str(coop_raw.get("server_token") or "coop_token"),
+        "player_uid": str(coop_raw.get("player_uid") or "100001"),
+        "partner_uid": str(coop_raw.get("partner_uid") or "100002"),
+        "player_nick": str(coop_raw.get("player_nick") or "Player 1"),
+        "partner_nick": str(coop_raw.get("partner_nick") or "Player 2"),
+        "player_side": int(coop_raw["player_side"]) if coop_raw.get("player_side") is not None else 1,
+        "partner_operators": list(coop_raw.get("partner_operators") or []),
+        "sync_timestamp": (
+            int(coop_raw["sync_timestamp"])
+            if coop_raw.get("sync_timestamp") is not None
+            else 1798588800
+        ),
+        "shared_cost": bool(coop_raw.get("shared_cost", False)),
+        "shared_deploy_limit": bool(coop_raw.get("shared_deploy_limit", False)),
+    }
+    for k, v in coop_raw.items():
+        if k not in coop_cfg:
+            coop_cfg[k] = copy.deepcopy(v)
+    return coop_cfg
+
+
 def materialize_battle_config(
     sandbox_config: Mapping[str, Any],
     *,
@@ -149,6 +186,7 @@ def materialize_battle_config(
     resolved_operators: list[dict[str, Any]],
     sandbox_dir: Path,
     stage_id: str | None = None,
+    resolved_partner_operators: list[dict[str, Any]] | None = None,
 ) -> tuple[Path, str, dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]:
     """Normalize inline level/map/bundle fields and emit content-addressed battle config JSON.
 
@@ -162,6 +200,11 @@ def materialize_battle_config(
     cfg["schema"] = "ark-sandbox-battle-v1"
     cfg["material_version"] = material_version
     cfg["operators"] = resolved_operators
+    if isinstance(cfg.get("cooperate"), Mapping):
+        coop_copy = dict(cfg["cooperate"])
+        if resolved_partner_operators is not None:
+            coop_copy["partner_operators"] = resolved_partner_operators
+        cfg["cooperate"] = coop_copy
     if cfg.get("rune_packages") is not None:
         cfg["rune_packages"] = normalize_rune_packages(cfg["rune_packages"])
 
@@ -262,6 +305,24 @@ def extract_battle_dep_atoms(
         ac_atom.pop("server_token", None)
         ac_atom.pop("scene_id", None)
         atoms.add(("autochess", _canonical_json(ac_atom)))
+    if _cooperate_enabled(sandbox_cfg.get("cooperate")):
+        coop_atom = dict(sandbox_cfg["cooperate"])
+        for volatile_key in (
+            "server_address",
+            "server_token",
+            "scene_id",
+            "player_uid",
+            "partner_uid",
+            "player_nick",
+            "partner_nick",
+            "player_side",
+            "sync_timestamp",
+            "partner_operators",
+        ):
+            coop_atom.pop(volatile_key, None)
+        atoms.add(("cooperate", _canonical_json(coop_atom)))
+        for pop in sandbox_cfg["cooperate"].get("partner_operators") or []:
+            atoms.add(("operator", _canonical_json(pop)))
 
     for rp in sandbox_cfg.get("rune_packages") or []:
         atoms.add(("rune_pkg", _canonical_json(rp)))
@@ -459,6 +520,8 @@ def _effective_battle_mode(spec: BattleSpec) -> str:
     """Derive effective pack-resolution mode before `resolve_battle_spec_packs`."""
     raw_mode = str(spec.mode or "DEFAULT").strip() or "DEFAULT"
     if raw_mode.upper() == "DEFAULT":
+        if _cooperate_enabled(spec.cooperate):
+            return "COOPERATE"
         if spec.autochess:
             return "AUTOCHESS"
         if spec.roguelike:
@@ -979,6 +1042,15 @@ def prepare_battle_config(
             sandbox_cfg["mode"] = "AUTOCHESS"
         if not sandbox_cfg.get("game_tag"):
             sandbox_cfg["game_tag"] = "autochess"
+    raw_partner_ops: list[str | dict[str, Any]] = []
+    if _cooperate_enabled(spec.cooperate):
+        coop_cfg = _normalize_cooperate_config(spec.cooperate)
+        raw_partner_ops = list(coop_cfg.get("partner_operators") or [])
+        sandbox_cfg["cooperate"] = coop_cfg
+        if str(sandbox_cfg.get("mode") or "DEFAULT").upper() == "DEFAULT":
+            sandbox_cfg["mode"] = "COOPERATE"
+        if not sandbox_cfg.get("game_tag"):
+            sandbox_cfg["game_tag"] = "multiplay"
 
     lua_parts: list[str] = []
     if spec.skip_avg:
@@ -1047,7 +1119,14 @@ def prepare_battle_config(
     all_extra_bgm: list[str] = list(spec.extra_bgm or [])
 
     version_cached, common_ops = load_material_catalog(state)
-    resolved_ops_fast = [resolve_operator_spec(op, common_ops) for op in operators]
+    custom_op_defs = extract_custom_operator_defs(sandbox_cfg, manifest_local_path=manifest_local_path)
+    resolved_ops_fast = [resolve_operator_or_custom(op, common_ops, custom_op_defs) for op in operators]
+    resolved_partner_ops_fast: list[dict[str, Any]] | None = None
+    if _cooperate_enabled(sandbox_cfg.get("cooperate")):
+        resolved_partner_ops_fast = [
+            resolve_operator_or_custom(op, common_ops, custom_op_defs) for op in raw_partner_ops
+        ]
+        sandbox_cfg["cooperate"]["partner_operators"] = resolved_partner_ops_fast
 
     custom_level_data_for_atoms: dict[str, Any] | None = None
     if "custom_level_json" in sandbox_cfg and sandbox_cfg["custom_level_json"] is not None:
@@ -1103,6 +1182,7 @@ def prepare_battle_config(
             resolved_operators=resolved_ops_fast,
             sandbox_dir=state / "sandbox-inputs",
             stage_id=str(stage_obj.get("id") or "sandbox"),
+            resolved_partner_operators=resolved_partner_ops_fast,
         )
         prep_meta: dict[str, Any] = {
             "config_path": str(config_path),
@@ -1117,6 +1197,7 @@ def prepare_battle_config(
             "dep_atoms": dep_atoms,
         }
         resolved_cfg_ops = resolved_ops_fast
+        resolved_cfg_partner_ops = resolved_partner_ops_fast or []
     else:
         config_path, prep_meta = prepare_sandbox_battle(
             sandbox_cfg,
@@ -1141,6 +1222,7 @@ def prepare_battle_config(
         prep_meta["dep_atoms"] = dep_atoms
         final_cfg = json.loads(config_path.read_bytes())
         resolved_cfg_ops = final_cfg.get("operators", [])
+        resolved_cfg_partner_ops = (final_cfg.get("cooperate") or {}).get("partner_operators") or []
 
     name_to_id: dict[str, str] = {}
     for raw_op, resolved in zip(operators, resolved_cfg_ops):
@@ -1152,6 +1234,15 @@ def prepare_battle_config(
             name_to_id[raw_op.strip()] = cid
         elif isinstance(raw_op, dict) and raw_op.get("id"):
             name_to_id[str(raw_op["id"]).strip()] = cid
+    for raw_op, resolved in zip(raw_partner_ops, resolved_cfg_partner_ops):
+        cid = resolved.get("id")
+        if not cid:
+            continue
+        name_to_id.setdefault(cid, cid)
+        if isinstance(raw_op, str):
+            name_to_id.setdefault(raw_op.strip(), cid)
+        elif isinstance(raw_op, dict) and raw_op.get("id"):
+            name_to_id.setdefault(str(raw_op["id"]).strip(), cid)
     for b in prepared_custom_bundles:
         cid = b["id"]
         name_to_id[cid] = cid

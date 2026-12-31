@@ -1,12 +1,14 @@
 import React from "react";
-import { Compass, Crown, Sparkles } from "lucide-react";
+import { Compass, Crown, Sparkles, Users } from "lucide-react";
 import { AutoChessView } from "../components/AutoChessView";
+import { CooperateView } from "../components/CooperateView";
 import { usePlatformRouter } from "../shell/router";
 
 export const ModesPage: React.FC = () => {
   const sub = usePlatformRouter((s) => s.sub);
   const navigate = usePlatformRouter((s) => s.navigate);
-  const activeMode = sub === "roguelike" ? "roguelike" : "autochess";
+  const activeMode =
+    sub === "cooperate" ? "cooperate" : sub === "roguelike" ? "roguelike" : "autochess";
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#0c1018]">
@@ -28,6 +30,19 @@ export const ModesPage: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => navigate("modes", "cooperate")}
+            className={`h-7 px-3 rounded-md font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
+              activeMode === "cooperate"
+                ? "bg-cyan-500/20 border border-cyan-500/45 text-cyan-200"
+                : "text-slate-400 hover:text-slate-200 hover:bg-[#151e2f]"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5 text-cyan-400" />
+            <span>双人协作</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => navigate("modes", "roguelike")}
             className={`h-7 px-3 rounded-md font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeMode === "roguelike"
@@ -44,6 +59,8 @@ export const ModesPage: React.FC = () => {
 
       {activeMode === "autochess" ? (
         <AutoChessView />
+      ) : activeMode === "cooperate" ? (
+        <CooperateView />
       ) : (
         <div className="flex-1 overflow-y-auto p-8 text-slate-200 select-text">
           <div className="max-w-2xl mx-auto rounded-xl bg-[#111826] border border-[#233149] p-6 space-y-4">
@@ -59,13 +76,20 @@ export const ModesPage: React.FC = () => {
             <p className="text-xs text-slate-300 leading-relaxed">
               计划支持自选关卡、难度、藏品与特殊效果，以及干员模组和集成战略精通配置。
             </p>
-            <div className="pt-1">
+            <div className="pt-1 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigate("modes", "autochess")}
                 className="h-8 px-3.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer"
               >
                 前往卫戍协议 · 规程
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("modes", "cooperate")}
+                className="h-8 px-3.5 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-semibold cursor-pointer"
+              >
+                前往双人协作
               </button>
             </div>
           </div>

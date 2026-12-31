@@ -9,11 +9,9 @@ Exposes:
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 import copy
-import hashlib
 from http import HTTPStatus
-import json
 import os
 from pathlib import Path
 import socket
@@ -21,9 +19,7 @@ import sys
 import threading
 import time
 from typing import Any
-import urllib.error
-from urllib.parse import quote
-import urllib.request
+from urllib.parse import quote, unquote
 
 from map_editor._paths import DEFAULT_MERGED_MANIFESTS_DIR, DEFAULT_PLAY_RUNTIME_DIR, REPO_ROOT, ensure_sys_paths
 
@@ -31,19 +27,26 @@ ensure_sys_paths()
 
 from arkbattle.autochess.catalog import AutoChessCatalog, AutoChessCatalogError  # noqa: E402
 from arkbattle.autochess.lan_server import (  # noqa: E402
-    MAX_JSON_RESP_BYTES,
+    DEFAULT_LAN_HTTP_PORT,
     AutoChessLanHost,
     AutoChessLanLobby,
-    build_pack_bundle_payload,
+)
+from arkbattle.remote_packs import (  # noqa: E402
+    PackTrustRequiredError,
+    RemoteLobbyWatcher,
+    RemotePackSyncClient,
+    RoomPackSyncHost,
+    discover_host_custom_unit_catalog,
     inspect_remote_pack_trust,
-    normalize_remote_base_url,
-    read_bounded_json_response,
-    sync_remote_pack_bundle,
+    resolve_implicit_unit_pack_refs,
+    rewrite_custom_unit_avatar_urls,
+    serve_pack_asset_bytes,
+    validate_asset_key,
 )
 from arkbattle.autochess.launcher import build_autochess_battle_spec, resolve_remote_pre_lua  # noqa: E402
 from arkbattle.autochess.server import AutoChessServerConfig, AutoChessServerThread  # noqa: E402
 from arkbattle.client_tables import STATE, load_level_data  # noqa: E402
-from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackRegistry  # noqa: E402
+from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackRegistry, PackResolutionError  # noqa: E402
 from arkbattle.prepare import BattleSpec, prepare_battle_config  # noqa: E402
 from arkbattle.wine_runner import PlayerLaunchSpec, PlayerProcessHandle, WinePlayerRunner  # noqa: E402
 
@@ -57,23 +60,6 @@ AUTOCHESS_PRESETS: list[dict[str, Any]] = [
         "stage_id": "act3autochess_m01",
         "band_id": "band_amiya",
         "sandbox_overrides": {"enabled": False},
-        "rule_overrides": [],
-        "client_overrides": {},
-    },
-    {
-        "id": "unlimited_stack",
-        "name": "无限叠层",
-        "description": "取消叠层上限、双倍叠层、资金保留",
-        "mode_id": "mode_single_20",
-        "stage_id": "act3autochess_m01",
-        "band_id": "band_amiya",
-        "sandbox_overrides": {
-            "enabled": True,
-            "remove_bond_layer_cap": True,
-            "bond_layer_multiplier": 2.0,
-            "coin_carry_over": True,
-            "bonus_gold": 6,
-        },
         "rule_overrides": [],
         "client_overrides": {},
     },
@@ -100,6 +86,78 @@ AUTOCHESS_PRESETS: list[dict[str, Any]] = [
         "client_overrides": {},
     },
 ]
+
+
+BUILTIN_STAGE_PREVIEWS: dict[str, dict[str, Any]] = {
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m01": {
+        "feature_tags": ["阻隔工事 ×3"],
+        "feature_summary": "阻隔工事 ×3",
+        "counts": {"road": 13, "fence": 9, "wall": 0, "special": 0},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m02": {
+        "feature_tags": ["射击台 ×4"],
+        "feature_summary": "射击台 ×4",
+        "counts": {"road": 17, "fence": 4, "wall": 0, "special": 0},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m03": {
+        "feature_tags": ["射击台 ×4", "阻隔工事 ×3"],
+        "feature_summary": "射击台 ×4 · 阻隔工事 ×3",
+        "counts": {"road": 13, "fence": 6, "wall": 0, "special": 0},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m04": {
+        "feature_tags": ["活性源石 ×2", "阻隔工事 ×3"],
+        "feature_summary": "活性源石 ×2 · 阻隔工事 ×3",
+        "counts": {"road": 14, "fence": 3, "wall": 0, "special": 2},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m05": {
+        "feature_tags": ["源石流发生装置 ×2", "高台 ×3"],
+        "feature_summary": "源石流发生装置 ×2 · 高台 ×3",
+        "counts": {"road": 13, "fence": 1, "wall": 3, "special": 0},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m06": {
+        "feature_tags": ["沼泽地形 ×3", "阻隔工事 ×2", "高台 ×3"],
+        "feature_summary": "沼泽地形 ×3 · 阻隔工事 ×2",
+        "counts": {"road": 8, "fence": 5, "wall": 3, "special": 3},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m09": {
+        "feature_tags": ["隐匿草丛 ×4", "阻隔工事 ×2"],
+        "feature_summary": "隐匿草丛 ×4 · 阻隔工事 ×2",
+        "counts": {"road": 15, "fence": 1, "wall": 1, "special": 4},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m10": {
+        "feature_tags": ["盐坨子炮", "高台 ×3"],
+        "feature_summary": "盐坨子炮 · 高台 ×3",
+        "counts": {"road": 17, "fence": 4, "wall": 3, "special": 0},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m11": {
+        "feature_tags": ["高台 ×1"],
+        "feature_summary": "高台 ×1",
+        "counts": {"road": 15, "fence": 6, "wall": 1, "special": 0},
+    },
+    "Activities/ACT3AUTOCHESS/level_act3autochess_m12": {
+        "feature_tags": ["疾行加速带 ×3"],
+        "feature_summary": "疾行加速带 ×3",
+        "counts": {"road": 14, "fence": 4, "wall": 0, "special": 3},
+    },
+}
+
+BUILTIN_ROUND_WAVE_SLOTS: dict[str, dict[str, Any]] = {
+    "1": {"is_boss": False, "slots": 2, "total_template_units": 4, "fixed_groups": 1},
+    "2": {"is_boss": False, "slots": 4, "total_template_units": 15, "fixed_groups": 0},
+    "3": {"is_boss": False, "slots": 4, "total_template_units": 22, "fixed_groups": 0},
+    "4": {"is_boss": False, "slots": 9, "total_template_units": 19, "fixed_groups": 0},
+    "5": {"is_boss": False, "slots": 12, "total_template_units": 32, "fixed_groups": 0},
+    "6": {"is_boss": False, "slots": 12, "total_template_units": 39, "fixed_groups": 0},
+    "7": {"is_boss": False, "slots": 15, "total_template_units": 43, "fixed_groups": 0},
+    "8": {"is_boss": False, "slots": 16, "total_template_units": 35, "fixed_groups": 0},
+    "9": {"is_boss": False, "slots": 17, "total_template_units": 37, "fixed_groups": 0},
+    "10": {"is_boss": False, "slots": 17, "total_template_units": 41, "fixed_groups": 0},
+    "11": {"is_boss": False, "slots": 21, "total_template_units": 46, "fixed_groups": 0},
+    "12": {"is_boss": False, "slots": 28, "total_template_units": 70, "fixed_groups": 0},
+    "13": {"is_boss": False, "slots": 25, "total_template_units": 69, "fixed_groups": 0},
+    "14": {"is_boss": True, "slots": 0, "total_template_units": 0, "fixed_groups": 0},
+    "15": {"is_boss": True, "slots": 0, "total_template_units": 0, "fixed_groups": 0},
+}
 
 
 _TRAP_LABELS: dict[str, str] = {
@@ -251,63 +309,142 @@ _REMOTE_ERROR_MESSAGES: dict[str, str] = {
 }
 
 
-class PackTrustRequiredError(ValueError):
-    """Structured exception emitted as HTTP 403 when untrusted remote packs/scripts need user confirmation."""
-
-    def __init__(
-        self,
-        *,
-        room_address: str,
-        pack_summaries: list[dict[str, Any]],
-        pack_fingerprint: str,
-        message: str = "该远程服务端挂载了未做安全沙箱限制的扩展包，请确认风险后再继续。",
-    ) -> None:
-        super().__init__(message)
-        self.message = message
-        self.room_address = room_address
-        self.pack_summaries = pack_summaries
-        self.pack_fingerprint = pack_fingerprint
-
-    def to_payload(self) -> dict[str, Any]:
-        return {
-            "ok": False,
-            "error_code": "PACK_TRUST_REQUIRED",
-            "error": self.message,
-            "room_address": self.room_address,
-            "pack_summaries": self.pack_summaries,
-            "pack_fingerprint": self.pack_fingerprint,
-        }
-
-
-def _translate_remote_error(code_or_msg: Any) -> str:
-    raw = str(code_or_msg or "").strip()
-    if not raw:
-        return "远程服务端返回未知错误"
-    return _REMOTE_ERROR_MESSAGES.get(raw, raw)
-
-
-def _format_remote_net_error(exc: Exception) -> str:
-    if isinstance(exc, urllib.error.URLError):
-        reason = exc.reason
-        if isinstance(reason, socket.timeout) or isinstance(reason, TimeoutError):
-            return "连接远程房间超时，请检查网络或确认房间已开放"
-        if isinstance(reason, ConnectionRefusedError):
-            return "远程房间拒绝连接，请确认房主已开放房间且端口可达"
-        if isinstance(reason, socket.gaierror):
-            return "无法解析远程服务端域名，请检查房间地址"
-        return "无法连接到远程房间，请检查地址与网络连通性"
-    if isinstance(exc, (socket.timeout, TimeoutError)):
-        return "连接远程房间超时，请检查网络或确认房间已开放"
-    if isinstance(exc, json.JSONDecodeError):
-        return "远程服务端返回的数据格式无效"
-    return "无法连接到远程房间，请检查地址与网络连通性"
-
-
 def _resolve_display(display_override: str | None = None) -> str | None:
     if sys.platform in ("darwin", "win32"):
         return "native"
     cand = (display_override or os.environ.get("DISPLAY") or "").strip()
     return cand or None
+
+
+def _collect_diy_char_ids(diy_selections: Any, lobby: Any = None) -> list[str]:
+    """Collect deduplicated DIY operator char_ids from host payload AND every joined lobby member."""
+    ids: list[str] = []
+    seen: set[str] = set()
+
+    def _consume(raw: Any) -> None:
+        if raw is None:
+            return
+        if isinstance(raw, Mapping):
+            if "char_id" in raw or "id" in raw:
+                cid = str(raw.get("char_id") or raw.get("id") or "").strip()
+                if cid and cid not in seen:
+                    seen.add(cid)
+                    ids.append(cid)
+                return
+            for val in raw.values():
+                _consume(val)
+            return
+        if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
+            for item in raw:
+                if isinstance(item, str):
+                    cid = item.strip()
+                elif isinstance(item, Mapping):
+                    cid = str(item.get("char_id") or item.get("id") or "").strip()
+                else:
+                    cid = ""
+                if cid and cid not in seen:
+                    seen.add(cid)
+                    ids.append(cid)
+
+    _consume(diy_selections)
+    if lobby is not None and hasattr(lobby, "get_members"):
+        try:
+            for member in lobby.get_members():
+                _consume(getattr(member, "diy_selections", None))
+        except Exception:
+            pass
+    return ids
+
+
+def _merge_pack_ids_with_implicit_diy(
+    pack_ids: Sequence[str] | None,
+    diy_char_ids: Iterable[str],
+) -> list[str]:
+    """Append registered custom-unit pack IDs implicitly required by selected DIY operators."""
+    merged: list[str] = []
+    seen: set[str] = set()
+    for raw in pack_ids or ():
+        pid = str(raw or "").strip()
+        if pid and pid not in seen:
+            seen.add(pid)
+            merged.append(pid)
+    try:
+        implicit_ids = resolve_implicit_unit_pack_refs(diy_char_ids)
+    except Exception:
+        implicit_ids = []
+    for pid in implicit_ids:
+        if pid and pid not in seen:
+            seen.add(pid)
+            merged.append(pid)
+    return merged
+
+
+def _sanitize_custom_diy_entry(cand: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Build a portable, path-free DIY custom unit entry safe to advertise in ``room_config``."""
+    cid = str(cand.get("char_id") or cand.get("id") or "").strip()
+    if not cid:
+        return None
+    skills_out: list[dict[str, Any]] = []
+    raw_skills = cand.get("skills")
+    if isinstance(raw_skills, list):
+        for idx, sk in enumerate(raw_skills):
+            if not isinstance(sk, Mapping):
+                continue
+            sk_idx = int(sk.get("skill_index", sk.get("index", idx)) or 0)
+            sk_id = str(sk.get("skill_id") or sk.get("id") or f"skill_{idx + 1}").strip()
+            sk_name = str(sk.get("name") or f"技能{idx + 1}").strip()
+            skills_out.append({"skill_index": sk_idx, "skill_id": sk_id, "name": sk_name})
+    modules_out: list[dict[str, Any]] = [
+        {
+            "equip_id": str(m.get("equip_id") or ""),
+            "name": str(m.get("name") or ""),
+            "type_icon": str(m.get("type_icon") or ""),
+            "type_label": str(m.get("type_label") or ""),
+        }
+        for m in (cand.get("modules") or ())
+        if isinstance(m, Mapping) and str(m.get("equip_id") or "").strip()
+    ]
+    bonds_out = [str(b).strip() for b in (cand.get("bond_ids") or ()) if str(b).strip()] or ["emptyShip"]
+    entry: dict[str, Any] = {
+        "char_id": cid,
+        "name": str(cand.get("name") or cid),
+        "profession": str(cand.get("profession") or ""),
+        "profession_cn": str(cand.get("profession_cn") or ""),
+        "is_system_custom": False,
+        "is_custom_unit": True,
+        "pack_id": str(cand.get("pack_id") or ""),
+        "requires": [str(r).strip() for r in (cand.get("requires") or ()) if str(r).strip()],
+        "bond_ids": bonds_out,
+        "skills": skills_out,
+        "modules": modules_out,
+        "default_skill_index": int(
+            cand.get("default_skill_index", max(0, len(skills_out) - 1) if skills_out else 0) or 0
+        ),
+        "default_uni_equip_id": str(cand.get("default_uni_equip_id") or ""),
+    }
+    if cand.get("custom_garrison_desc"):
+        entry["custom_garrison_desc"] = str(cand["custom_garrison_desc"])
+    if cand.get("custom_golden_garrison_desc"):
+        entry["custom_golden_garrison_desc"] = str(cand["custom_golden_garrison_desc"])
+    raw_avatar_key = str(cand.get("avatar_asset_key") or "").strip()
+    avatar_key = ""
+    if raw_avatar_key:
+        try:
+            avatar_key = validate_asset_key(raw_avatar_key)
+        except ValueError:
+            avatar_key = ""
+    if not avatar_key:
+        raw_avatar_url = str(cand.get("avatar_url") or "").strip()
+        if "/pack-assets/" in raw_avatar_url:
+            cand_key = unquote(raw_avatar_url.split("/pack-assets/", 1)[1].split("?", 1)[0])
+            try:
+                avatar_key = validate_asset_key(cand_key)
+            except ValueError:
+                avatar_key = ""
+    if avatar_key:
+        entry["avatar_asset_key"] = avatar_key
+        entry["avatar_url"] = f"/pack-assets/{quote(avatar_key, safe='')}"
+    return entry
 
 
 class AutoChessWebManager:
@@ -325,21 +462,30 @@ class AutoChessWebManager:
         self.play_runtime_dir = Path(play_runtime_dir)
         self.window_size = window_size
         self._catalogs: dict[str, AutoChessCatalog] = {}
+        self._catalog_payload_cache: dict[tuple[str, tuple[str, ...]], dict[str, Any]] = {}
         self._stage_previews: dict[str, dict[str, Any] | None] = {}
         self._default_version_id: str | None = None
         self._lobby: AutoChessLanLobby | None = None
         self._lan_host: AutoChessLanHost | None = None
         self._server: AutoChessServerThread | None = None
         self._handle: PlayerProcessHandle | None = None
+        self._remote_sync = RemotePackSyncClient(
+            default_port=DEFAULT_LAN_HTTP_PORT,
+            extra_error_messages=_REMOTE_ERROR_MESSAGES,
+            state_root=STATE,
+        )
         self._remote: dict[str, Any] | None = None
+        self._remote_watcher: RemoteLobbyWatcher | None = None
         self._remote_stop_evt: threading.Event | None = None
         self._remote_thread: threading.Thread | None = None
         self._pending_remote_start: dict[str, Any] | None = None
+        self._last_inspected_base_url: str | None = None
         self._meta: dict[str, Any] = {}
 
     def invalidate_catalog_cache(self) -> None:
         with self._lock:
             self._catalogs.clear()
+            self._catalog_payload_cache.clear()
             self._stage_previews.clear()
             self._default_version_id = None
 
@@ -361,7 +507,21 @@ class AutoChessWebManager:
         version_id: str | None = None,
         pack_ids: list[str] | None = None,
     ) -> dict[str, Any]:
+        pack_key = tuple(dict.fromkeys(str(p).strip() for p in (pack_ids or ()) if str(p).strip()))
+        with self._lock:
+            req_ver = str(version_id).strip() if version_id else (self._default_version_id or "")
+            if req_ver:
+                cached_payload = self._catalog_payload_cache.get((req_ver, pack_key))
+                if cached_payload is not None:
+                    return cached_payload
+
         cat = self.get_catalog(version_id=version_id)
+        cache_key = (cat.version_id, pack_key)
+        with self._lock:
+            cached_payload = self._catalog_payload_cache.get(cache_key)
+            if cached_payload is not None:
+                return cached_payload
+
         if pack_ids:
             assembled_preview = LaunchAssembler(PackRegistry.default()).assemble(
                 AssemblyRequest(
@@ -396,15 +556,19 @@ class AutoChessWebManager:
 
         stages = []
         for s in sorted(cat.stages.values(), key=lambda x: x.stage_id):
-            if s.level_id not in self._stage_previews:
-                self._stage_previews[s.level_id] = _build_stage_preview(s.level_id)
+            if s.level_id in BUILTIN_STAGE_PREVIEWS:
+                preview = BUILTIN_STAGE_PREVIEWS[s.level_id]
+            else:
+                if s.level_id not in self._stage_previews:
+                    self._stage_previews[s.level_id] = _build_stage_preview(s.level_id)
+                preview = self._stage_previews[s.level_id]
             stages.append(
                 {
                     "stage_id": s.stage_id,
                     "name": cat.get_stage_display_name(s.stage_id),
                     "level_id": s.level_id,
                     "modes": list(s.modes),
-                    "preview": self._stage_previews[s.level_id],
+                    "preview": preview,
                 }
             )
 
@@ -479,15 +643,31 @@ class AutoChessWebManager:
             key=lambda x: (x.get("sort_id", 99), x.get("type", "")),
         )
 
-        diy_candidates = cat.get_diy_candidates()
+        diy_candidates = [dict(c) for c in cat.get_diy_candidates()]
+        try:
+            host_custom_catalog, _ = discover_host_custom_unit_catalog(asset_base_url="")
+            avatar_key_by_cid = {
+                str(u.get("char_id") or u.get("id") or ""): str(u.get("avatar_asset_key") or "")
+                for u in host_custom_catalog
+                if u.get("avatar_asset_key")
+            }
+        except Exception:
+            avatar_key_by_cid = {}
+        if avatar_key_by_cid:
+            for cand in diy_candidates:
+                cid = str(cand.get("char_id") or "")
+                ak = avatar_key_by_cid.get(cid, "")
+                if ak:
+                    cand["avatar_asset_key"] = ak
+                    cand["avatar_url"] = f"/api/autochess/pack-asset/{quote(ak, safe='')}"
         preset_operators = cat.get_preset_operators()
         diy_limits = {
             str(k): int(v)
             for k, v in (cat.const_data.diy_char_limit_for_levels or {5: 2, 6: 2}).items()
         }
 
-        balance_path = Path(__file__).resolve().parents[3] / "src" / "arkbattle" / "autochess" / "server_balance.json"
-        default_balance = json.loads(balance_path.read_text(encoding="utf-8")) if balance_path.is_file() else {}
+        default_round_gold = [cat.balance.get_round_gold("mode_single_20", r) for r in range(1, 16)]
+        default_difficulty_curve = cat.compute_default_difficulty_curve("mode_single_20")
 
         versions = [
             {
@@ -502,7 +682,7 @@ class AutoChessWebManager:
             for v in cat.available_versions
         ]
 
-        return {
+        payload: dict[str, Any] = {
             "ok": True,
             "version_id": cat.version_id,
             "versions": versions,
@@ -525,9 +705,14 @@ class AutoChessWebManager:
             "diy_limits": diy_limits,
             "diy_candidates": diy_candidates,
             "preset_operators": preset_operators,
-            "default_balance": default_balance,
+            "default_round_gold": default_round_gold,
+            "default_difficulty_curve": default_difficulty_curve,
+            "default_round_wave_slots": BUILTIN_ROUND_WAVE_SLOTS,
             "presets": AUTOCHESS_PRESETS,
         }
+        with self._lock:
+            self._catalog_payload_cache[cache_key] = payload
+        return payload
 
     def ban_plan_payload(
         self,
@@ -601,7 +786,26 @@ class AutoChessWebManager:
             else:
                 phase = "idle"
             lobby_snap = self._lobby.build_lobby_snapshot() if lobby_open and self._lobby is not None else None
+            if lobby_snap is not None and isinstance(lobby_snap.get("room_config"), Mapping):
+                lob_rc = copy.deepcopy(dict(lobby_snap["room_config"]))
+                if isinstance(lob_rc.get("host_custom_units"), list):
+                    lob_rc["host_custom_units"] = rewrite_custom_unit_avatar_urls(
+                        lob_rc["host_custom_units"],
+                        route_prefix="/api/autochess/pack-asset",
+                    )
+                lobby_snap["room_config"] = lob_rc
+
             remote_snap = copy.deepcopy(self._remote) if self._remote is not None else None
+            if remote_snap is not None:
+                remote_snap.pop("token", None)
+                if isinstance(remote_snap.get("room_config"), Mapping):
+                    rem_rc = copy.deepcopy(dict(remote_snap["room_config"]))
+                    if isinstance(rem_rc.get("host_custom_units"), list):
+                        rem_rc["host_custom_units"] = rewrite_custom_unit_avatar_urls(
+                            rem_rc["host_custom_units"],
+                            route_prefix="/api/autochess/remote-asset",
+                        )
+                    remote_snap["room_config"] = rem_rc
 
             srv = self._server
             lan = self._lan_host
@@ -735,24 +939,25 @@ class AutoChessWebManager:
             }
 
     def _stop_remote_locked(self) -> None:
+        watcher = self._remote_watcher
+        self._remote_watcher = None
         evt = self._remote_stop_evt
         self._remote_stop_evt = None
         if evt is not None:
             evt.set()
+        if watcher is not None:
+            watcher.stop_event.set()
         rem = self._remote
         self._remote = None
         self._remote_thread = None
         self._pending_remote_start = None
         if rem is not None and rem.get("base_url") and rem.get("uid") and rem.get("token"):
             try:
-                req = urllib.request.Request(
+                self._remote_sync.post_json(
                     f"{rem['base_url']}/lobby/leave",
-                    data=json.dumps({"uid": rem["uid"], "token": rem["token"]}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
+                    {"uid": rem["uid"], "token": rem["token"]},
+                    timeout=3.0,
                 )
-                with urllib.request.urlopen(req, timeout=3):
-                    pass
             except Exception:
                 pass
 
@@ -789,7 +994,13 @@ class AutoChessWebManager:
             self._meta["stopped_at"] = time.time()
             return self.status()
 
-    def _build_room_config_snapshot(self, body: Mapping[str, Any]) -> dict[str, Any]:
+    def _build_room_config_snapshot(
+        self,
+        body: Mapping[str, Any],
+        *,
+        extra_diy_char_ids: Sequence[str] = (),
+        pack_sync: RoomPackSyncHost | None = None,
+    ) -> dict[str, Any]:
         version_id = str(body.get("version_id") or "").strip() or None
         mode_id = str(body.get("mode_id") or "mode_multi_abyss").strip()
         stage_id = str(body.get("stage_id") or "act3autochess_m01").strip()
@@ -809,7 +1020,21 @@ class AutoChessWebManager:
         )
 
         raw_pack_ids = body.get("pack_ids")
-        pack_ids = [str(x).strip() for x in raw_pack_ids if str(x).strip()] if isinstance(raw_pack_ids, list) else []
+        explicit_pack_ids: list[str] = []
+        seen_explicit: set[str] = set()
+        if isinstance(raw_pack_ids, list):
+            for x in raw_pack_ids:
+                pid = str(x or "").strip()
+                if pid and pid not in seen_explicit:
+                    seen_explicit.add(pid)
+                    explicit_pack_ids.append(pid)
+
+        diy_char_ids = _collect_diy_char_ids(body.get("diy_selections"))
+        for cid in extra_diy_char_ids:
+            c = str(cid or "").strip()
+            if c and c not in diy_char_ids:
+                diy_char_ids.append(c)
+
         raw_ep_rules = body.get("ep_rules")
         ep_rules = dict(raw_ep_rules) if isinstance(raw_ep_rules, Mapping) and raw_ep_rules else None
         raw_rules = body.get("rule_overrides")
@@ -817,39 +1042,47 @@ class AutoChessWebManager:
         raw_client_ov = body.get("client_overrides")
         has_inline_client_ov = isinstance(raw_client_ov, Mapping) and bool(raw_client_ov)
 
-        pack_summaries: list[dict[str, Any]] = []
-        catalog_overrides: dict[str, Any] = {}
-        pack_bundle_preview: dict[str, Any] | None = None
-        extra_pre_lua_preview = ""
-        if pack_ids or ep_rules:
-            assembled = LaunchAssembler(PackRegistry.default()).assemble(
-                AssemblyRequest(
-                    mode="autochess",
-                    pack_refs=pack_ids,
-                    inline_ep_rules=ep_rules,
-                    out_dir=DEFAULT_MERGED_MANIFESTS_DIR,
-                    validate_assets=True,
-                )
-            )
-            if not assembled.ok:
-                raise ValueError("; ".join(assembled.error_messages))
-            catalog_overrides = copy.deepcopy(dict(assembled.autochess_catalog_overrides or {}))
-            pack_bundle_preview, _ = build_pack_bundle_payload(assembled)
-            extra_pre_lua_preview = str(assembled.extra_pre_lua or "")
-            pack_summaries = [
-                {
-                    "id": str(p.get("id") or ""),
-                    "name": str(p.get("name") or p.get("id") or ""),
-                    "version": str(p.get("version") or "1.0.0"),
-                    "description": str(p.get("description") or ""),
-                }
-                for p in (pack_bundle_preview.get("packs") or ())
-                if isinstance(p, Mapping) and p.get("id")
-            ]
+        sync_host = (
+            pack_sync
+            if pack_sync is not None
+            else RoomPackSyncHost(mode="autochess", out_dir=DEFAULT_MERGED_MANIFESTS_DIR)
+        )
+        pack_snap = sync_host.sync(
+            explicit_pack_ids=explicit_pack_ids,
+            referenced_unit_ids=diy_char_ids,
+            ep_rules=ep_rules,
+        )
+        resolved_pack_ids = list(pack_snap["pack_ids"])
+        pack_summaries = list(pack_snap["pack_summaries"])
+        pack_bundle_preview = pack_snap["pack_bundle"]
+        extra_pre_lua_preview = str(pack_snap.get("extra_pre_lua") or "")
+        assembled_preview = pack_snap.get("assembled")
+        catalog_overrides: dict[str, Any] = (
+            copy.deepcopy(dict(assembled_preview.autochess_catalog_overrides))
+            if assembled_preview is not None and getattr(assembled_preview, "autochess_catalog_overrides", None)
+            else {}
+        )
 
         cat = self.get_catalog(version_id=version_id)
         if catalog_overrides:
             cat = cat.with_overrides(catalog_overrides)
+
+        avail_custom_by_cid = {
+            str(u.get("char_id") or u.get("id") or ""): u
+            for u in sync_host.get_available_custom_units(asset_base_url="")
+            if isinstance(u, Mapping) and (u.get("char_id") or u.get("id"))
+        }
+        host_custom_units: list[dict[str, Any]] = []
+        for cand in cat.get_diy_candidates():
+            if not cand.get("is_custom_unit"):
+                continue
+            sanitized = _sanitize_custom_diy_entry(cand)
+            if sanitized is not None:
+                au = avail_custom_by_cid.get(sanitized["char_id"])
+                if au is not None and au.get("avatar_asset_key"):
+                    sanitized["avatar_asset_key"] = str(au["avatar_asset_key"])
+                    sanitized["avatar_url"] = str(au.get("avatar_url") or "")
+                host_custom_units.append(sanitized)
 
         raw_banned = body.get("banned_bond_ids")
         if isinstance(raw_banned, list):
@@ -876,15 +1109,16 @@ class AutoChessWebManager:
             "ban_seed": ban_seed,
             "ban_group_choice": ban_group_choice,
             "banned_bond_ids": banned_bond_ids,
-            "pack_ids": pack_ids,
+            "explicit_pack_ids": explicit_pack_ids,
+            "pack_ids": resolved_pack_ids,
             "pack_summaries": pack_summaries,
             "ep_rules": ep_rules,
             "sandbox_overrides": sandbox_overrides,
             "catalog_overrides": catalog_overrides,
+            "host_custom_units": host_custom_units,
             "has_custom_overrides": bool(has_inline_rules or has_inline_client_ov),
+            "pack_bundle_preview": pack_bundle_preview,
         }
-        if pack_bundle_preview is not None:
-            snap_cfg["pack_bundle_preview"] = pack_bundle_preview
         if extra_pre_lua_preview:
             snap_cfg["extra_pre_lua"] = extra_pre_lua_preview
         return snap_cfg
@@ -924,7 +1158,8 @@ class AutoChessWebManager:
 
     def open_lobby(self, body: Mapping[str, Any]) -> dict[str, Any]:
         """Open a dynamic 1-4 player LAN lobby syncing full room config/bans/packs to joining teammates."""
-        room_cfg = self._build_room_config_snapshot(body)
+        pack_sync = RoomPackSyncHost(mode="autochess", out_dir=DEFAULT_MERGED_MANIFESTS_DIR)
+        room_cfg = self._build_room_config_snapshot(body, pack_sync=pack_sync)
         mode_id = str(room_cfg["mode_id"])
         stage_id = str(room_cfg["stage_id"])
         band_id = str(body.get("band_id") or "band_amiya").strip()
@@ -953,6 +1188,7 @@ class AutoChessWebManager:
                     host_diy_selections=host_diy,
                     host_squad_overrides=host_sq,
                     room_config=room_cfg,
+                    pack_sync=pack_sync,
                 )
 
             lobby = _make_lobby(lan_http_port)
@@ -975,7 +1211,21 @@ class AutoChessWebManager:
 
     def update_lobby(self, body: Mapping[str, Any]) -> dict[str, Any]:
         """Push updated host room settings (map/bans/seed/packs/loadout) live to lobby members."""
-        room_cfg = self._build_room_config_snapshot(body)
+        with self._lock:
+            cur_lobby = self._lobby if (self._lobby is not None and self._lan_host is None) else None
+            guest_diy_ids: list[str] = []
+            if cur_lobby is not None:
+                for member in cur_lobby.get_members():
+                    if not member.is_host:
+                        for cid in _collect_diy_char_ids(member.diy_selections):
+                            if cid not in guest_diy_ids:
+                                guest_diy_ids.append(cid)
+            shared_sync = cur_lobby.pack_sync if cur_lobby is not None else None
+        room_cfg = self._build_room_config_snapshot(
+            body,
+            extra_diy_char_ids=guest_diy_ids,
+            pack_sync=shared_sync,
+        )
         with self._lock:
             if self._lobby is not None and self._lan_host is None:
                 self._lobby.update_room_config(
@@ -1001,8 +1251,18 @@ class AutoChessWebManager:
             members = self._lobby.get_members()
             if not members:
                 raise ValueError("当前房间暂无已加入的玩家，请等待至少 1 名队友加入")
+            guest_diy_ids: list[str] = []
+            for member in members:
+                if not member.is_host:
+                    for cid in _collect_diy_char_ids(member.diy_selections):
+                        if cid not in guest_diy_ids:
+                            guest_diy_ids.append(cid)
             # Refresh host's latest room_config + loadout onto the lobby before starting
-            room_cfg = self._build_room_config_snapshot(body)
+            room_cfg = self._build_room_config_snapshot(
+                body,
+                extra_diy_char_ids=guest_diy_ids,
+                pack_sync=self._lobby.pack_sync,
+            )
             self._lobby.update_room_config(
                 room_cfg,
                 host_nick_name=str(body.get("nick_name") or "").strip() or None,
@@ -1016,94 +1276,107 @@ class AutoChessWebManager:
     # ArkStudio as a Remote LAN Client (Inspect -> Join -> Auto-Sync Packs -> Auto-Launch)
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def _remote_get_json(url: str, timeout: float = 8.0) -> dict[str, Any]:
-        try:
-            with urllib.request.urlopen(url, timeout=timeout) as resp:
-                data = read_bounded_json_response(resp, MAX_JSON_RESP_BYTES)
-        except urllib.error.HTTPError as exc:
-            err_msg = ""
-            try:
-                err_obj = read_bounded_json_response(exc, 65536)
-                if isinstance(err_obj, Mapping) and err_obj.get("error"):
-                    err_msg = _translate_remote_error(err_obj.get("error"))
-            except Exception:
-                pass
-            if err_msg:
-                raise ValueError(f"远程房间返回错误：{err_msg}") from exc
-            raise ValueError(f"远程房间请求失败（HTTP {exc.code}）") from exc
-        except ValueError:
-            raise
-        except Exception as exc:
-            raise ValueError(_format_remote_net_error(exc)) from exc
-        if not isinstance(data, dict) or not data.get("ok"):
-            err_detail = _translate_remote_error(data.get("error")) if isinstance(data, Mapping) else "响应格式无效"
-            raise ValueError(f"远程房间返回异常：{err_detail}")
-        return data
+    def get_host_pack_asset(self, asset_key: str) -> tuple[str, bytes] | None:
+        clean_key = validate_asset_key(asset_key)
+        with self._lock:
+            lobby = self._lobby
+            lan_host = self._lan_host
+        if lan_host is not None:
+            served = serve_pack_asset_bytes(clean_key, lan_host.get_pack_assets_map())
+            if served is not None:
+                return served
+        if lobby is not None:
+            served = serve_pack_asset_bytes(clean_key, lobby.get_pack_assets_map())
+            if served is not None:
+                return served
+        _, local_avatar_assets = discover_host_custom_unit_catalog(asset_base_url="")
+        return serve_pack_asset_bytes(clean_key, local_avatar_assets)
 
-    @staticmethod
-    def _remote_post_json(url: str, body: Mapping[str, Any], timeout: float = 8.0) -> dict[str, Any]:
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(dict(body), ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
+    def get_remote_pack_asset(self, asset_key: str) -> tuple[str, bytes] | None:
+        clean_key = validate_asset_key(asset_key)
+        with self._lock:
+            base_url = (
+                str(self._remote["base_url"])
+                if (self._remote is not None and self._remote.get("base_url"))
+                else self._last_inspected_base_url
+            )
+        if not base_url:
+            return None
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = read_bounded_json_response(resp, MAX_JSON_RESP_BYTES)
-        except urllib.error.HTTPError as exc:
-            err_msg = ""
-            try:
-                err_obj = read_bounded_json_response(exc, 65536)
-                if isinstance(err_obj, Mapping) and err_obj.get("error"):
-                    err_msg = _translate_remote_error(err_obj.get("error"))
-            except Exception:
-                pass
-            if err_msg:
-                raise ValueError(f"操作失败：{err_msg}") from exc
-            raise ValueError(f"远程房间请求失败（HTTP {exc.code}）") from exc
-        except ValueError:
-            raise
-        except Exception as exc:
-            raise ValueError(_format_remote_net_error(exc)) from exc
-        if not isinstance(data, dict):
-            raise ValueError("远程房间返回格式无效")
-        return data
-
-    @staticmethod
-    def _inspect_pack_trust(info: Mapping[str, Any]) -> tuple[bool, str, list[dict[str, Any]]]:
-        """Delegate to shared canonical trust inspector in ``lan_server.py``."""
-        return inspect_remote_pack_trust(info)
+            return self._remote_sync.proxy_asset(base_url, clean_key)
+        except FileNotFoundError:
+            return None
 
     def inspect_remote(self, address: str) -> dict[str, Any]:
         """Connect to a remote room/server address and return synced room_config, roster, and pack catalog overlays."""
-        base_url = normalize_remote_base_url(address)
-        info = self._remote_get_json(f"{base_url}/join-info")
+        insp = self._remote_sync.inspect(address, endpoint="/join-info")
+        base_url = str(insp["base_url"])
+        info = insp["info"]
         room_cfg = info.get("room_config") if isinstance(info.get("room_config"), Mapping) else {}
         ver_id = str(room_cfg.get("version_id") or info.get("version_id") or "").strip() or None
-        requires_trust, pack_fp, pack_list = self._inspect_pack_trust(info)
+        requires_trust = bool(insp["requires_pack_trust"])
+        pack_fp = str(insp["pack_fingerprint"])
+        pack_list = list(insp["pack_summaries"])
+        room_address = str(insp["room_address"])
+
+        with self._lock:
+            self._last_inspected_base_url = base_url
 
         diy_candidates_overlay: list[dict[str, Any]] | None = None
         cat_ov = room_cfg.get("catalog_overrides")
-        if isinstance(cat_ov, Mapping) and cat_ov:
+        raw_host_custom = room_cfg.get("host_custom_units")
+        sanitized_host_custom: list[dict[str, Any]] = []
+        if isinstance(raw_host_custom, list):
+            for raw_cu in raw_host_custom:
+                if isinstance(raw_cu, Mapping):
+                    san = _sanitize_custom_diy_entry(raw_cu)
+                    if san is not None:
+                        sanitized_host_custom.append(san)
+        host_custom_units = rewrite_custom_unit_avatar_urls(
+            sanitized_host_custom,
+            route_prefix="/api/autochess/remote-asset",
+        )
+        has_cat_ov = isinstance(cat_ov, Mapping) and bool(cat_ov)
+        if has_cat_ov or host_custom_units:
             try:
                 try:
                     cat = self.get_catalog(version_id=ver_id)
                 except Exception:
                     cat = self.get_catalog(version_id=None)
-                cat = cat.with_overrides(cat_ov)
-                diy_candidates_overlay = cat.get_diy_candidates()
+                if has_cat_ov:
+                    cat = cat.with_overrides(cat_ov)
+                base_candidates = [dict(c) for c in cat.get_diy_candidates()]
+                if host_custom_units:
+                    by_cid: dict[str, dict[str, Any]] = {
+                        str(c["char_id"]): c for c in base_candidates if c.get("char_id")
+                    }
+                    for hu in host_custom_units:
+                        by_cid[hu["char_id"]] = hu
+                    merged_cands = list(by_cid.values())
+                    merged_cands.sort(
+                        key=lambda x: (
+                            not bool(x.get("is_custom_unit")),
+                            bool(x.get("is_system_custom")),
+                            x["bond_ids"][0] if x.get("bond_ids") else "zzz",
+                            str(x.get("name") or ""),
+                        )
+                    )
+                    diy_candidates_overlay = merged_cands
+                else:
+                    diy_candidates_overlay = base_candidates
             except Exception:
                 diy_candidates_overlay = None
 
-        room_address = str(info.get("room_address") or base_url.removeprefix("http://").removeprefix("https://"))
+        room_cfg_out = copy.deepcopy(dict(room_cfg))
+        if host_custom_units:
+            room_cfg_out["host_custom_units"] = host_custom_units
+
         return {
             "ok": True,
             "base_url": base_url,
             "room_address": room_address,
             "phase": str(info.get("phase") or "started"),
-            "room_config": dict(room_cfg),
+            "room_config": room_cfg_out,
             "mode_id": str(room_cfg.get("mode_id") or info.get("mode_id") or "mode_multi_abyss"),
             "stage_id": str(room_cfg.get("stage_id") or info.get("stage_id") or "act3autochess_m01"),
             "version_id": ver_id,
@@ -1130,9 +1403,7 @@ class AutoChessWebManager:
             raise ValueError("未检测到可用图形显示 (DISPLAY 未设置)，无法打开游玩窗口")
 
         # Sync any host pack assets (SHA-256 verified) + materialize sanitized local C++ manifest
-        custom_manifest_path = sync_remote_pack_bundle(base_url, join_info, STATE)
-        pack_bundle = join_info.get("pack_bundle")
-        asset_count = len(pack_bundle.get("assets") or ()) if isinstance(pack_bundle, Mapping) else 0
+        custom_manifest_path, asset_count = self._remote_sync.sync_bundle(base_url, join_info)
         resolved_pre_lua, _has_raw_script = resolve_remote_pre_lua(join_info)
 
         spec = BattleSpec(
@@ -1209,7 +1480,6 @@ class AutoChessWebManager:
     def join_remote(self, body: Mapping[str, Any]) -> dict[str, Any]:
         """Join a remote room/server lobby (or already-started match) as an ArkStudio client."""
         address = str(body.get("address") or "").strip()
-        base_url = normalize_remote_base_url(address)
         nick_name = str(body.get("nick_name") or "").strip() or socket.gethostname()
         band_id = str(body.get("band_id") or "band_amiya").strip()
         diy_selections = self._clean_diy_list(body.get("diy_selections"))
@@ -1221,22 +1491,24 @@ class AutoChessWebManager:
         dev_port = int(raw_dev_port) if raw_dev_port else None
         display_override = str(body.get("display") or "").strip() or None
 
-        info = self._remote_get_json(f"{base_url}/join-info")
-        requires_trust, pack_fp, pack_list = self._inspect_pack_trust(info)
-        room_address = str(info.get("room_address") or base_url.removeprefix("http://").removeprefix("https://"))
-        if requires_trust and (not trust_remote_packs or not trusted_pack_fp or trusted_pack_fp != pack_fp):
-            raise PackTrustRequiredError(
-                room_address=room_address,
-                pack_summaries=pack_list,
-                pack_fingerprint=pack_fp,
-            )
+        insp = self._remote_sync.inspect(address, endpoint="/join-info")
+        base_url = str(insp["base_url"])
+        info = insp["info"]
+        room_address = str(insp["room_address"])
+        requires_trust, pack_fp, pack_list = self._remote_sync.assert_trust(
+            info,
+            room_address=room_address,
+            trust_remote_packs=trust_remote_packs,
+            trusted_pack_fingerprint=trusted_pack_fp,
+        )
         eff_trusted_fp = trusted_pack_fp if (trust_remote_packs and trusted_pack_fp) else ""
 
         with self._lock:
             self.stop()
+            self._last_inspected_base_url = base_url
 
             if info.get("phase") == "lobby":
-                joined = self._remote_post_json(
+                joined = self._remote_sync.post_json(
                     f"{base_url}/lobby/join",
                     {
                         "nick_name": nick_name,
@@ -1246,14 +1518,14 @@ class AutoChessWebManager:
                     },
                 )
                 if not joined.get("ok"):
-                    raise ValueError(f"加入远程房间失败：{_translate_remote_error(joined.get('error'))}")
+                    raise ValueError(
+                        f"加入远程房间失败：{self._remote_sync.translate_error(joined.get('error'))}"
+                    )
 
                 uid = str(joined["uid"])
                 wire_index = int(joined.get("wire_index") or 2)
                 token = str(joined.get("token") or "")
                 encoded_uid = quote(uid, safe="")
-                stop_evt = threading.Event()
-                self._remote_stop_evt = stop_evt
                 self._remote = {
                     "state": "waiting",
                     "base_url": base_url,
@@ -1278,122 +1550,99 @@ class AutoChessWebManager:
                     "error": None,
                 }
 
-                def _watch_lobby() -> None:
-                    last_hb = time.time()
-                    consec_err = 0
-                    while not stop_evt.is_set():
-                        stop_evt.wait(1.0)
-                        if stop_evt.is_set():
+                watcher_box: list[RemoteLobbyWatcher] = []
+
+                def _on_lobby_update(
+                    cur: dict[str, Any],
+                    cur_req_trust: bool,
+                    cur_fp: str,
+                    cur_packs: list[dict[str, Any]],
+                ) -> None:
+                    with self._lock:
+                        if self._remote is None or (watcher_box and self._remote_watcher is not watcher_box[0]):
                             return
-                        if time.time() - last_hb >= 3.0:
-                            try:
-                                hb = self._remote_post_json(
-                                    f"{base_url}/lobby/heartbeat",
-                                    {"uid": uid, "token": token},
-                                    timeout=4.0,
-                                )
-                                if hb.get("ok") is False and hb.get("error") == "member_not_found":
-                                    with self._lock:
-                                        if self._remote is not None and not stop_evt.is_set():
-                                            self._remote["state"] = "error"
-                                            self._remote["error"] = "你已被房主移出房间"
-                                    return
-                            except Exception:
-                                pass
-                            last_hb = time.time()
-                        try:
-                            cur = self._remote_get_json(f"{base_url}/join-info?uid={encoded_uid}", timeout=5.0)
-                            consec_err = 0
-                        except Exception:
-                            consec_err += 1
-                            if consec_err < 4:
-                                continue
-                            with self._lock:
-                                if self._remote is not None and not stop_evt.is_set():
-                                    self._remote["state"] = "error"
-                                    self._remote["error"] = "与远程服务端断开连接，房间可能已关闭"
+                        self._remote["room_config"] = dict(cur.get("room_config") or {})
+                        self._remote["members"] = list(cur.get("members") or ())
+                        self._remote["synced_packs"] = cur_packs
+                        self._remote["requires_pack_trust"] = cur_req_trust
+                        self._remote["pack_fingerprint"] = cur_fp
+
+                def _on_awaiting_trust(
+                    cur: dict[str, Any],
+                    cur_fp: str,
+                    cur_packs: list[dict[str, Any]],
+                ) -> None:
+                    with self._lock:
+                        if self._remote is None or (watcher_box and self._remote_watcher is not watcher_box[0]):
                             return
+                        self._remote["state"] = "awaiting_pack_trust"
+                        self._remote["tcp_address"] = str(cur["tcp_address"])
+                        self._remote["synced_packs"] = cur_packs
+                        self._remote["requires_pack_trust"] = True
+                        self._remote["pack_fingerprint"] = cur_fp
+                        self._remote["room_config"] = dict(cur.get("room_config") or {})
+                        self._pending_remote_start = {
+                            "base_url": base_url,
+                            "join_info": cur,
+                            "uid": uid,
+                            "room_address": room_address,
+                            "headless": headless,
+                            "dev_port": dev_port,
+                            "display_override": display_override,
+                            "pack_fingerprint": cur_fp,
+                        }
 
-                        cur_req_trust, cur_fp, cur_packs = self._inspect_pack_trust(cur)
-
-                        if cur.get("phase") == "lobby":
-                            cur_members = list(cur.get("members") or ())
-                            member_uids = {
-                                str(m.get("uid"))
-                                for m in cur_members
-                                if isinstance(m, Mapping) and m.get("uid") is not None
-                            }
-                            if uid not in member_uids:
-                                with self._lock:
-                                    if self._remote is not None and not stop_evt.is_set():
-                                        self._remote["state"] = "error"
-                                        self._remote["error"] = "你已被房主移出房间"
-                                return
-                            with self._lock:
-                                if self._remote is not None and not stop_evt.is_set():
-                                    self._remote["room_config"] = dict(cur.get("room_config") or {})
-                                    self._remote["members"] = cur_members
-                                    self._remote["synced_packs"] = cur_packs
-                                    self._remote["requires_pack_trust"] = cur_req_trust
-                                    self._remote["pack_fingerprint"] = cur_fp
-                            continue
-
-                        if cur.get("phase") == "started" and cur.get("tcp_address"):
-                            started_uids = {
-                                str(p.get("uid"))
-                                for p in (cur.get("players") or ())
-                                if isinstance(p, Mapping) and p.get("uid") is not None
-                            }
-                            if uid not in started_uids:
-                                with self._lock:
-                                    if self._remote is not None and not stop_evt.is_set():
-                                        self._remote["state"] = "error"
-                                        self._remote["error"] = "你不在本局玩家名单中（可能已被移出房间）"
-                                return
-
-                            # Security gate BEFORE downloading any pack assets or launching player:
-                            # Compare canonical full-payload fingerprint strictly against user-approved fingerprint!
-                            needs_reconfirm = bool(
-                                cur_req_trust
-                                and (not trust_remote_packs or not eff_trusted_fp or cur_fp != eff_trusted_fp)
-                            )
-                            if needs_reconfirm:
-                                with self._lock:
-                                    if self._remote is None or stop_evt.is_set():
-                                        return
-                                    self._remote["state"] = "awaiting_pack_trust"
-                                    self._remote["tcp_address"] = str(cur["tcp_address"])
-                                    self._remote["synced_packs"] = cur_packs
-                                    self._remote["requires_pack_trust"] = True
-                                    self._remote["pack_fingerprint"] = cur_fp
-                                    self._remote["room_config"] = dict(cur.get("room_config") or {})
-                                    self._pending_remote_start = {
-                                        "base_url": base_url,
-                                        "join_info": cur,
-                                        "uid": uid,
-                                        "room_address": room_address,
-                                        "headless": headless,
-                                        "dev_port": dev_port,
-                                        "display_override": display_override,
-                                        "pack_fingerprint": cur_fp,
-                                    }
-                                return
-
-                            self._finish_remote_launch(
-                                base_url=base_url,
-                                join_info=cur,
-                                uid=uid,
-                                room_address=room_address,
-                                stop_evt=stop_evt,
-                                headless=headless,
-                                dev_port=dev_port,
-                                display_override=display_override,
-                            )
+                def _on_ready_to_launch(
+                    cur: dict[str, Any],
+                    _cur_fp: str,
+                    _cur_packs: list[dict[str, Any]],
+                ) -> None:
+                    with self._lock:
+                        if watcher_box and self._remote_watcher is not watcher_box[0]:
                             return
+                        stop_evt = self._remote_stop_evt
+                    self._finish_remote_launch(
+                        base_url=base_url,
+                        join_info=cur,
+                        uid=uid,
+                        room_address=room_address,
+                        stop_evt=stop_evt,
+                        headless=headless,
+                        dev_port=dev_port,
+                        display_override=display_override,
+                    )
 
-                t = threading.Thread(target=_watch_lobby, name="ark-autochess-remote-watch", daemon=True)
-                self._remote_thread = t
-                t.start()
+                def _on_error(msg: str) -> None:
+                    with self._lock:
+                        if self._remote is not None and (
+                            not watcher_box or self._remote_watcher is watcher_box[0]
+                        ):
+                            self._remote["state"] = "error"
+                            self._remote["error"] = msg
+
+                watcher = self._remote_sync.start_lobby_watcher(
+                    poll_url=f"{base_url}/join-info?uid={encoded_uid}",
+                    uid=uid,
+                    token=token,
+                    heartbeat_url=f"{base_url}/lobby/heartbeat",
+                    join_info_url=None,
+                    trust_remote_packs=trust_remote_packs,
+                    trusted_pack_fingerprint=eff_trusted_fp,
+                    is_started=lambda cur: cur.get("phase") == "started" and bool(cur.get("tcp_address")),
+                    on_lobby_update=_on_lobby_update,
+                    on_awaiting_trust=_on_awaiting_trust,
+                    on_ready_to_launch=_on_ready_to_launch,
+                    on_error=_on_error,
+                    poll_interval=1.0,
+                    heartbeat_interval=3.0,
+                    max_consecutive_errors=4,
+                    poll_timeout=5.0,
+                    heartbeat_timeout=4.0,
+                    thread_name="ark-autochess-remote-watch",
+                )
+                watcher_box.append(watcher)
+                self._remote_watcher = watcher
+                self._remote_stop_evt = watcher.stop_event
                 return self.status()
 
             # Joining an already-started room directly (e.g. reconnect or standalone dedicated server)
@@ -1407,16 +1656,15 @@ class AutoChessWebManager:
             uid = str(matched_p["uid"])
             real_wire_index = int(matched_p.get("wire_index") or (int(matched_p.get("index") or 0) + 1))
             try:
-                info = self._remote_get_json(f"{base_url}/join-info?uid={quote(uid, safe='')}")
+                info = self._remote_sync.get_json(f"{base_url}/join-info?uid={quote(uid, safe='')}")
             except Exception:
                 pass
-            req_t2, fp2, packs2 = self._inspect_pack_trust(info)
-            if req_t2 and (not trust_remote_packs or not trusted_pack_fp or trusted_pack_fp != fp2):
-                raise PackTrustRequiredError(
-                    room_address=room_address,
-                    pack_summaries=packs2,
-                    pack_fingerprint=fp2,
-                )
+            req_t2, fp2, packs2 = self._remote_sync.assert_trust(
+                info,
+                room_address=room_address,
+                trust_remote_packs=trust_remote_packs,
+                trusted_pack_fingerprint=trusted_pack_fp,
+            )
             handle, mf_path, asset_cnt = self._spawn_remote_player(
                 base_url,
                 info,
@@ -1470,7 +1718,7 @@ class AutoChessWebManager:
         dev_port: int | None,
         display_override: str | None,
     ) -> None:
-        _, cur_fp, cur_packs = self._inspect_pack_trust(join_info)
+        _, cur_fp, cur_packs = inspect_remote_pack_trust(join_info)
         with self._lock:
             if self._remote is None or (stop_evt is not None and stop_evt.is_set()):
                 return
@@ -1575,7 +1823,7 @@ class AutoChessWebManager:
                 rem["band_id"] = payload["band_id"]
             base_url = str(rem["base_url"])
         try:
-            self._remote_post_json(f"{base_url}/lobby/heartbeat", payload, timeout=4.0)
+            self._remote_sync.post_json(f"{base_url}/lobby/heartbeat", payload, timeout=4.0)
         except Exception:
             pass
         return self.status()
@@ -1628,11 +1876,13 @@ class AutoChessWebManager:
         inline_client_ov = dict(raw_client_ov) if isinstance(raw_client_ov, Mapping) else None
 
         raw_pack_ids = body.get("pack_ids")
-        pack_ids: list[str] = (
+        explicit_pack_ids: list[str] = (
             [str(x).strip() for x in raw_pack_ids if str(x).strip()]
             if isinstance(raw_pack_ids, list)
             else []
         )
+        all_diy_char_ids = _collect_diy_char_ids(body.get("diy_selections"), lobby=active_lobby)
+        pack_ids = _merge_pack_ids_with_implicit_diy(explicit_pack_ids, all_diy_char_ids)
 
         raw_ep_rules = body.get("ep_rules")
         inline_ep_rules: dict[str, Any] | None = (
@@ -1877,6 +2127,7 @@ class AutoChessWebManager:
                         catalog=catalog,
                         assembled=assembled,
                         room_config=room_config_snapshot,
+                        pack_sync=active_lobby.pack_sync if active_lobby is not None else None,
                     )
 
                 eff_http_port = None if active_lobby is not None else lan_http_port
@@ -1982,6 +2233,7 @@ class AutoChessWebManager:
                 if active_lobby is not None:
                     # Detach failed host but keep lobby open or close cleanly
                     active_lobby._lan_host = None
+                    active_lobby.pack_sync.unfreeze()
                 if lan_host is not None:
                     lan_host.stop()
                 else:
@@ -2079,6 +2331,32 @@ def handle_autochess_get(
     if path == "/api/autochess/status":
         handler._send_json(_ensure_manager(state).status())
         return True
+    if path.startswith("/api/autochess/pack-asset/"):
+        key = unquote(path[len("/api/autochess/pack-asset/") :]).strip("/")
+        try:
+            served = _ensure_manager(state).get_host_pack_asset(key)
+        except ValueError as exc:
+            handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        if served is None:
+            handler._send_json({"ok": False, "error": f"未找到资源：{key}"}, HTTPStatus.NOT_FOUND)
+            return True
+        ctype, data = served
+        handler._send_bytes(data, ctype, cache_control="public, max-age=3600")
+        return True
+    if path.startswith("/api/autochess/remote-asset/"):
+        key = unquote(path[len("/api/autochess/remote-asset/") :]).strip("/")
+        try:
+            served = _ensure_manager(state).get_remote_pack_asset(key)
+        except ValueError as exc:
+            handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        if served is None:
+            handler._send_json({"ok": False, "error": f"未找到远程资源：{key}"}, HTTPStatus.NOT_FOUND)
+            return True
+        ctype, data = served
+        handler._send_bytes(data, ctype, cache_control="public, max-age=3600")
+        return True
     return False
 
 
@@ -2089,7 +2367,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/lobby/open":
         try:
             res = _ensure_manager(state).open_lobby(body)
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2097,7 +2375,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/lobby/update":
         try:
             res = _ensure_manager(state).update_lobby(body)
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2111,7 +2389,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
             _release_preview_worker(state)
         try:
             res = _ensure_manager(state).start_lobby(body)
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2119,7 +2397,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/remote/inspect":
         try:
             res = _ensure_manager(state).inspect_remote(str(body.get("address") or ""))
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2131,7 +2409,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
         except PackTrustRequiredError as exc:
             handler._send_json(exc.to_payload(), HTTPStatus.FORBIDDEN)
             return True
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2139,7 +2417,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/remote/update":
         try:
             res = _ensure_manager(state).update_remote_loadout(body)
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2147,7 +2425,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
     if path == "/api/autochess/remote/confirm-packs":
         try:
             res = _ensure_manager(state).confirm_remote_packs(body)
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)
@@ -2160,7 +2438,7 @@ def handle_autochess_post(handler: Any, state: Any, path: str, body: Mapping[str
             _release_preview_worker(state)
         try:
             res = _ensure_manager(state).launch(body)
-        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError) as exc:
+        except (ValueError, TypeError, OverflowError, OSError, AutoChessCatalogError, PackResolutionError) as exc:
             handler._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         handler._send_json(res)

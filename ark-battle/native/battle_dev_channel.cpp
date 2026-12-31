@@ -35,6 +35,17 @@ std::int32_t PlayerSideDefault(il2cpp::Runtime& runtime) {
     return runtime.GetStaticField<std::int32_t>(side_type, "DEFAULT");
 }
 
+std::int32_t PlayerSideForController(il2cpp::Runtime& runtime, il2cpp::Object* controller) {
+    if (controller != nullptr) {
+        if (const auto* getter = runtime.TryFindMethod(controller, "get_playerSide", 0)) {
+            if (auto* boxed = runtime.Call(controller, getter)) {
+                return engine::Unbox<std::int32_t>(runtime, boxed);
+            }
+        }
+    }
+    return PlayerSideDefault(runtime);
+}
+
 void SetControllerPaused(il2cpp::Runtime& runtime, il2cpp::Object* controller, bool paused) {
     auto key = PauseKeyUiController(runtime);
     std::array<void*, 2> args{&paused, &key};

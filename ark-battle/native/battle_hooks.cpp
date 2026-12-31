@@ -9,6 +9,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <stdexcept>
 
@@ -300,6 +301,57 @@ void BattleHookBus::QueueHooks(il2cpp::Runtime& runtime) {
     QueueBinding(runtime, HookId::UiButtonLinkCheckClickFunc,
                  &HookUiButtonLinkCheckClickFunc, orig_ui_button_link_check_click_,
                  "UIButtonLink.CheckClickFunc");
+    QueueBinding(runtime, HookId::CooperateGameModeCheckEnemyCanExit,
+                 &HookCooperateCheckEnemyCanExit, orig_coop_check_enemy_can_exit_,
+                 "CooperateGameMode.CheckEnemyCanExit");
+    QueueBinding(runtime, HookId::MultiplayerBattlePhaseEnter,
+                 &HookMultiplayerBattlePhaseEnter, orig_coop_battle_phase_enter_,
+                 "Multiplayer.BattlePhase.Enter");
+    QueueBinding(runtime, HookId::UiSyncDataUtilCheckCrossDaysAndResync,
+                 &HookUiSyncDataCheckCrossDays, orig_ui_sync_cross_days_,
+                 "UISyncDataUtil.CheckCrossDaysAndResync");
+    QueueBinding(runtime, HookId::ActMultiV3UtilCheckHasUnlockEnabledEmoticonTheme,
+                 &HookActMultiV3CheckEmoticonTheme, orig_act_multi_v3_emoticon_,
+                 "ActMultiV3Util.CheckHasUnlockEnabledEmoticonTheme");
+    QueueBinding(runtime, HookId::UiCooperateBattleMenuSystemPanelOnBattleFinishSend,
+                 &HookCooperateOnBattleFinishSend, orig_coop_on_battle_finish_send_,
+                 "UICooperateBattleMenuSystemPanel._OnBattleFinishSend");
+    QueueBinding(runtime, HookId::BattleCostManagerGetCostStatus,
+                 &HookBattleCostGetCostStatus, orig_cost_get_status_,
+                 "BattleCostManager.GetCostStatus");
+    QueueBinding(runtime, HookId::BattleCostManagerGetCostTimer,
+                 &HookBattleCostGetCostTimer, orig_cost_get_timer_,
+                 "BattleCostManager.GetCostTimer");
+    QueueBinding(runtime, HookId::BattleCostManagerUpdateCost,
+                 &HookBattleCostUpdateCost, orig_cost_update_,
+                 "BattleCostManager.UpdateCost");
+    QueueBinding(runtime, HookId::BattleCostManagerInitCostForSide,
+                 &HookBattleCostInitForSide, orig_cost_init_for_side_,
+                 "BattleCostManager.InitCostForSide");
+    QueueBinding(runtime, HookId::BattleControllerGetNumCharacterLimitHook,
+                 &HookBattleControllerGetNumCharacterLimit, orig_bc_get_num_char_limit_,
+                 "BattleController.GetNumCharacterLimit");
+    QueueBinding(runtime, HookId::BattleControllerSetNumCharacterLimitHook,
+                 &HookBattleControllerSetNumCharacterLimit, orig_bc_set_num_char_limit_,
+                 "BattleController._SetNumCharacterLimit");
+    QueueBinding(runtime, HookId::BattleControllerGetRemainingCharacterCntHook,
+                 &HookBattleControllerGetRemainingCharacterCnt, orig_bc_get_remaining_char_cnt_,
+                 "BattleController.GetRemainingAvailableCharacterCnt");
+    QueueBinding(runtime, HookId::CooperateUiPluginSwitchOutBattleStart,
+                 &HookCooperateSwitchOutBattleStart, orig_coop_switch_out_battle_start_,
+                 "CooperateUIPlugin.SwitchOutFromUICooperateBattleStartState");
+    QueueBinding(runtime, HookId::CooperateUiPluginOnBeforeFirstWave,
+                 &HookCooperateOnBeforeFirstWave, orig_coop_on_before_first_wave_,
+                 "CooperateUIPlugin._OnBeforeFirstWave");
+    QueueBinding(runtime, HookId::CooperateShowIdentityBuffStateOnInit,
+                 &HookCooperateShowIdentityOnInit, orig_coop_show_identity_on_init_,
+                 "UICooperateShowIdentityBuffState.OnInit");
+    QueueBinding(runtime, HookId::CooperateShowIdentityBuffStateOnEnter,
+                 &HookCooperateShowIdentityOnEnter, orig_coop_show_identity_on_enter_,
+                 "UICooperateShowIdentityBuffState.OnEnter");
+    QueueBinding(runtime, HookId::CooperateBattleTopBarOnGameReady,
+                 &HookCooperateTopBarOnGameReady, orig_coop_topbar_on_game_ready_,
+                 "UICooperateBattleTopBar.OnGameReady");
     installed_ = true;
 }
 
@@ -1947,6 +1999,345 @@ bool BattleHookBus::HookUiButtonLinkCheckClickFunc(il2cpp::Object* self, il2cpp:
         }
     });
     return allow;
+}
+
+bool BattleHookBus::HookCooperateCheckEnemyCanExit(il2cpp::Object* self, il2cpp::Object* enemy,
+                                                   const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_) {
+        return true;
+    }
+    return bus.orig_coop_check_enemy_can_exit_
+               ? bus.orig_coop_check_enemy_can_exit_(self, enemy, m)
+               : false;
+}
+
+void BattleHookBus::HookMultiplayerBattlePhaseEnter(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && self) {
+        if (bus.runtime_) {
+            GuardTrampoline(bus, "Multiplayer.BattlePhase.Enter", [&] {
+                auto& rt = *bus.runtime_;
+                auto* phase_cls = rt.GetObjectClass(self);
+                auto* queue_cls = rt.FieldClass(phase_cls, "m_cachedSteps");
+                il2cpp::Object* queue = rt.New(queue_cls, true);
+                rt.SetField(self, "m_cachedSteps", queue);
+                rt.SetField<std::int32_t>(self, "m_preserveCnt", 2);
+                rt.SetField<std::uint32_t>(self, "m_receivedStep", 0u);
+                rt.SetField<std::uint32_t>(self, "m_receivedStepNotified", 0u);
+                rt.SetField<float>(self, "m_playSpeed", 1.0f);
+                rt.SetField<float>(self, "m_playFramesOnce", 0.0f);
+                rt.SetField<std::int32_t>(self, "m_stride", 1);
+                rt.SetField<std::int32_t>(self, "m_leftFrameInStep", 0);
+                rt.SetField<std::int32_t>(self, "m_leftFrameInStepInFast", 0);
+                rt.SetField<float>(self, "m_idleStartTime", 0.0f);
+                rt.SetField<std::int32_t>(self, "m_status", 0);
+                rt.SetField(self, "m_gameMode", static_cast<il2cpp::Object*>(nullptr));
+                rt.SetField(self, "m_coopGameMode", static_cast<il2cpp::Object*>(nullptr));
+
+                auto* setting_cls =
+                    rt.FindClass("Torappu.Multiplayer", "MultiplayerActParam+MultiplayerSetting");
+                const auto setting_size = rt.ValueSize(setting_cls);
+                std::vector<std::byte> setting_bytes(setting_size);
+                bool copied_setting = false;
+                if (il2cpp::Object* mgr =
+                        rt.Call(nullptr, rt.FindBoundMethod(native::MethodId::MultiplayerMgrGetInstance))) {
+                    if (il2cpp::Object* act_param_box = rt.GetFieldValue(mgr, "<actParam>k__BackingField")) {
+                        if (il2cpp::Object* s_box = rt.GetFieldValue(act_param_box, "setting")) {
+                            std::memcpy(setting_bytes.data(), rt.Unbox(s_box), setting_size);
+                            copied_setting = true;
+                        }
+                    }
+                }
+                if (!copied_setting) {
+                    rt.GetStaticField(setting_cls, "Default", setting_bytes.data(), setting_bytes.size());
+                }
+                rt.SetField(self, "m_setting", setting_bytes.data(), setting_bytes.size());
+
+                rt.Call(nullptr, rt.FindBoundMethod(native::MethodId::MultiplayerBattleLogMgrStartNewBattle));
+                bus.cooperate_handshake_done_ = true;
+            });
+        }
+        return;
+    }
+    if (bus.orig_coop_battle_phase_enter_) {
+        bus.orig_coop_battle_phase_enter_(self, m);
+    }
+}
+
+bool BattleHookBus::HookUiSyncDataCheckCrossDays(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_) {
+        return false;
+    }
+    return bus.orig_ui_sync_cross_days_ ? bus.orig_ui_sync_cross_days_(self, m) : false;
+}
+
+bool BattleHookBus::HookActMultiV3CheckEmoticonTheme(il2cpp::Object* act_id, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_) {
+        return false;
+    }
+    return bus.orig_act_multi_v3_emoticon_ ? bus.orig_act_multi_v3_emoticon_(act_id, m) : false;
+}
+
+void BattleHookBus::HookCooperateOnBattleFinishSend(il2cpp::Object* self, const void* settle_info,
+                                                    const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_) {
+        bus.cooperate_finish_bypassed_ = true;
+        if (bus.cooperate_log_fn_) {
+            GuardTrampoline(bus, "UICooperateBattleMenuSystemPanel._OnBattleFinishSend", [&] {
+                bus.cooperate_log_fn_("cooperate_finish_bypassed");
+            });
+        }
+        return;
+    }
+    if (bus.orig_coop_on_battle_finish_send_) {
+        bus.orig_coop_on_battle_finish_send_(self, settle_info, m);
+    }
+}
+
+il2cpp::Object* BattleHookBus::HookBattleCostGetCostStatus(il2cpp::Object* self, std::int32_t side,
+                                                           const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.cooperate_shared_cost_ && side != 0) {
+        side = 1;  // PlayerSide.SIDE_A
+    }
+    return bus.orig_cost_get_status_ ? bus.orig_cost_get_status_(self, side, m) : nullptr;
+}
+
+il2cpp::Object* BattleHookBus::HookBattleCostGetCostTimer(il2cpp::Object* self, std::int32_t side,
+                                                          const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.cooperate_shared_cost_ && side != 0) {
+        side = 1;  // PlayerSide.SIDE_A
+    }
+    return bus.orig_cost_get_timer_ ? bus.orig_cost_get_timer_(self, side, m) : nullptr;
+}
+
+void BattleHookBus::HookBattleCostUpdateCost(il2cpp::Object* self, FP fixed_delta_time, std::int32_t side,
+                                             const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.cooperate_shared_cost_ && side != 1) {
+        return;
+    }
+    if (bus.orig_cost_update_) {
+        bus.orig_cost_update_(self, fixed_delta_time, side, m);
+    }
+}
+
+void BattleHookBus::HookBattleCostInitForSide(il2cpp::Object* self, std::int32_t side, std::int32_t max_cost,
+                                              std::int32_t min_cost, std::int32_t initial_cost,
+                                              std::int32_t init_min_cost_up, std::int32_t init_cost_up,
+                                              float cost_increase_time, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.orig_cost_init_for_side_) {
+        bus.orig_cost_init_for_side_(self, side, max_cost, min_cost, initial_cost, init_min_cost_up,
+                                     init_cost_up, cost_increase_time, m);
+    }
+    if (!bus.cooperate_override_active_ || !bus.cooperate_shared_cost_ || !bus.runtime_ || !self) {
+        return;
+    }
+    GuardTrampoline(bus, "BattleCostManager.InitCostForSide.SharePool", [&] {
+        auto& rt = *bus.runtime_;
+        std::int32_t side_a = 1;
+        auto alias_dict = [&](std::string_view field_name, std::int32_t target_side) {
+            il2cpp::Object* dict = rt.GetField<il2cpp::Object*>(self, field_name);
+            if (!dict) return;
+            std::array<void*, 1> a_args{&side_a};
+            if (!UnboxOr<bool>(rt, rt.Call(dict, "ContainsKey", a_args), false)) return;
+            std::array<void*, 1> t_args{&target_side};
+            if (!UnboxOr<bool>(rt, rt.Call(dict, "ContainsKey", t_args), false)) return;
+            il2cpp::Object* shared_obj = rt.Call(dict, "get_Item", a_args);
+            if (!shared_obj) return;
+            std::array<void*, 2> set_args{&target_side, shared_obj};
+            rt.Call(dict, "set_Item", set_args);
+        };
+        if (side == 1) {
+            for (std::int32_t other = 2; other <= 4; ++other) {
+                alias_dict("m_costStatusDict", other);
+                alias_dict("m_costTimerDict", other);
+                alias_dict("m_costTimerModifiers", other);
+            }
+        } else if (side > 1) {
+            alias_dict("m_costStatusDict", side);
+            alias_dict("m_costTimerDict", side);
+            alias_dict("m_costTimerModifiers", side);
+        }
+    });
+}
+
+std::int32_t BattleHookBus::HookBattleControllerGetNumCharacterLimit(il2cpp::Object* self, std::int32_t side,
+                                                                     const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.cooperate_shared_deploy_) {
+        side = 1;  // PlayerSide.SIDE_A
+    }
+    return bus.orig_bc_get_num_char_limit_ ? bus.orig_bc_get_num_char_limit_(self, side, m) : 0;
+}
+
+std::int32_t BattleHookBus::HookBattleControllerSetNumCharacterLimit(il2cpp::Object* self, std::int32_t value,
+                                                                     std::int32_t side,
+                                                                     const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.cooperate_shared_deploy_) {
+        side = 1;  // PlayerSide.SIDE_A
+    }
+    return bus.orig_bc_set_num_char_limit_ ? bus.orig_bc_set_num_char_limit_(self, value, side, m) : 0;
+}
+
+std::int32_t BattleHookBus::HookBattleControllerGetRemainingCharacterCnt(il2cpp::Object* self,
+                                                                         std::int32_t side,
+                                                                         const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.cooperate_shared_deploy_ && bus.runtime_ && self &&
+        bus.orig_bc_get_num_char_limit_) {
+        std::int32_t result = 0;
+        bool ok = false;
+        GuardTrampoline(bus, "BattleController.GetRemainingAvailableCharacterCnt.Shared", [&] {
+            auto& rt = *bus.runtime_;
+            const std::int32_t limit = bus.orig_bc_get_num_char_limit_(self, 1, nullptr);
+            std::int32_t total_deployed = 0;
+            if (il2cpp::Object* um = rt.Call(self, "get_unitManager")) {
+                if (il2cpp::Object* cnt_dict = rt.GetField<il2cpp::Object*>(um, "m_activePlayerCharacterCnt")) {
+                    const auto* get_cnt =
+                        rt.FindBoundMethod(native::MethodId::UnitManagerGetPlayerCharacterCnt);
+                    for (std::int32_t s = 1; s <= 4; ++s) {
+                        std::int32_t key = s;
+                        std::array<void*, 1> kargs{&key};
+                        if (UnboxOr<bool>(rt, rt.Call(cnt_dict, "ContainsKey", kargs), false)) {
+                            total_deployed += UnboxOr<std::int32_t>(rt, rt.Call(um, get_cnt, kargs), 0);
+                        }
+                    }
+                }
+            }
+            result = std::max<std::int32_t>(0, limit - total_deployed);
+            ok = true;
+        });
+        if (ok) return result;
+    }
+    return bus.orig_bc_get_remaining_char_cnt_
+               ? bus.orig_bc_get_remaining_char_cnt_(self, side, m)
+               : 0;
+}
+
+void BattleHookBus::HookCooperateSwitchOutBattleStart(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.runtime_ && self) {
+        bool switched = false;
+        GuardTrampoline(bus, "CooperateUIPlugin.SwitchOutFromUICooperateBattleStartState", [&] {
+            auto& rt = *bus.runtime_;
+            il2cpp::Object* uc = rt.Call(self, "get_uiController");
+            il2cpp::Object* sm = uc ? rt.Call(uc, "get_stateMachine") : nullptr;
+            if (sm) {
+                std::int32_t playing = 2;  // UIStateEnum.PLAYING
+                std::array<void*, 1> args{&playing};
+                rt.Call(sm, rt.FindBoundMethod(native::MethodId::StateMachineSwitchState), args);
+                switched = true;
+            }
+        });
+        if (switched) return;
+    }
+    if (bus.orig_coop_switch_out_battle_start_) {
+        bus.orig_coop_switch_out_battle_start_(self, m);
+    }
+}
+
+void BattleHookBus::HookCooperateOnBeforeFirstWave(il2cpp::Object* self, il2cpp::Object* arg,
+                                                   const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_) {
+        return;
+    }
+    if (bus.orig_coop_on_before_first_wave_) {
+        bus.orig_coop_on_before_first_wave_(self, arg, m);
+    }
+}
+
+void BattleHookBus::HookCooperateShowIdentityOnInit(il2cpp::Object* self, std::int32_t state,
+                                                    il2cpp::Object* state_machine,
+                                                    const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.orig_coop_show_identity_on_init_) {
+        bus.orig_coop_show_identity_on_init_(self, state, state_machine, m);
+    }
+    if (bus.cooperate_override_active_ && bus.runtime_ && self) {
+        GuardTrampoline(bus, "UICooperateShowIdentityBuffState.OnInit.Hide", [&] {
+            auto& rt = *bus.runtime_;
+            auto hide_component = [&](std::string_view field_name) {
+                il2cpp::Object* comp = rt.GetField<il2cpp::Object*>(self, field_name);
+                if (!comp) return;
+                il2cpp::Object* go = rt.Call(comp, "get_gameObject");
+                if (!go) return;
+                bool active = false;
+                std::array<void*, 1> args{&active};
+                rt.Call(go, "SetActive", args);
+            };
+            hide_component("m_panel");
+            hide_component("m_wavePanel");
+        });
+    }
+}
+
+void BattleHookBus::HookCooperateShowIdentityOnEnter(il2cpp::Object* self, std::int32_t last_state,
+                                                     const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.cooperate_override_active_ && bus.runtime_ && self) {
+        bool skipped = false;
+        GuardTrampoline(bus, "UICooperateShowIdentityBuffState.OnEnter.Skip", [&] {
+            auto& rt = *bus.runtime_;
+            auto hide_component = [&](std::string_view field_name) {
+                il2cpp::Object* comp = rt.GetField<il2cpp::Object*>(self, field_name);
+                if (!comp) return;
+                il2cpp::Object* go = rt.Call(comp, "get_gameObject");
+                if (!go) return;
+                bool active = false;
+                std::array<void*, 1> args{&active};
+                rt.Call(go, "SetActive", args);
+            };
+            hide_component("m_panel");
+            hide_component("m_wavePanel");
+            il2cpp::Object* sm = rt.Call(self, "get_stateMachine");
+            if (sm) {
+                std::int32_t playing = 2;  // UIStateEnum.PLAYING
+                std::array<void*, 1> args{&playing};
+                rt.Call(sm, rt.FindBoundMethod(native::MethodId::StateMachineSwitchState), args);
+                skipped = true;
+            }
+        });
+        if (skipped) return;
+    }
+    if (bus.orig_coop_show_identity_on_enter_) {
+        bus.orig_coop_show_identity_on_enter_(self, last_state, m);
+    }
+}
+
+void BattleHookBus::HookCooperateTopBarOnGameReady(il2cpp::Object* self, const il2cpp::Method* m) {
+    auto& bus = Instance();
+    if (bus.orig_coop_topbar_on_game_ready_) {
+        bus.orig_coop_topbar_on_game_ready_(self, m);
+    }
+    if (bus.cooperate_override_active_ && bus.runtime_ && self) {
+        GuardTrampoline(bus, "UICooperateBattleTopBar.OnGameReady.HideTaskPanels", [&] {
+            auto& rt = *bus.runtime_;
+            auto hide_component = [&](std::string_view field_name) {
+                il2cpp::Object* comp = rt.GetField<il2cpp::Object*>(self, field_name);
+                if (!comp) return;
+                il2cpp::Object* go = rt.Call(comp, "get_gameObject");
+                if (!go) return;
+                bool active = false;
+                std::array<void*, 1> args{&active};
+                rt.Call(go, "SetActive", args);
+            };
+            hide_component("_taskView");
+            hide_component("_fortressTaskPanel");
+            hide_component("_fortressTaskLastWavePanel");
+            hide_component("_cooperateScoreStatusPanel");
+            hide_component("_cooperateSailBoatStatusPanel");
+            hide_component("_footballTimer");
+        });
+    }
 }
 
 }  // namespace ark::engine

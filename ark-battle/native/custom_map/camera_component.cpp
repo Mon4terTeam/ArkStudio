@@ -60,15 +60,146 @@ std::int32_t ReadUIStateId(Runtime& rt, Object* sm) {
     return -1;
 }
 
-// Safely invokes CameraController.MoveCameraDirectly(delta, tween) without leaving
-// UIController.stateMachine permanently terminated when the host scene lacks
-// CommonCameraMoveUIPlugin (UIStateEnum.PLUGIN_0 = 11 unregistered in m_states).
-void SafeMoveCameraDirectly(Runtime& rt, Object* cam_ctrl, const Vector3& delta, bool tween) {
+bool HasNativeMoveCameraUIState(Runtime& rt, Object* sm) {
+    if (!sm) return false;
+    auto* sm_cls = rt.GetObjectClass(sm);
+    if (!sm_cls || !rt.HasField(sm_cls, "m_states")) return false;
+    Object* states = rt.GetFieldValue(sm, "m_states");
+    if (!states) return false;
+    std::int32_t key = 11;  // UIStateEnum.PLUGIN_0
+    std::array<void*, 1> kargs{&key};
+    if (!UnboxOr<bool>(rt, rt.Call(states, "ContainsKey", kargs), false)) {
+        return false;
+    }
+    Object* node = rt.Call(states, "get_Item", kargs);
+    if (!node) return false;
+    auto* move_state_cls = rt.TryFindClass("Torappu.Battle.UI", "CommonCameraMoveState");
+    return move_state_cls && rt.IsInstance(node, move_state_cls);
+}
+
+void MoveCameraWithoutUiState(Runtime& rt,
+                              Object* cam_ctrl,
+                              Object* plugin,
+                              const Vector3& delta,
+                              bool tween,
+                              float duration) {
     if (!cam_ctrl) return;
-    const auto* move_dir = rt.TryFindMethod(cam_ctrl, "MoveCameraDirectly", 2);
-    if (!move_dir) return;
+    auto* cc_cls = rt.GetObjectClass(cam_ctrl);
+    Object* main_cam = (cc_cls && rt.HasField(cc_cls, "_camera"))
+                           ? rt.GetFieldValue(cam_ctrl, "_camera")
+                           : nullptr;
+    if (!main_cam) {
+        if (const auto* get_cam = rt.TryFindMethod(cam_ctrl, "get_camera", 0)) {
+            main_cam = rt.Call(cam_ctrl, get_cam);
+        }
+    }
+    Object* fake_cam = (cc_cls && rt.HasField(cc_cls, "_fakeCamera"))
+                           ? rt.GetFieldValue(cam_ctrl, "_fakeCamera")
+                           : nullptr;
+
+    const auto* get_lp = rt.FindBoundMethod(MethodId::TransformGetLocalPosition);
+    const auto* set_lp = rt.FindBoundMethod(MethodId::TransformSetLocalPosition);
+    const auto* kill_m = rt.FindBoundMethod(MethodId::DotweenKill);
+    const auto* play_m = rt.FindBoundMethod(MethodId::DotweenPlay);
+
+    const il2cpp::Method* do_local_move = nullptr;
+    if (tween && duration > 0.01f) {
+        if (auto* se_cls = rt.TryFindClass("DG.Tweening", "ShortcutExtensions", "DOTween")) {
+            do_local_move = rt.TryFindMethod(se_cls, "DOLocalMove", 4, true);
+        }
+    }
+
+    std::int32_t ease_val = 7;  // DG.Tweening.Ease.InOutQuad
+    if (plugin) {
+        if (const auto* get_ease = rt.TryFindMethod(plugin, "get_easeType", 0)) {
+            ease_val = UnboxOr<std::int32_t>(rt, rt.Call(plugin, get_ease), 7);
+        }
+    }
+
+    auto move_one = [&](Object* cam) {
+        if (!cam || !ark::unity::IsAlive(rt, cam)) return;
+        Object* tf = rt.Call(cam, "get_transform");
+        if (!tf) return;
+
+        bool complete = false;
+        std::array<void*, 2> ka{tf, &complete};
+        rt.Call(nullptr, kill_m, ka);
+
+        const Vector3 cur_lp = UnboxOr<Vector3>(rt, rt.Call(tf, get_lp), Vector3{});
+        Vector3 end_lp{cur_lp.x + delta.x, cur_lp.y + delta.y, cur_lp.z + delta.z};
+
+        if (tween && duration > 0.01f && do_local_move) {
+            float dur = duration;
+            bool snapping = false;
+            std::array<void*, 4> ma{tf, &end_lp, &dur, &snapping};
+            if (Object* tw = rt.Call(nullptr, do_local_move, ma)) {
+                if (auto* tw_cls = rt.GetObjectClass(tw)) {
+                    if (rt.HasField(tw_cls, "easeType")) {
+                        rt.SetField<std::int32_t>(tw, "easeType", ease_val);
+                    }
+                    if (rt.HasField(tw_cls, "isIndependentUpdate")) {
+                        rt.SetField<bool>(tw, "isIndependentUpdate", true);
+                    }
+                }
+                std::array<void*, 1> pa{tf};
+                rt.Call(nullptr, play_m, pa);
+                return;
+            }
+        }
+
+        std::array<void*, 1> pa{&end_lp};
+        rt.Call(tf, set_lp, pa);
+    };
+
+    move_one(main_cam);
+    if (fake_cam && fake_cam != main_cam) {
+        move_one(fake_cam);
+    }
+
+    if (const auto* upd_audio = rt.TryFindMethod(cam_ctrl, "UpdateAudioListener", 0)) {
+        rt.Call(cam_ctrl, upd_audio);
+    }
+    if (plugin) {
+        if (const auto* set_cpos = rt.TryFindMethod(plugin, "set_cameraPosition", 1)) {
+            std::int32_t def_pos = 0;  // CameraController.CameraPosition.DEFAULT
+            std::array<void*, 1> ca{&def_pos};
+            rt.Call(plugin, set_cpos, ca);
+        }
+    }
+}
+
+// Safely invokes camera movement without disturbing UIController.stateMachine when:
+//  1) tween == false (instant setup/teleport: avoids DoMoveCameraDirectly's unconditional
+//     SwitchState(PLUGIN_0=11) + async 0s DOTween OnComplete -> SwitchState(PLAYING=2),
+//     which otherwise kicks CooperateUIPlugin out of UICooperateBattleStartState before
+//     SceneReadyRet emits 0x7D1 to call BattleController.StartGame()), OR
+//  2) UIStateEnum.PLUGIN_0 (11) is unregistered (empty_scene) or owned by another game mode
+//     such as CooperateUIPlugin.UI_STATE_BATTLE_START (11).
+// Returns true if native CameraController.MoveCameraDirectly was invoked.
+bool SafeMoveCameraDirectly(Runtime& rt,
+                            Object* cam_ctrl,
+                            Object* plugin,
+                            const Vector3& delta,
+                            bool tween,
+                            float duration) {
+    if (!cam_ctrl) return false;
+    if (!tween || duration <= 0.01f) {
+        MoveCameraWithoutUiState(rt, cam_ctrl, plugin, delta, false, 0.0f);
+        return false;
+    }
 
     Object* sm = GetUIStateMachine(rt);
+    if (!HasNativeMoveCameraUIState(rt, sm)) {
+        MoveCameraWithoutUiState(rt, cam_ctrl, plugin, delta, true, duration);
+        return false;
+    }
+
+    const auto* move_dir = rt.TryFindMethod(cam_ctrl, "MoveCameraDirectly", 2);
+    if (!move_dir) {
+        MoveCameraWithoutUiState(rt, cam_ctrl, plugin, delta, true, duration);
+        return false;
+    }
+
     const std::int32_t prev_state_id = ReadUIStateId(rt, sm);
 
     Vector3 delta_arg = delta;
@@ -76,13 +207,6 @@ void SafeMoveCameraDirectly(Runtime& rt, Object* cam_ctrl, const Vector3& delta,
     std::array<void*, 2> ma{&delta_arg, &tween_arg};
     rt.Call(cam_ctrl, move_dir, ma);
 
-    // CommonCameraMovePlugin / CameraMoveAdvancedPlugin.DoMoveCameraDirectly unconditionally
-    // calls UIController.instance.stateMachine.SwitchState(UIStateEnum.PLUGIN_0 = 11).
-    // When key 11 is not registered on the host scene, StateMachine._SwitchStateInternal(11, false)
-    // exits the current state and terminates to currentStateId = -1 (TERMINAL_STATE), causing
-    // _OnFinishCameraMove's SwitchState(PLAYING) and all subsequent card drags to be silently
-    // dropped. Immediately recover via Start(restore_id) (= _SwitchStateInternal(id, force=true))
-    // without pausing 30Hz battle logic.
     if (sm && prev_state_id > 0) {
         const std::int32_t post_state_id = ReadUIStateId(rt, sm);
         if (post_state_id <= 0) {
@@ -99,6 +223,7 @@ void SafeMoveCameraDirectly(Runtime& rt, Object* cam_ctrl, const Vector3& delta,
             }
         }
     }
+    return true;
 }
 
 bool ReadLiveMapDimensions(Runtime& rt, std::int32_t& out_w, std::int32_t& out_h) {
@@ -624,12 +749,9 @@ void AttachCameraComponent(Runtime& rt,
                 (g_scripted_cam_base_local.z + target.z) - cur_local.z,
             };
         }
-        const bool has_mt = pcls && rt.HasField(pcls, "move_time");
         const float mag = std::abs(delta.x) + std::abs(delta.y) + std::abs(delta.z);
         if (mag > 1e-4f) {
-            if (has_mt) rt.SetField<float>(plugin, "move_time", 0.0f);
-            SafeMoveCameraDirectly(rt, cam_ctrl, delta, false);
-            if (has_mt) rt.SetField<float>(plugin, "move_time", spec.move_time);
+            SafeMoveCameraDirectly(rt, cam_ctrl, plugin, delta, false, 0.0f);
         }
         if (pcls && rt.HasField(pcls, "m_cachedOffset")) {
             rt.SetField<Vector3>(plugin, "m_cachedOffset", target);
@@ -728,12 +850,13 @@ bool ExecuteCameraMove(Runtime& rt,
             }
         }
         const float mag = std::abs(cmd_delta.x) + std::abs(cmd_delta.y) + std::abs(cmd_delta.z);
+        bool used_native = false;
         if (mag > 1e-4f) {
             if (has_mt) rt.SetField<float>(plugin, "move_time", tw ? eff_dur : 0.0f);
-            SafeMoveCameraDirectly(rt, cam_ctrl, cmd_delta, tw);
+            used_native = SafeMoveCameraDirectly(rt, cam_ctrl, plugin, cmd_delta, tw, eff_dur);
             if (!tw && has_mt) rt.SetField<float>(plugin, "move_time", cam_cfg.move_time);
         }
-        if (!tw && pcls && rt.HasField(pcls, "m_cachedOffset")) {
+        if ((!tw || !used_native) && pcls && rt.HasField(pcls, "m_cachedOffset")) {
             rt.SetField<Vector3>(plugin, "m_cachedOffset", target);
         }
         return true;

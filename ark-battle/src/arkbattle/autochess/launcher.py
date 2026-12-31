@@ -48,6 +48,9 @@ _ALLOWED_CLIENT_OVERRIDE_SECTIONS: frozenset[str] = frozenset(
         "effect_info_overrides",
         "band_overrides",
         "diy_char_garrisons",
+        "custom_enemy_difficulty_effects",
+        "wave_score_overrides",
+        "boss_blood_overrides",
     }
 )
 
@@ -228,14 +231,78 @@ local function __ac_apply_bb(bb, updates)
   return changed
 end
 
-local function __ac_apply_to_actdata(vdata)
+local function __ac_clone_bb(tmpl_bb)
+  local bb = CS.Torappu.Blackboard()
+  if tmpl_bb ~= nil then
+    local cnt = tmpl_bb.Count or 0
+    for i = 0, cnt - 1 do
+      local p = tmpl_bb[i]
+      if p ~= nil and p.key ~= nil then
+        if p.valueStr ~= nil and p.valueStr ~= '' then
+          bb:Assign(p.key, p.valueStr)
+        else
+          bb:Assign(p.key, p.value)
+        end
+      end
+    end
+  end
+  return bb
+end
+
+_G.__ark_ac_wave_score_cfg = nil
+local __ac_wave_score_hook_active = false
+if type(__ac_ov_cfg) == 'table' and type(__ac_ov_cfg.wave_score_overrides) == 'table' then
+  local ws = __ac_ov_cfg.wave_score_overrides
+  _G.__ark_ac_wave_score_cfg = ws
+  local need_scale = (tonumber(ws.global_scale) or 1.0) ~= 1.0 or (type(ws.round_scales) == 'table' and next(ws.round_scales) ~= nil)
+  if need_scale then
+    if _G.__ark_ac_wave_score_hooked then
+      __ac_wave_score_hook_active = true
+    else
+      local ok_ws_hook, err_ws_hook = pcall(function()
+        local gen_cls = CS.Torappu.Battle.AutoChess.AutoChessLevelEnemyManager.RandomEnemyGenerater
+        pcall(function() xlua.private_accessible(gen_cls) end)
+        local util = require('xlua.util')
+        util.hotfix_ex(gen_cls, '_DoReplaceLevelDataClient', function(self, levelData, round)
+          _G.__ark_ac_gen_round = round
+          local ok_call, err_call = pcall(function()
+            self:_DoReplaceLevelDataClient(levelData, round)
+          end)
+          _G.__ark_ac_gen_round = nil
+          if not ok_call then
+            error(err_call)
+          end
+        end)
+        util.hotfix_ex(gen_cls, '_CalculateActionBattleEffectiveness', function(self, levelData, actionData)
+          local base = self:_CalculateActionBattleEffectiveness(levelData, actionData)
+          local r = _G.__ark_ac_gen_round
+          local wcfg = _G.__ark_ac_wave_score_cfg
+          local scale = 1.0
+          if type(wcfg) == 'table' then
+            local rs = (r ~= nil and type(wcfg.round_scales) == 'table') and wcfg.round_scales[tostring(r)] or nil
+            scale = tonumber(rs) or tonumber(wcfg.global_scale) or 1.0
+          end
+          return base * scale
+        end)
+      end)
+      if ok_ws_hook then
+        _G.__ark_ac_wave_score_hooked = true
+        __ac_wave_score_hook_active = true
+      else
+        _G.__ark_ac_wave_score_hook_err = tostring(err_ws_hook)
+      end
+    end
+  end
+end
+
+local function __ac_apply_to_actdata(vdata, gdata)
   local cfg = __ac_ov_cfg
   if type(cfg) ~= 'table' or vdata == nil then
     __ark_autochess_override_result = {{ ok = false, err = 'vdata_or_cfg_nil' }}
     return
   end
   local ok_res, res = pcall(function()
-    local applied = {{ effect_buffs = 0, garrisons = 0, garrison_defs = 0, char_chess_garrisons = 0, char_chess_bonds = 0, diy_char_bonds = 0, bonds = 0, bands = 0, effect_infos = 0 }}
+    local applied = {{ effect_buffs = 0, garrisons = 0, garrison_defs = 0, char_chess_garrisons = 0, char_chess_bonds = 0, diy_char_bonds = 0, bonds = 0, bands = 0, effect_infos = 0, custom_diff_effects = 0, wave_score_counts = 0, boss_bloods = 0, wave_score_hook = __ac_wave_score_hook_active }}
     if type(cfg.effect_buffs) == 'table' and vdata.effectBuffInfoDataDict ~= nil then
       for eff_id, kv in pairs(cfg.effect_buffs) do
         local ok_e, buff_list = vdata.effectBuffInfoDataDict:TryGetValue(eff_id)
@@ -437,6 +504,130 @@ local function __ac_apply_to_actdata(vdata)
         end
       end
     end
+
+    if type(cfg.custom_enemy_difficulty_effects) == 'table' and vdata.effectInfoDataDict ~= nil and vdata.effectBuffInfoDataDict ~= nil then
+      local ok_ti, tmpl_info = vdata.effectInfoDataDict:TryGetValue('aceffect_enemy_6')
+      local ok_b6, tmpl_b6 = vdata.effectBuffInfoDataDict:TryGetValue('aceffect_enemy_6')
+      local ok_b1, tmpl_b1 = vdata.effectBuffInfoDataDict:TryGetValue('aceffect_enemy_1')
+      local tmpl_mul, tmpl_add, tmpl_mspd = nil, nil, nil
+      if ok_b6 and tmpl_b6 ~= nil then
+        for idx = 0, tmpl_b6.Count - 1 do
+          local bi = tmpl_b6[idx]
+          if bi ~= nil then
+            if bi.key == 'enemy_attribute_mul' and tmpl_mul == nil then tmpl_mul = bi end
+            if bi.key == 'enemy_attribute_add' and tmpl_add == nil then tmpl_add = bi end
+          end
+        end
+      end
+      if ok_b1 and tmpl_b1 ~= nil then
+        for idx = 0, tmpl_b1.Count - 1 do
+          local bi = tmpl_b1[idx]
+          if bi ~= nil and bi.key == 'env_gbuff_new' and tmpl_mspd == nil then
+            tmpl_mspd = bi
+          end
+        end
+      end
+      local info_cls = CS.Torappu.ActAutoChessData.ActAutoChessEffectInfoData
+      local buff_cls = CS.Torappu.ActAutoChessData.ActAutoChessBuffInfoData
+      local list_cls = CS.System.Collections.Generic.List(buff_cls)
+      for eid, spec in pairs(cfg.custom_enemy_difficulty_effects) do
+        if type(spec) == 'table' then
+          local hp = tonumber(spec.hp) or 1.0
+          local atk = tonumber(spec.atk) or 1.0
+          local aspd = tonumber(spec.aspd) or 0.0
+          local mspd = tonumber(spec.mspd) or 0.0
+
+          local eidata = info_cls()
+          eidata.effectId = tostring(eid)
+          if ok_ti and tmpl_info ~= nil then
+            eidata.effectType = tmpl_info.effectType
+          end
+          eidata.continuedRound = -1
+          eidata.displayInHUD = false
+          eidata.effectName = '自定义波次难度 R' .. tostring(spec.round or '')
+          eidata.effectDesc = string.format(
+            '所有敌人最大生命值×%.2f，攻击力×%.2f，攻速%+.0f，移速%+.0f%%',
+            hp, atk, aspd, mspd * 100.0
+          )
+          if vdata.effectInfoDataDict:ContainsKey(eid) then
+            pcall(function() vdata.effectInfoDataDict:Remove(eid) end)
+          end
+          vdata.effectInfoDataDict:Add(eid, eidata)
+
+          local blist = list_cls()
+          if (math.abs(hp - 1.0) > 1e-6 or math.abs(atk - 1.0) > 1e-6) and tmpl_mul ~= nil then
+            local bi = buff_cls()
+            bi.key = tmpl_mul.key
+            local bb = __ac_clone_bb(tmpl_mul.blackboard)
+            bb:Assign('max_hp', hp)
+            bb:Assign('atk', atk)
+            bi.blackboard = bb
+            blist:Add(bi)
+          end
+          if math.abs(aspd) > 1e-6 and tmpl_add ~= nil then
+            local bi = buff_cls()
+            bi.key = tmpl_add.key
+            local bb = __ac_clone_bb(tmpl_add.blackboard)
+            bb:Assign('attack_speed', aspd)
+            bi.blackboard = bb
+            blist:Add(bi)
+          end
+          if math.abs(mspd) > 1e-6 and tmpl_mspd ~= nil then
+            local bi = buff_cls()
+            bi.key = tmpl_mspd.key
+            local bb = __ac_clone_bb(tmpl_mspd.blackboard)
+            bb:Assign('move_speed', mspd)
+            bi.blackboard = bb
+            blist:Add(bi)
+          end
+          if vdata.effectBuffInfoDataDict:ContainsKey(eid) then
+            pcall(function() vdata.effectBuffInfoDataDict:Remove(eid) end)
+          end
+          vdata.effectBuffInfoDataDict:Add(eid, blist)
+          applied.custom_diff_effects = applied.custom_diff_effects + 1
+        end
+      end
+    end
+
+    if type(cfg.wave_score_overrides) == 'table' and gdata ~= nil and gdata.constData ~= nil then
+      local ws = cfg.wave_score_overrides
+      if ws.min_count ~= nil and tonumber(ws.min_count) ~= nil then
+        gdata.constData.minReplacedEnemyCount = math.floor(tonumber(ws.min_count))
+        applied.wave_score_counts = applied.wave_score_counts + 1
+      end
+      if ws.max_count ~= nil and tonumber(ws.max_count) ~= nil then
+        gdata.constData.maxReplacedEnemyCount = math.floor(tonumber(ws.max_count))
+        applied.wave_score_counts = applied.wave_score_counts + 1
+      end
+    end
+
+    if type(cfg.boss_blood_overrides) == 'table' and vdata.bossInfoDict ~= nil then
+      for bid, spec in pairs(cfg.boss_blood_overrides) do
+        local ok_bs, bentry = vdata.bossInfoDict:TryGetValue(bid)
+        if ok_bs and bentry ~= nil and bentry.bloodDataDict ~= nil then
+          if type(spec) == 'number' then
+            local hp_v = math.max(1, math.floor(spec))
+            pcall(function()
+              local keys = {{}}
+              local en = bentry.bloodDataDict.Keys:GetEnumerator()
+              while en:MoveNext() do keys[#keys + 1] = en.Current end
+              for _, mk in ipairs(keys) do
+                bentry.bloodDataDict[mk] = hp_v
+                applied.boss_bloods = applied.boss_bloods + 1
+              end
+            end)
+          elseif type(spec) == 'table' then
+            for mk, hp_raw in pairs(spec) do
+              if tonumber(hp_raw) ~= nil then
+                bentry.bloodDataDict[tostring(mk)] = math.max(1, math.floor(tonumber(hp_raw)))
+                applied.boss_bloods = applied.boss_bloods + 1
+              end
+            end
+          end
+        end
+      end
+    end
+
     return {{ ok = true, applied = applied }}
   end)
   if ok_res then
@@ -449,14 +640,14 @@ end
 local __ac_dc_cls = CS.Torappu.Battle.DataCenter.AutoChessDataCenter
 local __ac_ok_dc, __ac_dc = pcall(function() return __ac_dc_cls.instanceOrNull end)
 if __ac_ok_dc and __ac_dc ~= nil and __ac_dc.actData ~= nil then
-  __ac_apply_to_actdata(__ac_dc.actData)
+  __ac_apply_to_actdata(__ac_dc.actData, __ac_dc.gameData)
 else
   local __ac_util = require('xlua.util')
   __ac_util.hotfix_ex(__ac_dc_cls, 'Start', function(self, activityId)
     self:Start(activityId)
-    __ac_apply_to_actdata(self.actData)
+    __ac_apply_to_actdata(self.actData, self.gameData)
   end)
-  __ark_autochess_override_result = {{ ok = true, pending = true }}
+  __ark_autochess_override_result = {{ ok = true, pending = true, wave_score_hook = __ac_wave_score_hook_active }}
 end
 """
 
@@ -682,6 +873,34 @@ def build_sandbox_client_overrides(catalog: AutoChessCatalog) -> dict[str, Any]:
                     upg_map[cid] = target_merge
         if upg_map:
             out["char_chess_upgrade_num"] = upg_map
+
+    if sb.round_difficulty_curve:
+        custom_diff: dict[str, dict[str, Any]] = {}
+        for r_num, entry in sorted(sb.round_difficulty_curve.items()):
+            custom_diff[f"aceffect_custom_diff_r{r_num}"] = {
+                "round": int(r_num),
+                "hp": float(entry.get("hp", 1.0)),
+                "atk": float(entry.get("atk", 1.0)),
+                "aspd": float(entry.get("aspd", 0.0)),
+                "mspd": float(entry.get("mspd", 0.0)),
+            }
+        if custom_diff:
+            out["custom_enemy_difficulty_effects"] = custom_diff
+
+    if (
+        sb.wave_score_scale != 1.0
+        or sb.round_wave_score_scales
+        or sb.min_replaced_enemy_count is not None
+        or sb.max_replaced_enemy_count is not None
+    ):
+        out["wave_score_overrides"] = {
+            "global_scale": float(sb.wave_score_scale),
+            "round_scales": {
+                str(k): float(v) for k, v in sorted(sb.round_wave_score_scales.items())
+            },
+            "min_count": sb.min_replaced_enemy_count,
+            "max_count": sb.max_replaced_enemy_count,
+        }
     return out
 
 

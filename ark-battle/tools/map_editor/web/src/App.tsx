@@ -30,9 +30,12 @@ export const App: React.FC = () => {
   const syncFromHash = usePlatformRouter((s) => s.syncFromHash);
   const pendingProjectName = usePlatformRouter((s) => s.pendingProjectName);
   const clearPendingProject = usePlatformRouter((s) => s.clearPendingProject);
+  const pendingImportStageId = usePlatformRouter((s) => s.pendingImportStageId);
+  const clearPendingImportStage = usePlatformRouter((s) => s.clearPendingImportStage);
 
   const bootstrap = useSessionStore((s) => s.bootstrap);
   const loadProjectByName = useSessionStore((s) => s.loadProjectByName);
+  const importOfficialStage = useSessionStore((s) => s.importOfficialStage);
   const catalogLoading = useCatalogStore((s) => s.catalogLoading);
   const catalogError = useCatalogStore((s) => s.catalogError);
   const project = useProjectStore((s) => s.project);
@@ -81,13 +84,23 @@ export const App: React.FC = () => {
     }
   }, [inMapWorkshop, editorMode, setEditorMode, bootstrapped, bootstrap]);
 
-  // Open a specific recent map project chosen from the Home page once editor is bootstrapped
+  // Open a specific recent map project chosen from the Home / Co-op page once editor is bootstrapped
   useEffect(() => {
     if (!inMapWorkshop || !pendingProjectName || !bootstrapped || catalogLoading) return;
     const target = pendingProjectName;
     clearPendingProject();
+    setEditorMode("edit");
     void loadProjectByName(target);
-  }, [inMapWorkshop, pendingProjectName, bootstrapped, catalogLoading, clearPendingProject, loadProjectByName]);
+  }, [inMapWorkshop, pendingProjectName, bootstrapped, catalogLoading, clearPendingProject, loadProjectByName, setEditorMode]);
+
+  // Import an official stage into Map Editor when launched from Co-op ("在地图编辑器中微调")
+  useEffect(() => {
+    if (!inMapWorkshop || !pendingImportStageId || !bootstrapped || catalogLoading) return;
+    const targetStageId = pendingImportStageId;
+    clearPendingImportStage();
+    setEditorMode("edit");
+    void importOfficialStage(targetStageId);
+  }, [inMapWorkshop, pendingImportStageId, bootstrapped, catalogLoading, clearPendingImportStage, importOfficialStage, setEditorMode]);
 
   // Global keyboard shortcuts (map editing shortcuts active in classic map edit mode)
   useEffect(() => {

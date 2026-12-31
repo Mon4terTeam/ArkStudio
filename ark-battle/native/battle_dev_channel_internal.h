@@ -53,6 +53,7 @@ inline nlohmann::json JsonFloat(float value) {
 }
 
 std::int32_t PlayerSideDefault(il2cpp::Runtime& runtime);
+std::int32_t PlayerSideForController(il2cpp::Runtime& runtime, il2cpp::Object* controller);
 void SetControllerPaused(il2cpp::Runtime& runtime, il2cpp::Object* controller, bool paused);
 bool ControllerPlaying(il2cpp::Runtime& runtime, il2cpp::Object* controller);
 bool ControllerPaused(il2cpp::Runtime& runtime, il2cpp::Object* controller);

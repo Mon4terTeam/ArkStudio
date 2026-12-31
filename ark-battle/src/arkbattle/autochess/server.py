@@ -1676,7 +1676,8 @@ class AutoChessMatchController:
                 ]
                 ingest_round_enemies(self.match, specs)
             total_players = len(self.match.players)
-            self._record_audit("C->S", mid, f"loading_ready p={uid_index} ready={len(self._loading_ready)}/{total_players} enemies={len(specs)}")
+            total_enemy_units = sum(s.count for s in specs)
+            self._record_audit("C->S", mid, f"loading_ready p={uid_index} ready={len(self._loading_ready)}/{total_players} enemies={len(specs)} total={total_enemy_units}")
             if self.match.state == GameState.LOADING:
                 if len(self._loading_ready) >= total_players:
                     self._enter_round_prep(1)

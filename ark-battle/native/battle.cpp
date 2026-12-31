@@ -163,9 +163,11 @@ struct BattleStartup::Impl {
     bool custom_map_use_native_scene = false;
     ULONGLONG gather_started_ms = 0;
     ULONGLONG autochess_connect_started_ms = 0;
+    ULONGLONG cooperate_connect_started_ms = 0;
     bool gather_running = false;
     bool sub_scene_running = false;
     bool autochess_service_started = false;
+    bool cooperate_service_started = false;
     bool finish_hook_installed = false;
     bool seed_hook_installed = false;
     bool random_target_hook_installed = false;
@@ -1140,6 +1142,441 @@ end)
         }
     }
 
+    // ========================================================================
+    // Cooperate NORMAL (2P+ arbitrary-map co-op) direct-boot isolation block
+    // ========================================================================
+    struct CooperateSideSpec {
+        std::int32_t side = 1;
+        std::string_view uid;
+        const std::vector<OperatorInput>* operators = nullptr;
+        bool append_manifest_ops = false;
+    };
+
+    struct CooperateSideBuild {
+        std::int32_t side = 1;
+        std::string uid;
+        Object* player_data = nullptr;
+        Object* squad_list = nullptr;  // List<AdvancedCharacterInst>
+    };
+
+    bool IsCooperateMode() const noexcept {
+        return configuration.sandbox.enabled && configuration.sandbox.cooperate.enabled;
+    }
+
+    void EnsureCooperateEnvironment() {
+        const auto& coop = configuration.sandbox.cooperate;
+        if (!activity_table_loaded) {
+            step = "load_activity_db";
+            auto* table = Instance("Torappu", "ActivityDB");
+            if (!ReadBox<bool>(*runtime, Static(Type("Torappu.DB", "DBLoader"), "LoadTable", {table}))) {
+                throw std::runtime_error("Original ActivityDB load failed");
+            }
+            step = "load_cooperate_battle_db";
+            auto* coop_table = Instance("Torappu.Battle", "CooperateBattleDB");
+            if (!ReadBox<bool>(*runtime, Static(Type("Torappu.DB", "DBLoader"), "LoadTable", {coop_table}))) {
+                throw std::runtime_error("Original CooperateBattleDB load failed");
+            }
+            activity_table_loaded = true;
+        }
+        step = "configure_cooperate_clock_and_identity";
+        std::int64_t sync_ts = coop.sync_timestamp;
+        Token(nullptr, native::MethodId::DateTimeUtilSyncTime, {&sync_ts});
+
+        auto& hook_bus = engine::BattleHookBus::Instance();
+        hook_bus.ResetCooperateState();
+        hook_bus.SetCooperateLogCallback([log_handle = this->log](std::string_view msg) {
+            PlayerLog(log_handle, msg);
+        });
+        hook_bus.SetCooperateOverride(true, coop.shared_cost, coop.shared_deploy_limit);
+
+        // Populate pure-managed SDKInterfaceDefault so U8SDKInterface.Instance.uid returns coop.player_uid
+        // without P/Invoking U8SDK.dll or hooking COMDAT-folded get_uid().
+        if (auto* u8_cls = runtime->TryFindClass("U8.SDK", "U8SDKInterface", "Hypergryph.OneChannel")) {
+            Object* u8 = runtime->GetStaticField<Object*>(u8_cls, "m_instance");
+            if (u8 == nullptr) {
+                if (auto* def_cls = runtime->TryFindClass("U8.SDK", "SDKInterfaceDefault", "Hypergryph.OneChannel")) {
+                    u8 = KeepEnvironment(New(def_cls, false));
+                    runtime->SetStaticField(u8_cls, "m_instance", u8);
+                }
+            }
+            if (u8 != nullptr) {
+                if (auto* auth_box = runtime->GetFieldValue(u8, "m_authStatus")) {
+                    auto* auth_cls = runtime->GetObjectClass(auth_box);
+                    SetText(auth_box, "uid", coop.player_uid);
+                    runtime->SetField(u8, "m_authStatus", runtime->Unbox(auth_box), runtime->ValueSize(auth_cls));
+                }
+            }
+        }
+
+        // Ensure PlayerData.instance.data exists so Cooperate UI/util reads never NRE.
+        try {
+            if (auto* pd_cls = runtime->TryFindClass("Torappu", "PlayerData")) {
+                if (auto* pd = Static(pd_cls, "get_instance")) {
+                    if (Call(pd, "get_data") == nullptr) {
+                        auto* data = New(Type("Torappu", "PlayerDataModel"));
+                        SetReference(pd, "m_data", data);
+                    }
+                }
+            }
+        } catch (const std::exception& err) {
+            PlayerLog(log, "cooperate_player_data_init_warn=" + std::string(err.what()));
+        }
+    }
+
+    void StartCooperateServiceAndUi() {
+        const auto& coop = configuration.sandbox.cooperate;
+        step = "start_cooperate_multiplayer_service";
+        auto* mgr = Keep(Token(nullptr, native::MethodId::MultiplayerMgrSetup, {}));
+        if (mgr == nullptr) {
+            throw std::runtime_error("MultiplayerMgr._Setup returned null");
+        }
+
+        auto* act_param = New(Type("Torappu.Multiplayer", "MultiplayerActParam"), false);
+        auto* act_meta = NewField(act_param, "actMeta", false);
+        SetText(act_meta, "activityId", coop.activity_id);
+        runtime->SetField(act_meta, "overrideBattleFinish", false);
+        runtime->SetField(act_meta, "backAsHomeAct", false);
+        SetValue(act_param, "actMeta", act_meta);
+
+        auto* setting_cls = Type("Torappu.Multiplayer", "MultiplayerActParam+MultiplayerSetting");
+        const auto setting_size = runtime->ValueSize(setting_cls);
+        std::vector<std::byte> default_setting(setting_size);
+        runtime->GetStaticField(setting_cls, "Default", default_setting.data(), default_setting.size());
+        runtime->SetField(act_param, "setting", default_setting.data(), default_setting.size());
+        runtime->SetField(act_param, "multiplayerUploadLogClose", true);
+        Token(mgr, native::MethodId::MultiplayerMgrSetActParam, {runtime->Unbox(act_param)});
+        Token(mgr, native::MethodId::MultiplayerMgrSetPartnerId, {String(coop.partner_uid)});
+
+        auto* mode = New(Type("Torappu.Multiplayer.Mode", "MultiplayerRealMode"));
+        SetReference(mgr, "m_mode", mode);
+        Token(mode, native::MethodId::MultiplayerRealModeInit, {mgr});
+
+        // Populate synthetic 2-player TeamInfo before StartBattle so CachedUserInfoForBattle and
+        // MultiplayerMgr.UpdateStatus() see valid IN_BATTLE team state.
+        if (auto* team_info = Keep(Token(mode, native::MethodId::MultiplayerRealModeGetTeamInfo, {}))) {
+            SetText(team_info, "teamID", coop.scene_id);
+            runtime->SetField(team_info, "start", true);
+            auto* status_box = Keep(runtime->GetFieldValue(team_info, "teamStatus"));
+            auto* status_cls = runtime->GetObjectClass(status_box);
+            const auto in_battle = Enum("Torappu.Multiplayer.Servers", "TeamProtocol+TeamState", "IN_BATTLE");
+            runtime->SetField(status_box, "state", in_battle);
+            SetText(status_box, "stageID", configuration.stage_id);
+            auto* players_list = runtime->GetField<Object*>(status_box, "players");
+            if (players_list == nullptr) {
+                players_list = NewField(status_box, "players");
+                SetReference(status_box, "players", players_list);
+            } else {
+                Call(players_list, "Clear");
+            }
+            const auto make_team_player = [&](std::string_view uid, std::string_view nick, std::int8_t pos) {
+                auto* p = New(Type("Torappu.Multiplayer.Servers", "TeamProtocol+STPlayerStatus"));
+                SetText(p, "uid", uid);
+                runtime->SetField(p, "pos", pos);
+                SetText(p, "nickName", nick);
+                SetText(p, "avatarType", "DEFAULT");
+                SetText(p, "avatarId", "");
+                SetText(p, "secretary", "");
+                SetText(p, "secretarySkinId", "");
+                runtime->SetField(p, "secretarySkinSp", false);
+                SetText(p, "nameCardSkinId", "");
+                runtime->SetField(p, "nameCardSkinTmpl", std::int32_t{0});
+                EmptyCollection(p, "title");
+                runtime->SetField(p, "level", std::int32_t{120});
+                runtime->SetField(p, "offline", false);
+                return p;
+            };
+            const std::int8_t my_pos = (coop.player_side == 2) ? std::int8_t{1} : std::int8_t{0};
+            const std::int8_t partner_pos = (coop.player_side == 2) ? std::int8_t{0} : std::int8_t{1};
+            Call(players_list, "Add", {make_team_player(coop.player_uid, coop.player_nick, my_pos)});
+            Call(players_list, "Add", {make_team_player(coop.partner_uid, coop.partner_nick, partner_pos)});
+            runtime->SetField(team_info, "teamStatus", runtime->Unbox(status_box), runtime->ValueSize(status_cls));
+        }
+
+        auto* entry_box = New(Type("Torappu.Multiplayer.Servers", "BattleEntry"), false);
+        SetText(entry_box, "sceneID", coop.scene_id);
+        SetText(entry_box, "svrAddress", coop.server_address);
+        SetText(entry_box, "token", coop.server_token);
+        Token(mode, native::MethodId::MultiplayerRealModeStartBattle, {runtime->Unbox(entry_box)});
+        cooperate_service_started = true;
+        cooperate_connect_started_ms = GetTickCount64();
+
+        auto* ui_page_ctrl = runtime->GetStaticField<Object*>(
+            Type("Torappu.UI", "UIPageController"), "s_instance");
+        if (!IsAlive(ui_page_ctrl)) {
+            step = "load_battle_additive_modules";
+            auto additive_mode = Enum("UnityEngine.SceneManagement", "LoadSceneMode", "Additive",
+                                      "UnityEngine.CoreModule");
+            additive_ui_operation = Keep(Token(nullptr, native::MethodId::LoadSceneAsync,
+                                               {String("battle_additive_modules"), &additive_mode}));
+            if (additive_ui_operation == nullptr) {
+                throw std::runtime_error("SceneManager.LoadSceneAsync(battle_additive_modules, Additive) returned null");
+            }
+        }
+        PlayerLog(log, "cooperate_service_started uid=" + coop.player_uid +
+                  " side=" + std::to_string(coop.player_side) +
+                  " server=" + coop.server_address);
+    }
+
+    bool CooperateServiceAndUiReady() {
+        constexpr ULONGLONG kCooperateHandshakeTimeoutMs = 20000;
+        const auto elapsed = GetTickCount64() - cooperate_connect_started_ms;
+        if (additive_ui_operation != nullptr) {
+            if (!ReadBox<bool>(*runtime, Call(additive_ui_operation, "get_isDone"))) {
+                if (elapsed >= kCooperateHandshakeTimeoutMs) {
+                    throw std::runtime_error("Cooperate timeout: battle_additive_modules LoadSceneAsync not done");
+                }
+                return false;
+            }
+            additive_ui_operation = nullptr;
+        }
+        auto* ui_page_ctrl = runtime->GetStaticField<Object*>(
+            Type("Torappu.UI", "UIPageController"), "s_instance");
+        const bool ui_alive = IsAlive(ui_page_ctrl);
+        const bool ui_inited = ui_alive && runtime->GetField<bool>(ui_page_ctrl, "m_isInited");
+
+        Object* mgr = Token(nullptr, native::MethodId::MultiplayerMgrGetInstance, {});
+        Object* battle_info = mgr != nullptr
+            ? Token(mgr, native::MethodId::MultiplayerMgrGetBattleInfo, {})
+            : nullptr;
+        const bool bi_started = battle_info != nullptr && runtime->GetField<bool>(battle_info, "started");
+        const bool phase_ready = engine::BattleHookBus::Instance().HasCapturedCooperateBattlePhase();
+        if (ui_inited && bi_started && phase_ready) {
+            PlayerLog(log, "cooperate_handshake_ready scene=" + configuration.sandbox.cooperate.scene_id +
+                      " side=" + std::to_string(configuration.sandbox.cooperate.player_side));
+            return true;
+        }
+        if (elapsed >= kCooperateHandshakeTimeoutMs) {
+            std::string extra;
+            try {
+                if (mgr != nullptr) {
+                    if (auto* cur_phase = runtime->GetField<Object*>(mgr, "m_curPhase")) {
+                        extra += " phase=" + std::string(runtime->ClassName(runtime->GetObjectClass(cur_phase)));
+                    } else {
+                        extra += " phase=null";
+                    }
+                    if (auto* mode_obj = runtime->GetField<Object*>(mgr, "m_mode")) {
+                        if (auto* bsvr = runtime->GetField<Object*>(mode_obj, "m_battleSvr")) {
+                            const bool conn = ReadBox<bool>(*runtime, Call(bsvr, "get_connected"));
+                            const bool alive = ReadBox<bool>(*runtime, Call(bsvr, "get_alive"));
+                            extra += " conn=" + std::to_string(conn) + " alive=" + std::to_string(alive);
+                        }
+                    }
+                }
+                if (battle_info != nullptr) {
+                    const auto act_stage = OptionalString(runtime->GetField<Object*>(battle_info, "actStageID"));
+                    const auto scene_id = OptionalString(runtime->GetField<Object*>(battle_info, "sceneID"));
+                    extra += " actStageID='" + act_stage + "' sceneID='" + scene_id + "'";
+                }
+            } catch (const std::exception& e) {
+                extra += std::string(" diag_err=") + e.what();
+            }
+            throw std::runtime_error(
+                "Timed out waiting for Cooperate handshake: ui_alive=" + std::to_string(ui_alive) +
+                " ui_inited=" + std::to_string(ui_inited) +
+                " mgr=" + std::to_string(mgr != nullptr) +
+                " bi=" + std::to_string(battle_info != nullptr) +
+                " started=" + std::to_string(bi_started) +
+                " phase_ready=" + std::to_string(phase_ready) + extra);
+        }
+        return false;
+    }
+
+    void StopCooperateServiceIfActive() noexcept {
+        auto& hook_bus = engine::BattleHookBus::Instance();
+        hook_bus.SetCooperateOverride(false);
+        hook_bus.SetCooperateLogCallback({});
+        if (!cooperate_service_started || !runtime) return;
+        cooperate_service_started = false;
+        try {
+            Token(nullptr, native::MethodId::MultiplayerMgrStop, {});
+        } catch (const std::exception& err) {
+            PlayerLog(log, "cooperate_service_stop_warn=" + std::string(err.what()));
+        }
+    }
+
+    void InjectCooperateSharedEndTiles(Object* level) {
+        if (level == nullptr) return;
+        auto* orig_map = runtime->GetField<Object*>(level, "mapData");
+        if (orig_map == nullptr) return;
+        auto* orig_tiles = runtime->GetField<Object*>(orig_map, "tiles");
+        if (orig_tiles == nullptr) return;
+        const auto count = ReadBox<std::int32_t>(*runtime, Call(orig_tiles, "get_Length"));
+        if (count <= 0) return;
+
+        bool has_end_tile = false;
+        for (std::int32_t i = 0; i < count; ++i) {
+            auto* tile = runtime->ArrayGetValue(orig_tiles, i);
+            if (tile != nullptr && OptionalString(runtime->GetField<Object*>(tile, "tileKey")) == "tile_end") {
+                has_end_tile = true;
+                break;
+            }
+        }
+        if (!has_end_tile) return;
+
+        step = "inject_cooperate_shared_end_tiles";
+        auto* map_data = CloneLevelPart(orig_map);
+        auto* tiles = CloneLevelArray(map_data, "tiles");
+        auto* pair_type = Type("Torappu", "Blackboard+DataPair");
+        for (std::int32_t i = 0; i < count; ++i) {
+            auto* tile = Keep(runtime->ArrayGetValue(tiles, i));
+            if (tile == nullptr) continue;
+            if (OptionalString(runtime->GetField<Object*>(tile, "tileKey")) != "tile_end") continue;
+
+            auto* cloned = Keep(Call(tile, "DeepClone"));
+            auto* bb = runtime->GetField<Object*>(cloned, "blackboard");
+            if (bb == nullptr) {
+                bb = NewField(cloned, "blackboard");
+                SetReference(cloned, "blackboard", bb);
+            }
+            const auto bb_count = ReadBox<std::int32_t>(*runtime, Call(bb, "get_Count"));
+            bool has_side = false;
+            for (std::int32_t j = 0; j < bb_count; ++j) {
+                auto* pair_box = Keep(Call(bb, "get_Item", {&j}));
+                if (pair_box != nullptr && OptionalString(runtime->GetField<Object*>(pair_box, "key")) == "side") {
+                    if (OptionalString(runtime->GetField<Object*>(pair_box, "valueStr")).empty()) {
+                        SetText(pair_box, "valueStr", "Shared");
+                        Call(bb, "set_Item", {&j, runtime->Unbox(pair_box)});
+                    }
+                    has_side = true;
+                    break;
+                }
+            }
+            if (!has_side) {
+                auto* pair = New(pair_type, false);
+                Token(pair, native::MethodId::ConstructBlackboardString, {String("side"), String("Shared")});
+                Call(bb, "Add", {runtime->Unbox(pair)});
+            }
+            runtime->ArraySetValue(tiles, i, cloned);
+        }
+        SetReference(level, "mapData", map_data);
+    }
+
+    std::vector<CooperateSideBuild> BuildCooperatePlayerDataList(
+        const std::vector<CooperateSideSpec>& specs,
+        const std::optional<engine::CustomManifest>& parsed_manifest,
+        Object* level,
+        std::int32_t difficulty,
+        bool submit_predefined_slots) {
+        std::vector<CooperateSideBuild> results;
+        results.reserve(specs.size());
+        auto* adv_char_type = Type("Torappu", "AdvancedCharacterInst");
+        auto* squad_data_type = Type("Torappu.Multiplayer", "MultiplayerSquadData");
+        auto* squad_list_type = runtime->FieldClass(squad_data_type, "squad");
+        auto* converter_type = Type("Torappu.Battle", "BattleDataConverter");
+
+        for (const auto& spec : specs) {
+            const auto& ops = *spec.operators;
+            std::vector<Object*> inst_objs;
+            inst_objs.reserve(ops.size() + (spec.append_manifest_ops && parsed_manifest ? parsed_manifest->operators.size() : 0));
+            std::set<std::string> added_custom_ids;
+
+            const auto find_custom_op = [&](const OperatorInput& op) -> const engine::CustomOperatorDef* {
+                if (!parsed_manifest) return nullptr;
+                for (const auto& def : parsed_manifest->operators) {
+                    if (def.id == op.id || def.id == op.base_id) return &def;
+                }
+                return nullptr;
+            };
+
+            for (std::size_t idx = 0; idx < ops.size(); ++idx) {
+                const auto slot_id = static_cast<std::int32_t>(inst_objs.size() + 1);
+                if (const auto* custom_def = find_custom_op(ops[idx])) {
+                    std::optional<std::int32_t> skill_override;
+                    if (ops[idx].skill_index >= 0) {
+                        skill_override = ops[idx].skill_index;
+                    }
+                    inst_objs.push_back(CreateCustomOperator(*custom_def, slot_id, skill_override));
+                    added_custom_ids.insert(custom_def->id);
+                } else {
+                    inst_objs.push_back(CreateOperator(ops[idx], slot_id));
+                }
+            }
+            if (spec.append_manifest_ops && parsed_manifest) {
+                for (const auto& def : parsed_manifest->operators) {
+                    if (added_custom_ids.contains(def.id)) continue;
+                    const auto slot_id = static_cast<std::int32_t>(inst_objs.size() + 1);
+                    inst_objs.push_back(CreateCustomOperator(def, slot_id));
+                }
+            }
+
+            auto* characters = Keep(runtime->NewArray(adv_char_type, inst_objs.size()));
+            auto* squad_list = New(squad_list_type);
+            for (std::size_t i = 0; i < inst_objs.size(); ++i) {
+                runtime->ArraySetValue(characters, static_cast<std::int32_t>(i), inst_objs[i]);
+                Call(squad_list, "Add", {inst_objs[i]});
+            }
+
+            bool is_memory = false;
+            bool reset_ids = true;
+            auto side_val = spec.side;
+            auto* player = Keep(Static(converter_type, "ConvertToBattlePlayerData",
+                {characters, level, &difficulty, nullptr, &is_memory, &side_val, &reset_ids,
+                 &submit_predefined_slots}));
+            if (player == nullptr) {
+                throw std::runtime_error("BattleDataConverter returned null for Cooperate side " +
+                                         std::to_string(spec.side));
+            }
+            results.push_back(CooperateSideBuild{spec.side, std::string(spec.uid), player, squad_list});
+        }
+        return results;
+    }
+
+    Object* CreateCooperateInput(const CooperateSideBuild& my_build,
+                                 const CooperateSideBuild& partner_build) {
+        const auto& coop = configuration.sandbox.cooperate;
+        auto* mp = New(Type("Torappu.Multiplayer", "MultiplayerInput"));
+        runtime->SetField(mp, "randomSeed", configuration.seed);
+        SetText(mp, "levelId", configuration.level_id);
+
+        const auto make_squad_data = [&](const CooperateSideBuild& build) {
+            auto* sd = New(Type("Torappu.Multiplayer", "MultiplayerSquadData"));
+            runtime->SetField(sd, "playerSide", build.side);
+            SetReference(sd, "squad", build.squad_list);
+            SetText(sd, "buffId", "");
+            SetText(sd, "uid", build.uid);
+            auto* raw = New(Type("Torappu.Multiplayer.Servers", "TeamProtocol+Squad"));
+            SetText(raw, "name", "");
+            SetReference(raw, "squad", Keep(runtime->NewArray(
+                Type("Torappu.Multiplayer.Servers", "TeamProtocol+SquadItem"), 0)));
+            SetReference(sd, "squadRawData", raw);
+            return sd;
+        };
+
+        const auto make_player_info = [&](std::string_view uid, std::string_view nick) {
+            auto* info = New(Type("Torappu.Multiplayer", "MultiplayerInputPlayerInfo"));
+            runtime->SetField(info, "isMentor", false);
+            EmptyCollection(info, "titleList");
+            SetText(info, "nickName", nick);
+            SetText(info, "uid", uid);
+            runtime->SetField(info, "level", std::int32_t{120});
+            auto* avatar = New(Type("Torappu", "AvatarInfo"));
+            SetText(avatar, "id", "");
+            SetReference(info, "avatarInfo", avatar);
+            SetText(info, "secretary", "");
+            SetText(info, "secretarySkinId", "");
+            runtime->SetField(info, "secretarySkinSp", false);
+            SetText(info, "nameCardSkinId", "");
+            runtime->SetField(info, "nameCardSkinTmpl", std::int32_t{0});
+            return info;
+        };
+
+        SetReference(mp, "myPlayerSquadData", make_squad_data(my_build));
+        SetReference(mp, "anotherPlayerSquadData", make_squad_data(partner_build));
+        SetReference(mp, "anotherPlayerData", partner_build.player_data);
+        runtime->SetField(mp, "gameModeType",
+                          Enum("Torappu.Battle.GameMode",
+                               "GameModeFactory+CooperateGameMode+SubGameModeType", "NORMAL"));
+        auto* infos = NewField(mp, "playerInfos");
+        Call(infos, "Add", {make_player_info(coop.player_uid, coop.player_nick)});
+        Call(infos, "Add", {make_player_info(coop.partner_uid, coop.partner_nick)});
+        SetReference(mp, "playerInfos", infos);
+        runtime->SetField(mp, "isMatch", false);
+        runtime->SetField(mp, "isInversed", false);
+        runtime->SetField(mp, "myBuff", std::int32_t{0});
+        runtime->SetField(mp, "mateBuff", std::int32_t{0});
+        return mp;
+    }
+
     Object* ValidateCharacter(const OperatorInput& input, bool allow_selected_skin) {
         auto* base_id = String(input.base_id);
         auto* query = Keep(input.template_id.empty()
@@ -1220,7 +1657,8 @@ end)
         return result;
     }
 
-    Object* CreateCustomOperator(const engine::CustomOperatorDef& op, std::int32_t player_instance) {
+    Object* CreateCustomOperator(const engine::CustomOperatorDef& op, std::int32_t player_instance,
+                                 std::optional<std::int32_t> skill_index_override = std::nullopt) {
         std::string vis_skin;
         std::string vis_char;
         engine::CustomInjector::ResolveVisualSkin(*runtime, op.skin_id, op.base_operator, 2, vis_skin, vis_char, op.id);
@@ -1237,7 +1675,13 @@ end)
         runtime->SetField(metadata, "favorBattlePhase", std::int32_t{0});
         runtime->SetField(metadata, "playerInstId", player_instance);
         SetValue(result, "inst", metadata);
-        const std::int32_t skill_idx = op.ActiveSkillIndex();
+        std::int32_t skill_idx = op.ActiveSkillIndex();
+        if (skill_index_override.has_value() && !op.skills.empty()) {
+            const auto ov = *skill_index_override;
+            if (ov >= 0 && static_cast<std::size_t>(ov) < op.skills.size()) {
+                skill_idx = ov;
+            }
+        }
         runtime->SetField(result, "skillIndex", skill_idx);
         runtime->SetField(result, "mainSkillLvl", std::int32_t{10});
         SetReference(result, "skinId", !vis_skin.empty() ? String(vis_skin) : nullptr);
@@ -1393,6 +1837,29 @@ end)
                 for (const auto& entry : selected.runes) {
                     auto* rune = AddRune(runes, entry.key, entry.blackboard, false);
                     if (entry.selector) PopulateRuneSelector(rune, *entry.selector);
+                }
+            }
+        }
+        if (IsCooperateMode()) {
+            const auto pkg_count = ReadBox<std::int32_t>(*runtime, Call(packages, "get_Count"));
+            if (pkg_count >= 2) {
+                float all_side_val = 1.0f;
+                for (std::int32_t i = 0; i < pkg_count; ++i) {
+                    auto* pkg = Keep(Call(packages, "get_Item", {&i}));
+                    if (pkg == nullptr) continue;
+                    auto* runes = runtime->GetField<Object*>(pkg, "runes");
+                    if (runes == nullptr) continue;
+                    const auto rune_count = ReadBox<std::int32_t>(*runtime, Call(runes, "get_Count"));
+                    for (std::int32_t j = 0; j < rune_count; ++j) {
+                        auto* rune = Keep(Call(runes, "get_Item", {&j}));
+                        if (rune == nullptr) continue;
+                        auto* bb = runtime->GetField<Object*>(rune, "blackboard");
+                        if (bb == nullptr) {
+                            bb = New(Type("Torappu", "Blackboard"));
+                            SetReference(rune, "blackboard", bb);
+                        }
+                        Token(bb, native::MethodId::AssignBlackboardFloat, {String("all_side"), &all_side_val});
+                    }
                 }
             }
         }
@@ -1679,10 +2146,19 @@ end)
         SetValue(input, "stageInfo", stage);
     }
 
-    void PopulateGameMode(Object* input, Object* player, std::int32_t side) {
+    void PopulateGameMode(Object* input, Object* player, std::int32_t side,
+                          const CooperateSideBuild* coop_my_build = nullptr,
+                          const CooperateSideBuild* coop_partner_build = nullptr) {
         auto* type = Type("Torappu.Battle", "GameModeMeta");
         auto* mode = New(type, false);
-        if (IsRoguelikeMode()) {
+        bool allow_manual_tick = false;
+        if (IsCooperateMode() && coop_my_build != nullptr && coop_partner_build != nullptr) {
+            runtime->SetField(mode, "modeType",
+                runtime->GetStaticField<std::uint8_t>(
+                    Type("Torappu.Battle", "GameModeMeta+GameModeType"), "COOPERATE"));
+            SetReference(mode, "extraData", CreateCooperateInput(*coop_my_build, *coop_partner_build));
+            allow_manual_tick = true;
+        } else if (IsRoguelikeMode()) {
             auto* roguelike = CreateRoguelikeInput(input, player);
             const char* mode_name = configuration.sandbox.enabled
                 ? configuration.sandbox.game_mode.c_str()
@@ -1699,7 +2175,7 @@ end)
             SetReference(mode, "extraData", nullptr);
         }
         runtime->SetField(mode, "isDeterministic", true);
-        runtime->SetField(mode, "allowManualTick", false);
+        runtime->SetField(mode, "allowManualTick", allow_manual_tick);
         runtime->SetField(mode, "playerSide", side);
         const auto optional_mode = runtime->ConstructNullableValue(
             runtime->FieldClass(runtime->GetObjectClass(input), "gameModeMeta"), mode);
@@ -1830,6 +2306,9 @@ end)
         }
         step = "configure_boxes";
         ConfigureBoxes(level);
+        if (IsCooperateMode()) {
+            InjectCooperateSharedEndTiles(level);
+        }
 
         engine::BattleHookBus::Instance().ResetAllListeners(runtime);
 
@@ -1842,24 +2321,6 @@ end)
             engine::CustomRuntime::Instance().PreparePreConvert(*runtime, *parsed_manifest, level);
         }
 
-        step = "create_operators";
-        const std::size_t custom_op_count = parsed_manifest ? parsed_manifest->operators.size() : 0;
-        auto* characters = Keep(runtime->NewArray(Type("Torappu", "AdvancedCharacterInst"),
-            configuration.operators.size() + custom_op_count));
-        for (std::size_t index = 0; index < configuration.operators.size(); ++index) {
-            runtime->ArraySetValue(characters, index, CreateOperator(configuration.operators[index],
-                static_cast<std::int32_t>(index + 1)));
-        }
-        if (parsed_manifest) {
-            for (std::size_t cidx = 0; cidx < custom_op_count; ++cidx) {
-                const std::size_t slot = configuration.operators.size() + cidx;
-                runtime->ArraySetValue(characters, slot,
-                    CreateCustomOperator(parsed_manifest->operators[cidx],
-                        static_cast<std::int32_t>(slot + 1)));
-            }
-        }
-
-        step = "convert_battle_player_data";
         auto difficulty = configuration.difficulty;
         auto side = Enum("Torappu", "PlayerSide", "DEFAULT", "Torappu.Common");
         bool is_memory = false;
@@ -1877,8 +2338,39 @@ end)
                 throw std::runtime_error("Original game tag was not prepared: " + tag_name);
             }
         }
+
         Object* player = nullptr;
-        if (IsAutoChessMode()) {
+        std::vector<CooperateSideBuild> coop_builds;
+        const CooperateSideBuild* coop_my_build = nullptr;
+        const CooperateSideBuild* coop_partner_build = nullptr;
+
+        if (IsCooperateMode()) {
+            step = "convert_cooperate_player_data_list";
+            const auto& coop = configuration.sandbox.cooperate;
+            const auto side_a = Enum("Torappu", "PlayerSide", "SIDE_A", "Torappu.Common");
+            const auto side_b = Enum("Torappu", "PlayerSide", "SIDE_B", "Torappu.Common");
+            const bool is_side_b = (coop.player_side == 2);
+            const std::vector<CooperateSideSpec> specs = {
+                CooperateSideSpec{
+                    side_a,
+                    is_side_b ? std::string_view(coop.partner_uid) : std::string_view(coop.player_uid),
+                    is_side_b ? &coop.partner_operators : &configuration.operators,
+                    /*append_manifest_ops=*/false,
+                },
+                CooperateSideSpec{
+                    side_b,
+                    is_side_b ? std::string_view(coop.player_uid) : std::string_view(coop.partner_uid),
+                    is_side_b ? &configuration.operators : &coop.partner_operators,
+                    /*append_manifest_ops=*/false,
+                },
+            };
+            coop_builds = BuildCooperatePlayerDataList(specs, parsed_manifest, level, difficulty,
+                                                       submit_predefined_slots);
+            side = is_side_b ? side_b : side_a;
+            coop_my_build = is_side_b ? &coop_builds[1] : &coop_builds[0];
+            coop_partner_build = is_side_b ? &coop_builds[0] : &coop_builds[1];
+            player = coop_my_build->player_data;
+        } else if (IsAutoChessMode()) {
             step = "create_autochess_empty_player_data";
             player = New(Type("Torappu.Battle", "BattlePlayerData"));
             runtime->SetField(player, "playerSide", side);
@@ -1887,6 +2379,23 @@ end)
             SetReference(player, "tokens",
                          Keep(runtime->NewArray(Type("Torappu.Battle", "BattleCharacterData"), 0)));
         } else {
+            step = "create_operators";
+            const std::size_t custom_op_count = parsed_manifest ? parsed_manifest->operators.size() : 0;
+            auto* characters = Keep(runtime->NewArray(Type("Torappu", "AdvancedCharacterInst"),
+                configuration.operators.size() + custom_op_count));
+            for (std::size_t index = 0; index < configuration.operators.size(); ++index) {
+                runtime->ArraySetValue(characters, index, CreateOperator(configuration.operators[index],
+                    static_cast<std::int32_t>(index + 1)));
+            }
+            if (parsed_manifest) {
+                for (std::size_t cidx = 0; cidx < custom_op_count; ++cidx) {
+                    const std::size_t slot = configuration.operators.size() + cidx;
+                    runtime->ArraySetValue(characters, slot,
+                        CreateCustomOperator(parsed_manifest->operators[cidx],
+                            static_cast<std::int32_t>(slot + 1)));
+                }
+            }
+            step = "convert_battle_player_data";
             player = Keep(Static(Type("Torappu.Battle", "BattleDataConverter"),
                 "ConvertToBattlePlayerData", {characters, level, &difficulty, nullptr,
                     &is_memory, &side, &reset_ids, &submit_predefined_slots}));
@@ -1903,7 +2412,13 @@ end)
         SetText(input, "battleId", "arkstudio-local-" + record_identity + "-" + std::to_string(session_number));
         SetReference(input, "levelData", level);
         auto* players = NewField(input, "playerDataList");
-        Call(players, "Add", {player});
+        if (IsCooperateMode()) {
+            for (const auto& build : coop_builds) {
+                Call(players, "Add", {build.player_data});
+            }
+        } else {
+            Call(players, "Add", {player});
+        }
         SetReference(input, "playerDataList", players);
         runtime->SetField(input, "difficulty", difficulty);
         runtime->SetField(input, "isPractise", configuration.sandbox.enabled ? configuration.sandbox.is_practise : true);
@@ -1911,7 +2426,20 @@ end)
             Enum("Torappu.Battle.UI", "BattleSysMenuStyle", "NO_REWARD"));
         runtime->SetField(input, "uploadBattleLog", false);
 
-        if (IsAutoChessMode()) {
+        if (IsCooperateMode()) {
+            const auto& coop = configuration.sandbox.cooperate;
+            step = "populate_cooperate_act_meta";
+            auto* act_meta = NewField(input, "actMeta", false);
+            SetText(act_meta, "activityId", coop.activity_id);
+            runtime->SetField(act_meta, "overrideBattleFinish", false);
+            runtime->SetField(act_meta, "backAsHomeAct", false);
+            auto* bundle = New(Type("Torappu", "DataBundle"));
+            Token(bundle, native::MethodId::DataBundleSetString, {String("actId"), String(coop.activity_id)});
+            bool is_match = false;
+            Token(bundle, native::MethodId::DataBundleSetBool, {String("is_match"), &is_match});
+            SetReference(act_meta, "meta", bundle);
+            SetValue(input, "actMeta", act_meta);
+        } else if (IsAutoChessMode()) {
             const auto& ac = configuration.sandbox.autochess;
             step = "populate_autochess_meta_and_multiscene";
             auto* act_meta = NewField(input, "actMeta", false);
@@ -1936,7 +2464,7 @@ end)
 
         step = "populate_game_mode";
         PopulateBattleStage(input);
-        PopulateGameMode(input, player, side);
+        PopulateGameMode(input, player, side, coop_my_build, coop_partner_build);
         step = "populate_runes";
         PopulateRunes(input, level);
         step = "bind_battle_input";
@@ -2391,6 +2919,11 @@ end)
         } else {
             engine::BattleHookBus::Instance().SetAutoChessOverride(false, "");
         }
+        if (IsCooperateMode()) {
+            EnsureCooperateEnvironment();
+        } else {
+            engine::BattleHookBus::Instance().SetCooperateOverride(false);
+        }
         presentation_complete = false;
         failure_confirmation_ready = false;
         random_targets_confirmed = false;
@@ -2471,6 +3004,11 @@ end)
 
     void PollPresentationComplete() {
         if (presentation_complete) return;
+        if (IsCooperateMode() && engine::BattleHookBus::Instance().CooperateFinishBypassed()) {
+            presentation_complete = true;
+            step = "original_battle_presentation_complete";
+            return;
+        }
         il2cpp::RootScope scope(*runtime);
         auto* values = scope.Hold(Token(lua_environment, native::MethodId::ExecuteLuaString,
                                         {presentation_query, lua_chunk_name, nullptr}));
@@ -2662,6 +3200,7 @@ end)
         case 3: {
             if (IsAlive(pool_root)) break;
             StopAutoChessServiceIfActive();
+            StopCooperateServiceIfActive();
             engine::BattleHookBus::Instance().ResetAllListeners(runtime);
             auto* in_out = Instance("Torappu.Battle", "BattleInOut");
             Token(in_out, native::MethodId::ClearBattleInOut);
@@ -2734,6 +3273,42 @@ end)
     }
 
     void TickInput() {
+        if (IsCooperateMode()) {
+            switch (input_step) {
+            case 0:
+                StartCooperateServiceAndUi();
+                ++input_step;
+                break;
+            case 1:
+                step = "wait_cooperate_service_and_ui";
+                if (CooperateServiceAndUiReady()) {
+                    ++input_step;
+                }
+                break;
+            case 2:
+                step = "construct_configured_original_battle_input";
+                BuildInput();
+                ++input_step;
+                break;
+            case 3:
+                PrepareBattleServices();
+                ++input_step;
+                break;
+            case 4:
+                BeginResourceGather();
+                ++input_step;
+                break;
+            case 5:
+                if (!gather_running || ResourceGatherFinished()) {
+                    PreloadResourcesAndLoadMap();
+                    ++input_step;
+                }
+                break;
+            default:
+                throw std::runtime_error("Invalid Cooperate battle input preparation phase");
+            }
+            return;
+        }
         if (IsAutoChessMode()) {
             switch (input_step) {
             case 0:
@@ -3131,6 +3706,7 @@ void BattleStartup::Shutdown() {
     if (impl_->runtime == nullptr) {
         return;
     }
+    impl_->StopCooperateServiceIfActive();
     engine::BattleHookBus::Instance().ShutdownAllListeners(impl_->runtime);
     ShutdownFrameCapture(impl_->runtime);
     impl_->UnloadExternalBundles();

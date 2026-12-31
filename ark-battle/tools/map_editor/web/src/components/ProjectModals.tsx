@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Check, ChevronDown, Loader2, Search, X } from "lucide-react";
+import { AlertCircle, Loader2, Search, X } from "lucide-react";
 import { surfaceThumbUrl } from "../api/client";
 import {
   CAMERA_MODE_OPTIONS,
@@ -13,7 +13,9 @@ import { useCatalogStore } from "../store/catalogStore";
 import { useProjectStore } from "../store/projectStore";
 import { useSessionStore } from "../store/sessionStore";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import type { StageCatalogItem } from "../types/catalog";
 import type { CameraModeType, SurfaceSlotKey, VisionModeType } from "../types/project";
+import { OfficialStagePicker } from "./OfficialStagePicker";
 
 export function ProjectModals() {
   const modal = useWorkspaceStore((s) => s.modal);
@@ -22,10 +24,7 @@ export function ProjectModals() {
   const surfaces = useCatalogStore((s) => s.surfaces);
   const savedProjects = useCatalogStore((s) => s.savedProjects);
   const templates = useCatalogStore((s) => s.templates);
-  const stagesCatalog = useCatalogStore((s) => s.stagesCatalog);
-  const stagesLoading = useCatalogStore((s) => s.stagesLoading);
   const importLoading = useSessionStore((s) => s.importLoading);
-  const ensureStagesCatalog = useCatalogStore((s) => s.ensureStagesCatalog);
   const surfacePickerTarget = useWorkspaceStore((s) => s.surfacePickerTarget);
 
   const createNewProject = useSessionStore((s) => s.createNewProject);
@@ -46,21 +45,11 @@ export function ProjectModals() {
   const [newCamLevel, setNewCamLevel] = useState(2);
   const [newVisMode, setNewVisMode] = useState<VisionModeType>("none");
 
-  // Import stage form (searchable filterable dropdown)
+  // Import stage form
   const [selectedStageId, setSelectedStageId] = useState("");
-  const [stageSearch, setStageSearch] = useState("");
-  const [stageCat, setStageCat] = useState("全部");
-  const [stageDropdownOpen, setStageDropdownOpen] = useState(true);
+  const [selectedStageObj, setSelectedStageObj] = useState<StageCatalogItem | null>(null);
   const [importTheme, setImportTheme] = useState("");
   const [importName, setImportName] = useState("");
-
-  useEffect(() => {
-    if (modal === "import") {
-      void ensureStagesCatalog().catch((err: unknown) => {
-        showToast(`官方关卡列表加载失败：${err instanceof Error ? err.message : String(err)}`, "err");
-      });
-    }
-  }, [modal, ensureStagesCatalog, showToast]);
 
   useEffect(() => {
     if (!modal) return;
@@ -86,24 +75,6 @@ export function ProjectModals() {
       setImportName("");
     }
   };
-
-  const selectedStageObj = useMemo(() => {
-    if (!selectedStageId) return null;
-    return (
-      stagesCatalog.find((s) => s.stage_id === selectedStageId || s.code.toLowerCase() === selectedStageId.toLowerCase()) ||
-      null
-    );
-  }, [stagesCatalog, selectedStageId]);
-
-  const filteredStages = useMemo(() => {
-    const q = stageSearch.trim().toLowerCase();
-    return stagesCatalog.filter((s) => {
-      if (stageCat !== "全部" && s.category !== stageCat) return false;
-      if (!q) return true;
-      const hay = `${s.code} ${s.name} ${s.activity_name} ${s.stage_id} ${s.code}·${s.name}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [stagesCatalog, stageSearch, stageCat]);
 
   // Surface picker filters
   const [surfQuery, setSurfQuery] = useState("");
@@ -388,174 +359,24 @@ export function ProjectModals() {
           </div>
 
           <div className="p-4 space-y-3 text-xs overflow-y-auto flex-1">
-            {/* Searchable Filterable Stage Selector */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-slate-300 font-medium">选择官方关卡（关卡编号 · 关卡名）</label>
-                <span className="text-[11px] text-slate-500">
-                  {stagesLoading ? "正在载入关卡列表…" : `共 ${stagesCatalog.length} 个可玩关卡`}
-                </span>
-              </div>
-
-              {/* Selected Trigger Button */}
-              <button
-                type="button"
-                onClick={() => setStageDropdownOpen((v) => !v)}
-                className="w-full flex items-center justify-between gap-2 bg-[#0b0f17] hover:bg-[#0e1420] border border-[#2a3952] hover:border-sky-500/70 rounded-lg px-3 py-2 text-left cursor-pointer transition-colors"
-              >
-                <div className="min-w-0 flex items-center gap-2">
-                  {selectedStageObj ? (
-                    <>
-                      <span
-                        className={`font-semibold shrink-0 ${
-                          selectedStageObj.category === "危机合约" ? "text-amber-300" : "text-sky-300"
-                        }`}
-                      >
-                        {selectedStageObj.code}
-                      </span>
-                      <span className="text-slate-500">·</span>
-                      <span className="text-slate-100 font-medium truncate">{selectedStageObj.name}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] shrink-0 ${
-                          selectedStageObj.category === "危机合约"
-                            ? "bg-amber-500/20 text-amber-200 border border-amber-400/40"
-                            : "bg-[#182336] text-slate-300"
-                        }`}
-                      >
-                        {selectedStageObj.activity_name}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-slate-300">{selectedStageId || "请选择要导入的官方关卡…"}</span>
-                  )}
-                </div>
-                <ChevronDown
-                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${stageDropdownOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-
-              {/* Filterable Dropdown Panel */}
-              {stageDropdownOpen && (
-                <div className="rounded-lg border border-[#2a3952] bg-[#0b1019] overflow-hidden">
-                  <div className="p-2 border-b border-[#1d283b] space-y-2 bg-[#0e1522]">
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" />
-                      <input
-                        value={stageSearch}
-                        onChange={(e) => setStageSearch(e.target.value)}
-                        placeholder="输入关卡编号、关卡名或活动名筛选（如 HS-8、荒芜广场、授法、1-7）…"
-                        className="w-full bg-[#090d14] border border-[#26354d] rounded-md pl-8 pr-7 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-500"
-                        autoFocus
-                      />
-                      {stageSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setStageSearch("")}
-                          className="absolute right-2 top-2 text-slate-500 hover:text-slate-200 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1">
-                      {["全部", "主线", "活动", "集成战略", "危机合约", "剿灭", "物资", "保全"].map((cat) => (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => setStageCat(cat)}
-                          className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
-                            stageCat === cat
-                              ? cat === "危机合约"
-                                ? "bg-amber-500/25 text-amber-200 border border-amber-400/50"
-                                : "bg-sky-500/25 text-sky-200 border border-sky-500/50"
-                              : "bg-[#141d2c] text-slate-400 hover:text-slate-200 border border-transparent"
-                          }`}
-                        >
-                          {cat}
-                        </button>
-                      ))}
-                      <span className="ml-auto text-[10px] text-slate-500 tabular-nums">
-                        匹配 {filteredStages.length} 关
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="max-h-56 overflow-y-auto divide-y divide-[#172030]">
-                    {stagesLoading ? (
-                      <div className="py-8 flex items-center justify-center gap-2 text-slate-400">
-                        <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
-                        <span>正在加载官方关卡列表…</span>
-                      </div>
-                    ) : filteredStages.length === 0 ? (
-                      <div className="py-6 text-center text-slate-500">
-                        未找到匹配的官方关卡，请尝试更换关键字或分类
-                      </div>
-                    ) : (
-                      <>
-                        {filteredStages.slice(0, 120).map((st) => {
-                          const isSel = selectedStageObj?.stage_id === st.stage_id || selectedStageId === st.stage_id;
-                          const isCrisis = st.category === "危机合约";
-                          return (
-                            <button
-                              key={st.stage_id}
-                              type="button"
-                              onClick={() => {
-                                setSelectedStageId(st.stage_id);
-                              }}
-                              onDoubleClick={() => {
-                                setSelectedStageId(st.stage_id);
-                                void handleImportStage(st.stage_id);
-                              }}
-                              className={`w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
-                                isSel
-                                  ? "bg-sky-500/20 text-white"
-                                  : "hover:bg-[#152033] text-slate-200"
-                              }`}
-                            >
-                              <div className="min-w-0 flex items-center gap-1.5">
-                                {isSel ? (
-                                  <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                                ) : (
-                                  <span className="w-3.5 shrink-0" />
-                                )}
-                                <span
-                                  className={`font-semibold shrink-0 ${
-                                    isCrisis ? "text-amber-300" : "text-sky-300"
-                                  }`}
-                                >
-                                  {st.code}
-                                </span>
-                                <span className="text-slate-500">·</span>
-                                <span className="truncate">{st.name}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="text-[10px] text-slate-400 max-w-[130px] truncate">
-                                  {st.activity_name}
-                                </span>
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[10px] ${
-                                    isCrisis
-                                      ? "bg-amber-500/20 text-amber-200 border border-amber-400/40"
-                                      : "bg-[#162032] text-slate-400"
-                                  }`}
-                                >
-                                  {st.category}
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                        {filteredStages.length > 120 && (
-                          <div className="px-3 py-2 text-center text-[11px] text-slate-500 bg-[#0d131f]">
-                            仅展示前 120 项，请输入更精确的编号、关卡名或活动名继续筛选
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Shared Searchable Filterable Official Stage Selector */}
+            <OfficialStagePicker
+              value={selectedStageId}
+              onChange={(st) => {
+                setSelectedStageId(st.stage_id);
+                setSelectedStageObj(st);
+              }}
+              onDoubleClickStage={(st) => {
+                setSelectedStageId(st.stage_id);
+                setSelectedStageObj(st);
+                void handleImportStage(st.stage_id);
+              }}
+              disabled={importLoading}
+              defaultOpen
+              autoFocusSearch
+              placeholder="请选择要导入的官方关卡…"
+              onError={(msg) => showToast(`官方关卡列表加载失败：${msg}`, "err")}
+            />
 
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div>

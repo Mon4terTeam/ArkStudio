@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   Ban,
   Check,
+  ChevronDown,
+  ChevronRight,
   Code2,
   Coins,
   Copy,
@@ -15,6 +17,7 @@ import {
   Package,
   Play,
   RefreshCw,
+  RotateCcw,
   Search,
   Shield,
   Sliders,
@@ -30,6 +33,7 @@ import {
   type AutoChessBandItem,
   type AutoChessBanPlanResponse,
   type AutoChessBondItem,
+  type AutoChessBossItem,
   type AutoChessCatalogResponse,
   type AutoChessDiyCandidateItem,
   type AutoChessDiySelection,
@@ -37,11 +41,15 @@ import {
   type AutoChessRemoteInspectResponse,
   type AutoChessRemotePackSummary,
   type AutoChessRemoteRoomConfig,
+  type AutoChessRoundDifficultyEntry,
   type AutoChessStatusResponse,
   type MountPlanResponse,
   type PackSummaryItem,
+  type PackTrustChallenge,
 } from "../api/client";
 import { AutoChessMapPreview } from "./AutoChessMapPreview";
+import { ExtensionPackPicker, type ConcurrentEpScope } from "./ExtensionPackPicker";
+import { PackTrustModal } from "./PackTrustModal";
 import { usePlatformRouter } from "../shell/router";
 import { useSessionStore } from "../store/sessionStore";
 
@@ -61,19 +69,106 @@ function stripRichTags(text: string): string {
     .replace(/<\/?>|<[@$][^>]*>/g, "");
 }
 
+function formatCustomDiyTooltip(cand: AutoChessDiyCandidateItem): string {
+  const lines = ["自制干员 · 开局自动挂载所需机制与资源"];
+  if (cand.requires && cand.requires.length > 0) {
+    lines.push(`所需依赖：${cand.requires.join("、")}`);
+  }
+  return lines.join("\n");
+}
+
 function randomSeed(): number {
   return Math.floor(Math.random() * 900000) + 1000;
 }
 
 type PlayRole = "solo" | "host" | "join";
-type RightTab = "band" | "ban" | "diy" | "squad";
+type RightTab = "band" | "ban" | "diy" | "squad" | "rules";
 type BanMode = "standard" | "custom" | "none";
 
 const REMOTE_ADDR_STORAGE_KEY = "arkstudio.autochess.remote_addr";
 const REMOTE_NICK_STORAGE_KEY = "arkstudio.autochess.remote_nick";
 
+const DEFAULT_FALLBACK_ROUND_GOLD = [4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 12, 12, 12, 12, 12];
+const ROUND_NUMBERS_15 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+
+function cleanFloat(n: number, digits = 4): number {
+  const f = 10 ** digits;
+  const r = Math.round(n * f) / f;
+  return Object.is(r, -0) ? 0 : r;
+}
+
+function formatHpCompact(hp: number): string {
+  const v = Math.max(0, Math.round(hp));
+  if (v >= 100000000) {
+    return `${cleanFloat(v / 100000000, 2)}亿`;
+  }
+  if (v >= 10000) {
+    return `${cleanFloat(v / 10000, 2)}万`;
+  }
+  return v.toLocaleString("zh-CN");
+}
+
+function getCatalogDefaultRoundGold(cat: AutoChessCatalogResponse | null): number[] {
+  if (Array.isArray(cat?.default_round_gold) && cat.default_round_gold.length > 0) {
+    const src = cat.default_round_gold.map((x) => {
+      const n = Number(x);
+      return Number.isFinite(n) ? Math.max(0, Math.min(500, Math.round(n))) : 12;
+    });
+    const out: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      out.push(src[i] ?? src[src.length - 1] ?? DEFAULT_FALLBACK_ROUND_GOLD[i] ?? 12);
+    }
+    return out;
+  }
+  const balGold = (cat?.default_balance?.round_base_gold as Record<string, unknown> | undefined)
+    ?.default as Record<string, unknown> | undefined;
+  if (balGold && typeof balGold === "object") {
+    const out: number[] = [];
+    let found = false;
+    for (let r = 1; r <= 15; r++) {
+      const raw = balGold[String(r)];
+      const n = Number(raw);
+      if (raw !== undefined && Number.isFinite(n)) {
+        found = true;
+        out.push(Math.max(0, Math.min(500, Math.round(n))));
+      } else {
+        out.push(DEFAULT_FALLBACK_ROUND_GOLD[r - 1] ?? 12);
+      }
+    }
+    if (found) return out;
+  }
+  return [...DEFAULT_FALLBACK_ROUND_GOLD];
+}
+
+function getCatalogDefaultDifficultyCurve(
+  cat: AutoChessCatalogResponse | null
+): Record<string, AutoChessRoundDifficultyEntry> {
+  const out: Record<string, AutoChessRoundDifficultyEntry> = {};
+  const src = cat?.default_difficulty_curve;
+  for (const r of ROUND_NUMBERS_15) {
+    const key = String(r);
+    const entry = src?.[key];
+    if (entry && typeof entry === "object") {
+      const hp = Number(entry.hp);
+      const atk = Number(entry.atk);
+      const aspd = Number(entry.aspd);
+      const mspd = Number(entry.mspd);
+      out[key] = {
+        hp: Number.isFinite(hp) ? cleanFloat(Math.max(0.05, Math.min(100, hp)), 4) : 1,
+        atk: Number.isFinite(atk) ? cleanFloat(Math.max(0.05, Math.min(100, atk)), 4) : 1,
+        aspd: Number.isFinite(aspd) ? cleanFloat(Math.max(-90, Math.min(500, aspd)), 2) : 0,
+        mspd: Number.isFinite(mspd) ? cleanFloat(Math.max(-0.9, Math.min(5, mspd)), 4) : 0,
+      };
+    } else {
+      out[key] = { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+    }
+  }
+  return out;
+}
+
 interface CustomRulesConfig {
   enabled: boolean;
+  // 经济与商店
   bonus_gold: number;
   round_gold_override: number | null;
   round_gold_curve: number[] | null;
@@ -82,14 +177,27 @@ interface CustomRulesConfig {
   refresh_price_override: number | null;
   free_upgrade: boolean;
   start_shop_level: number;
+  // 盟约与阵容
   remove_bond_layer_cap: boolean;
   bond_layer_multiplier: number;
   bond_threshold_delta: number;
   char_merge_count: number | null;
   extra_deploy_limit: number;
+  // 耐久与最终 Boss
   bonus_hp: number;
   god_mode_no_hp_loss: boolean;
   boss_hp_scale: number;
+  hidden_boss_hp_scale: number | null;
+  boss_hp_override: number | null;
+  hidden_boss_hp_override: number | null;
+  boss_hp_overrides: Record<string, number> | null;
+  // 每波次敌人难度曲线 (R1..R15)
+  round_difficulty_curve: Record<string, AutoChessRoundDifficultyEntry> | null;
+  // 每波次隐藏分 / 槽位容量 (R1..R15)
+  wave_score_scale: number;
+  round_wave_score_scales: Record<string, number> | null;
+  min_replaced_enemy_count: number | null;
+  max_replaced_enemy_count: number | null;
 }
 
 const DEFAULT_CUSTOM_RULES: CustomRulesConfig = {
@@ -110,6 +218,15 @@ const DEFAULT_CUSTOM_RULES: CustomRulesConfig = {
   bonus_hp: 0,
   god_mode_no_hp_loss: false,
   boss_hp_scale: 1,
+  hidden_boss_hp_scale: null,
+  boss_hp_override: null,
+  hidden_boss_hp_override: null,
+  boss_hp_overrides: null,
+  round_difficulty_curve: null,
+  wave_score_scale: 1,
+  round_wave_score_scales: null,
+  min_replaced_enemy_count: null,
+  max_replaced_enemy_count: null,
 };
 
 function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRulesConfig {
@@ -120,15 +237,97 @@ function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRules
     if (!Number.isFinite(n)) return null;
     return Math.max(min, Math.min(max, Math.round(n)));
   };
+  const parseOptFloat = (v: unknown, min: number, max: number, digits = 4): number | null => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    return cleanFloat(Math.max(min, Math.min(max, n)), digits);
+  };
+
   let curve: number[] | null = null;
   if (Array.isArray(raw.round_gold_curve) && raw.round_gold_curve.length > 0) {
     const nums = raw.round_gold_curve
-      .map((x) => Math.max(0, Math.round(Number(x))))
+      .slice(0, 30)
+      .map((x) => Math.max(0, Math.min(500, Math.round(Number(x)))))
       .filter((n) => Number.isFinite(n));
     if (nums.length > 0) curve = nums;
   }
+
+  let bossHpOverrides: Record<string, number> | null = null;
+  if (
+    raw.boss_hp_overrides &&
+    typeof raw.boss_hp_overrides === "object" &&
+    !Array.isArray(raw.boss_hp_overrides)
+  ) {
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(raw.boss_hp_overrides as Record<string, unknown>)) {
+      const key = k.trim();
+      const val = parseOptInt(v, 1, 2147483647);
+      if (key && val !== null) out[key] = val;
+    }
+    if (Object.keys(out).length > 0) bossHpOverrides = out;
+  }
+
+  let roundDifficultyCurve: Record<string, AutoChessRoundDifficultyEntry> | null = null;
+  if (
+    raw.round_difficulty_curve &&
+    typeof raw.round_difficulty_curve === "object" &&
+    !Array.isArray(raw.round_difficulty_curve)
+  ) {
+    const entries: [number, AutoChessRoundDifficultyEntry][] = [];
+    for (const [k, v] of Object.entries(raw.round_difficulty_curve as Record<string, unknown>)) {
+      const r = parseInt(k, 10);
+      if (!Number.isFinite(r) || r < 1 || r > 30) continue;
+      if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+      const obj = v as Record<string, unknown>;
+      const hpRaw = Number(obj.hp);
+      const atkRaw = Number(obj.atk);
+      const aspdRaw = Number(obj.aspd);
+      const mspdRaw = Number(obj.mspd);
+      entries.push([
+        r,
+        {
+          hp: Number.isFinite(hpRaw) ? cleanFloat(Math.max(0.05, Math.min(100, hpRaw)), 4) : 1,
+          atk: Number.isFinite(atkRaw) ? cleanFloat(Math.max(0.05, Math.min(100, atkRaw)), 4) : 1,
+          aspd: Number.isFinite(aspdRaw) ? cleanFloat(Math.max(-90, Math.min(500, aspdRaw)), 2) : 0,
+          mspd: Number.isFinite(mspdRaw) ? cleanFloat(Math.max(-0.9, Math.min(5, mspdRaw)), 4) : 0,
+        },
+      ]);
+    }
+    if (entries.length > 0) {
+      entries.sort((a, b) => a[0] - b[0]);
+      roundDifficultyCurve = {};
+      for (const [r, entry] of entries) {
+        roundDifficultyCurve[String(r)] = entry;
+      }
+    }
+  }
+
+  let roundWaveScoreScales: Record<string, number> | null = null;
+  if (
+    raw.round_wave_score_scales &&
+    typeof raw.round_wave_score_scales === "object" &&
+    !Array.isArray(raw.round_wave_score_scales)
+  ) {
+    const entries: [number, number][] = [];
+    for (const [k, v] of Object.entries(raw.round_wave_score_scales as Record<string, unknown>)) {
+      const r = parseInt(k, 10);
+      if (!Number.isFinite(r) || r < 1 || r > 30) continue;
+      const val = parseOptFloat(v, 0.1, 20, 4);
+      if (val !== null) entries.push([r, val]);
+    }
+    if (entries.length > 0) {
+      entries.sort((a, b) => a[0] - b[0]);
+      roundWaveScoreScales = {};
+      for (const [r, val] of entries) {
+        roundWaveScoreScales[String(r)] = val;
+      }
+    }
+  }
+
   const multRaw = Number(raw.bond_layer_multiplier ?? 1);
   const bossRaw = Number(raw.boss_hp_scale ?? 1);
+  const waveScaleRaw = Number(raw.wave_score_scale ?? 1);
   return {
     enabled: Boolean(raw.enabled),
     bonus_gold: Math.max(-50, Math.min(500, Math.round(Number(raw.bonus_gold ?? 0) || 0))),
@@ -140,13 +339,26 @@ function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRules
     free_upgrade: Boolean(raw.free_upgrade),
     start_shop_level: Math.max(1, Math.min(6, Math.round(Number(raw.start_shop_level ?? 1) || 1))),
     remove_bond_layer_cap: Boolean(raw.remove_bond_layer_cap),
-    bond_layer_multiplier: Number.isFinite(multRaw) ? Math.max(0.1, Math.min(20, multRaw)) : 1,
+    bond_layer_multiplier: Number.isFinite(multRaw)
+      ? cleanFloat(Math.max(0.1, Math.min(20, multRaw)), 4)
+      : 1,
     bond_threshold_delta: Math.max(-3, Math.min(3, Math.round(Number(raw.bond_threshold_delta ?? 0) || 0))),
     char_merge_count: parseOptInt(raw.char_merge_count, 2, 6),
     extra_deploy_limit: Math.max(-5, Math.min(24, Math.round(Number(raw.extra_deploy_limit ?? 0) || 0))),
     bonus_hp: Math.max(-24, Math.min(500, Math.round(Number(raw.bonus_hp ?? 0) || 0))),
     god_mode_no_hp_loss: Boolean(raw.god_mode_no_hp_loss),
-    boss_hp_scale: Number.isFinite(bossRaw) ? Math.max(0.05, Math.min(20, bossRaw)) : 1,
+    boss_hp_scale: Number.isFinite(bossRaw) ? cleanFloat(Math.max(0.05, Math.min(20, bossRaw)), 4) : 1,
+    hidden_boss_hp_scale: parseOptFloat(raw.hidden_boss_hp_scale, 0.05, 20, 4),
+    boss_hp_override: parseOptInt(raw.boss_hp_override, 1, 2147483647),
+    hidden_boss_hp_override: parseOptInt(raw.hidden_boss_hp_override, 1, 2147483647),
+    boss_hp_overrides: bossHpOverrides,
+    round_difficulty_curve: roundDifficultyCurve,
+    wave_score_scale: Number.isFinite(waveScaleRaw)
+      ? cleanFloat(Math.max(0.1, Math.min(20, waveScaleRaw)), 4)
+      : 1,
+    round_wave_score_scales: roundWaveScoreScales,
+    min_replaced_enemy_count: parseOptInt(raw.min_replaced_enemy_count, 1, 50),
+    max_replaced_enemy_count: parseOptInt(raw.max_replaced_enemy_count, 1, 50),
   };
 }
 
@@ -165,7 +377,7 @@ function summarizeCustomRules(raw?: Record<string, unknown> | null): string[] {
   else if (c.refresh_price_override !== null) tags.push(`刷新 ${c.refresh_price_override} 金`);
   if (c.free_upgrade) tags.push("免费升本");
   if (c.start_shop_level > 1) tags.push(`初始 Lv.${c.start_shop_level}`);
-  if (c.remove_bond_layer_cap) tags.push("取消叠层上限");
+  if (c.remove_bond_layer_cap) tags.push("无限叠层");
   if (c.bond_layer_multiplier !== 1) tags.push(`叠层 ×${c.bond_layer_multiplier}`);
   if (c.bond_threshold_delta !== 0) {
     tags.push(`盟约人数 ${c.bond_threshold_delta > 0 ? "+" : ""}${c.bond_threshold_delta}`);
@@ -176,11 +388,31 @@ function summarizeCustomRules(raw?: Record<string, unknown> | null): string[] {
   }
   if (c.bonus_hp !== 0) tags.push(`耐久 ${c.bonus_hp > 0 ? "+" : ""}${c.bonus_hp}`);
   if (c.god_mode_no_hp_loss) tags.push("不扣耐久");
-  if (c.boss_hp_scale !== 1) tags.push(`Boss 血量 ×${c.boss_hp_scale}`);
+  if (c.boss_hp_scale !== 1) tags.push(`领袖血量 ×${c.boss_hp_scale}`);
+  if (c.hidden_boss_hp_scale !== null) tags.push(`隐秘血量 ×${c.hidden_boss_hp_scale}`);
+  if (c.boss_hp_override !== null) tags.push(`领袖基础 ${formatHpCompact(c.boss_hp_override)}`);
+  if (c.hidden_boss_hp_override !== null) tags.push(`隐秘基础 ${formatHpCompact(c.hidden_boss_hp_override)}`);
+  if (c.boss_hp_overrides && Object.keys(c.boss_hp_overrides).length > 0) {
+    tags.push(`指定领袖血量 (${Object.keys(c.boss_hp_overrides).length})`);
+  }
+  if (c.round_difficulty_curve && Object.keys(c.round_difficulty_curve).length > 0) {
+    tags.push("自定义波次难度曲线");
+  }
+  if (c.wave_score_scale !== 1) tags.push(`波次隐藏分 ×${c.wave_score_scale}`);
+  if (c.round_wave_score_scales && Object.keys(c.round_wave_score_scales).length > 0) {
+    tags.push(`分波次隐藏分 (${Object.keys(c.round_wave_score_scales).length}波)`);
+  }
+  if (c.min_replaced_enemy_count !== null && c.max_replaced_enemy_count !== null) {
+    tags.push(`单槽出怪 ${c.min_replaced_enemy_count}~${c.max_replaced_enemy_count}`);
+  } else if (c.min_replaced_enemy_count !== null) {
+    tags.push(`单槽出怪 ≥${c.min_replaced_enemy_count}`);
+  } else if (c.max_replaced_enemy_count !== null) {
+    tags.push(`单槽出怪 ≤${c.max_replaced_enemy_count}`);
+  }
   return tags;
 }
 
-function serializeCustomRulesJson(c: CustomRulesConfig): string {
+function serializeCustomRulesObject(c: CustomRulesConfig): Record<string, unknown> {
   const out: Record<string, unknown> = { enabled: c.enabled };
   if (c.round_gold_override !== null) out.round_gold_override = c.round_gold_override;
   if (c.round_gold_curve && c.round_gold_curve.length > 0) out.round_gold_curve = c.round_gold_curve;
@@ -198,10 +430,29 @@ function serializeCustomRulesJson(c: CustomRulesConfig): string {
   if (c.bonus_hp !== 0) out.bonus_hp = c.bonus_hp;
   if (c.god_mode_no_hp_loss) out.god_mode_no_hp_loss = true;
   if (c.boss_hp_scale !== 1) out.boss_hp_scale = c.boss_hp_scale;
-  return JSON.stringify(out, null, 2);
+  if (c.hidden_boss_hp_scale !== null) out.hidden_boss_hp_scale = c.hidden_boss_hp_scale;
+  if (c.boss_hp_override !== null) out.boss_hp_override = c.boss_hp_override;
+  if (c.hidden_boss_hp_override !== null) out.hidden_boss_hp_override = c.hidden_boss_hp_override;
+  if (c.boss_hp_overrides && Object.keys(c.boss_hp_overrides).length > 0) {
+    out.boss_hp_overrides = c.boss_hp_overrides;
+  }
+  if (c.round_difficulty_curve && Object.keys(c.round_difficulty_curve).length > 0) {
+    out.round_difficulty_curve = c.round_difficulty_curve;
+  }
+  if (c.wave_score_scale !== 1) out.wave_score_scale = c.wave_score_scale;
+  if (c.round_wave_score_scales && Object.keys(c.round_wave_score_scales).length > 0) {
+    out.round_wave_score_scales = c.round_wave_score_scales;
+  }
+  if (c.min_replaced_enemy_count !== null) out.min_replaced_enemy_count = c.min_replaced_enemy_count;
+  if (c.max_replaced_enemy_count !== null) out.max_replaced_enemy_count = c.max_replaced_enemy_count;
+  return out;
 }
 
-function hasNonDefaultCustomRule(c: CustomRulesConfig): boolean {
+function serializeCustomRulesJson(c: CustomRulesConfig): string {
+  return JSON.stringify(serializeCustomRulesObject(c), null, 2);
+}
+
+function hasCustomRuleOverrides(c: CustomRulesConfig): boolean {
   return (
     c.bonus_gold !== DEFAULT_CUSTOM_RULES.bonus_gold ||
     c.round_gold_override !== DEFAULT_CUSTOM_RULES.round_gold_override ||
@@ -218,7 +469,16 @@ function hasNonDefaultCustomRule(c: CustomRulesConfig): boolean {
     c.extra_deploy_limit !== DEFAULT_CUSTOM_RULES.extra_deploy_limit ||
     c.bonus_hp !== DEFAULT_CUSTOM_RULES.bonus_hp ||
     c.god_mode_no_hp_loss !== DEFAULT_CUSTOM_RULES.god_mode_no_hp_loss ||
-    c.boss_hp_scale !== DEFAULT_CUSTOM_RULES.boss_hp_scale
+    c.boss_hp_scale !== DEFAULT_CUSTOM_RULES.boss_hp_scale ||
+    c.hidden_boss_hp_scale !== null ||
+    c.boss_hp_override !== null ||
+    c.hidden_boss_hp_override !== null ||
+    (c.boss_hp_overrides !== null && Object.keys(c.boss_hp_overrides).length > 0) ||
+    (c.round_difficulty_curve !== null && Object.keys(c.round_difficulty_curve).length > 0) ||
+    c.wave_score_scale !== DEFAULT_CUSTOM_RULES.wave_score_scale ||
+    (c.round_wave_score_scales !== null && Object.keys(c.round_wave_score_scales).length > 0) ||
+    c.min_replaced_enemy_count !== null ||
+    c.max_replaced_enemy_count !== null
   );
 }
 
@@ -231,6 +491,7 @@ interface NumericRuleInputProps {
   max: number;
   placeholder?: string;
   disabled?: boolean;
+  className?: string;
   onCommit: (val: number | null) => void;
 }
 
@@ -243,6 +504,7 @@ const NumericRuleInput: React.FC<NumericRuleInputProps> = ({
   max,
   placeholder,
   disabled = false,
+  className,
   onCommit,
 }) => {
   const [draft, setDraft] = useState<string>(value === null ? "" : String(value));
@@ -322,7 +584,10 @@ const NumericRuleInput: React.FC<NumericRuleInputProps> = ({
       }}
       onChange={handleChange}
       onBlur={handleBlur}
-      className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-45"
+      className={
+        className ??
+        "w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-45"
+      }
     />
   );
 };
@@ -373,13 +638,7 @@ export const AutoChessView: React.FC = () => {
   const [remoteDiyOverlay, setRemoteDiyOverlay] = useState<AutoChessDiyCandidateItem[] | null>(null);
 
   // Security confirmation modal state before downloading/loading any untrusted remote packs
-  const [packWarningModal, setPackWarningModal] = useState<{
-    mode: "pre_join" | "mid_lobby";
-    roomAddress: string;
-    packs: AutoChessRemotePackSummary[];
-    fingerprint: string;
-  } | null>(null);
-  const [packRiskAck, setPackRiskAck] = useState(false);
+  const [packTrustChallenge, setPackTrustChallenge] = useState<PackTrustChallenge | null>(null);
 
   const [stageId, setStageId] = useState("act3autochess_m01");
   const [bandId, setBandId] = useState("band_amiya");
@@ -420,6 +679,9 @@ export const AutoChessView: React.FC = () => {
   const [rulesJsonText, setRulesJsonText] = useState(() => serializeCustomRulesJson(DEFAULT_CUSTOM_RULES));
   const [rulesJsonDirty, setRulesJsonDirty] = useState(false);
   const [rulesJsonError, setRulesJsonError] = useState<string | null>(null);
+  const [showDifficultySection, setShowDifficultySection] = useState(false);
+  const [showWaveScoreSection, setShowWaveScoreSection] = useState(false);
+  const [showRemoteRulesJson, setShowRemoteRulesJson] = useState(false);
 
   const patchCustomRules = useCallback((patch: Partial<CustomRulesConfig>) => {
     setCustomRules((prev) => {
@@ -453,7 +715,7 @@ export const AutoChessView: React.FC = () => {
           return { ok: false, error: "必须是 JSON 对象" };
         }
         const next = normalizeCustomRules(parsed as Record<string, unknown>);
-        if (autoEnableIfNonDefault && !wasEnabled && !next.enabled && hasNonDefaultCustomRule(next)) {
+        if (autoEnableIfNonDefault && !wasEnabled && !next.enabled && hasCustomRuleOverrides(next)) {
           next.enabled = true;
         }
         return { ok: true, rules: next };
@@ -466,8 +728,9 @@ export const AutoChessView: React.FC = () => {
 
   // Unified Pack selection (`ark-pack-v1`)
   const [availablePacks, setAvailablePacks] = useState<PackSummaryItem[]>([]);
+  const [packsLoading, setPacksLoading] = useState(false);
   const [selectedPackIds, setSelectedPackIds] = useState<string[]>([]);
-  const [concurrentEpScope, setConcurrentEpScope] = useState<"enemies" | "all">("enemies");
+  const [concurrentEpScope, setConcurrentEpScope] = useState<ConcurrentEpScope>("enemies");
   const [packMountPlan, setPackMountPlan] = useState<MountPlanResponse | null>(null);
 
   // Advanced JSON overrides
@@ -574,8 +837,18 @@ export const AutoChessView: React.FC = () => {
           setCustomBannedBonds(rc.banned_bond_ids);
           setCustomBanInitialized(true);
         }
-        if (Array.isArray(rc?.pack_ids)) setSelectedPackIds(rc.pack_ids);
-        if (rc?.ep_rules?.scope === "all" || rc?.ep_rules?.scope === "enemies") {
+        const rcWithExplicit = rc as (AutoChessRemoteRoomConfig & { explicit_pack_ids?: string[] }) | undefined;
+        if (Array.isArray(rcWithExplicit?.explicit_pack_ids)) {
+          setSelectedPackIds(rcWithExplicit.explicit_pack_ids);
+        } else if (Array.isArray(rc?.pack_ids)) {
+          setSelectedPackIds(rc.pack_ids.filter((id) => !id.startsWith("unit.")));
+        }
+        if (
+          rc?.ep_rules?.scope === "all" ||
+          rc?.ep_rules?.scope === "enemies" ||
+          rc?.ep_rules?.scope === "allies" ||
+          rc?.ep_rules?.scope === "none"
+        ) {
           setConcurrentEpScope(rc.ep_rules.scope);
         }
         if (rc?.sandbox_overrides) {
@@ -639,15 +912,20 @@ export const AutoChessView: React.FC = () => {
   }, [hydrateFromStatus, showToast]);
 
   const loadAvailablePacks = useCallback(async () => {
+    setPacksLoading(true);
     try {
-      const res = await editorApi.fetchPacks({ mode: "autochess" });
+      const res = await editorApi.fetchPacks({ mode: "autochess", exclude_kinds: ["unit"] });
       // Show AutoChess mode mods & opt-in mechanics (exclude individual unit manifests)
       const list = (res.packs || []).filter(
-        (p) => p.kind === "mode_mod" || p.kind === "mechanic" || p.contribution_keys.includes("autochess")
+        (p) =>
+          p.kind !== "unit" &&
+          (p.kind === "mode_mod" || p.kind === "mechanic" || p.contribution_keys.includes("autochess"))
       );
       setAvailablePacks(list);
     } catch {
       /* optional pack discovery */
+    } finally {
+      setPacksLoading(false);
     }
   }, []);
 
@@ -657,28 +935,12 @@ export const AutoChessView: React.FC = () => {
     void pollStatus();
   }, [loadCatalog, loadAvailablePacks, pollStatus]);
 
-  // Live dependency & conflict resolution + catalog overlay refresh whenever selectedPackIds changes
+  // Live catalog overlay refresh whenever selectedPackIds changes
   const packSelectionKey = selectedPackIds.join(",");
   useEffect(() => {
     if (versionId) {
       void loadCatalog(versionId, selectedPackIds, true);
     }
-    if (selectedPackIds.length === 0) {
-      setPackMountPlan(null);
-      return;
-    }
-    let cancelled = false;
-    void editorApi
-      .resolvePacks({ mode: "autochess", pack_ids: selectedPackIds })
-      .then((res) => {
-        if (!cancelled) setPackMountPlan(res);
-      })
-      .catch(() => {
-        if (!cancelled) setPackMountPlan(null);
-      });
-    return () => {
-      cancelled = true;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [packSelectionKey]);
 
@@ -724,14 +986,13 @@ export const AutoChessView: React.FC = () => {
     status?.remote?.state === "awaiting_pack_trust" ? status.remote.pack_fingerprint || "changed" : "";
   useEffect(() => {
     if (!awaitingTrustFp || !status?.remote || leavingRef.current) return;
-    setPackWarningModal((prev) => {
-      if (prev && prev.mode === "mid_lobby" && prev.fingerprint === awaitingTrustFp) return prev;
-      setPackRiskAck(false);
+    setPackTrustChallenge((prev) => {
+      if (prev && prev.isMidLobbyChange && prev.packFingerprint === awaitingTrustFp) return prev;
       return {
-        mode: "mid_lobby",
         roomAddress: status.remote!.room_address,
-        packs: status.remote!.synced_packs || [],
-        fingerprint: awaitingTrustFp,
+        packFingerprint: awaitingTrustFp,
+        packSummaries: status.remote!.synced_packs || [],
+        isMidLobbyChange: true,
       };
     });
   }, [awaitingTrustFp, status?.remote]);
@@ -943,18 +1204,36 @@ export const AutoChessView: React.FC = () => {
     [catalog?.bands, bandId]
   );
 
+  const customDiyCount = useMemo(
+    () => activeDiyCandidates.filter((c) => Boolean(c.is_custom_unit)).length,
+    [activeDiyCandidates]
+  );
+
+  useEffect(() => {
+    if (diyBondFilter === "CUSTOM" && customDiyCount === 0) {
+      setDiyBondFilter("ALL");
+    }
+  }, [diyBondFilter, customDiyCount]);
+
   const filteredDiyCandidates = useMemo(() => {
     const list = activeDiyCandidates;
     const q = diySearch.trim().toLowerCase();
     return list.filter((c) => {
+      if (diyBondFilter === "CUSTOM" && !c.is_custom_unit) return false;
       if (diyBondFilter === "SYS" && !c.is_system_custom) return false;
-      if (diyBondFilter !== "ALL" && diyBondFilter !== "SYS" && !c.bond_ids.includes(diyBondFilter)) {
+      if (
+        diyBondFilter !== "ALL" &&
+        diyBondFilter !== "SYS" &&
+        diyBondFilter !== "CUSTOM" &&
+        !c.bond_ids.includes(diyBondFilter)
+      ) {
         return false;
       }
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
         c.char_id.toLowerCase().includes(q) ||
+        Boolean(c.pack_id && c.pack_id.toLowerCase().includes(q)) ||
         c.bond_ids.some((b) => (bondMap.get(b)?.name || b).toLowerCase().includes(q))
       );
     });
@@ -1137,6 +1416,20 @@ export const AutoChessView: React.FC = () => {
     showToast("已应用规则 JSON", "ok");
   };
 
+  const handleFormatRulesJson = () => {
+    try {
+      const parsed = JSON.parse(rulesJsonText || "{}");
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        setRulesJsonError("必须是 JSON 对象");
+        return;
+      }
+      setRulesJsonText(JSON.stringify(parsed, null, 2));
+      setRulesJsonError(null);
+    } catch (e) {
+      setRulesJsonError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const handleToggleRulesMode = () => {
     if (!rulesJsonMode) {
       setRulesJsonText(serializeCustomRulesJson(customRules));
@@ -1175,6 +1468,209 @@ export const AutoChessView: React.FC = () => {
     patchCustomRules({ enabled: checked });
   };
 
+  const defaultRoundGold = useMemo(() => getCatalogDefaultRoundGold(catalog), [catalog]);
+  const defaultDifficultyCurve = useMemo(() => getCatalogDefaultDifficultyCurve(catalog), [catalog]);
+  const visibleRulePresets = useMemo(
+    () => (catalog?.presets ?? []).filter((p) => p.id !== "unlimited_stack"),
+    [catalog?.presets]
+  );
+
+  const bossNameMap = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const b of catalog?.bosses ?? []) {
+      m.set(b.boss_id, b.name);
+    }
+    return m;
+  }, [catalog?.bosses]);
+
+  const getBossBaseHp = useCallback(
+    (boss: AutoChessBossItem | undefined): number | null => {
+      if (!boss || !boss.blood_by_mode) return null;
+      const byMode = boss.blood_by_mode;
+      const val =
+        byMode[modeId] ??
+        byMode["mode_single_20"] ??
+        byMode["mode_multi_abyss"] ??
+        byMode["mode_single_1"] ??
+        Object.values(byMode)[0];
+      return typeof val === "number" && Number.isFinite(val) && val > 0 ? val : null;
+    },
+    [modeId]
+  );
+
+  const r14BossPreview = useMemo(() => {
+    const picked = bossId ? normalBosses.find((b) => b.boss_id === bossId) : undefined;
+    const pickedBase = getBossBaseHp(picked);
+    const baseValues = normalBosses
+      .map((b) => getBossBaseHp(b))
+      .filter((v): v is number => v !== null);
+    const minBase = baseValues.length > 0 ? Math.min(...baseValues) : null;
+    const maxBase = baseValues.length > 0 ? Math.max(...baseValues) : null;
+    const placeholder = pickedBase
+      ? `原版 ${formatHpCompact(pickedBase)}`
+      : minBase !== null && maxBase !== null
+        ? minBase === maxBase
+          ? `原版 ${formatHpCompact(minBase)}`
+          : `原版约 ${formatHpCompact(Math.round((minBase + maxBase) / 2))}`
+        : "原版约 460万";
+
+    const scale = customRules.enabled ? customRules.boss_hp_scale : 1;
+    const globalOv = customRules.enabled ? customRules.boss_hp_override : null;
+    const perBossOv =
+      picked && customRules.enabled ? (customRules.boss_hp_overrides?.[picked.boss_id] ?? null) : null;
+    const clampHp = (v: number) => Math.min(2147483647, Math.max(1, Math.round(v)));
+    const multiSuffix = isMultiMode ? " · 多人×人数" : "";
+
+    let summary: string;
+    if (picked && pickedBase !== null) {
+      const rawBase = perBossOv ?? globalOv ?? pickedBase;
+      const eff = clampHp(rawBase * scale);
+      summary =
+        eff !== pickedBase
+          ? `${picked.name}：单人 ${formatHpCompact(eff)}（原版 ${formatHpCompact(pickedBase)}）${multiSuffix}`
+          : `${picked.name}：单人 ${formatHpCompact(eff)}${multiSuffix}`;
+    } else if (globalOv !== null) {
+      const eff = clampHp(globalOv * scale);
+      summary = `常规领袖：单人 ${formatHpCompact(eff)}${multiSuffix}`;
+    } else if (minBase !== null && maxBase !== null) {
+      const minE = clampHp(minBase * scale);
+      const maxE = clampHp(maxBase * scale);
+      summary = `随机常规领袖：单人 ${
+        minE === maxE ? formatHpCompact(minE) : `${formatHpCompact(minE)} ~ ${formatHpCompact(maxE)}`
+      }${multiSuffix}`;
+    } else {
+      summary = `常规领袖：按当前模式基准${multiSuffix}`;
+    }
+    return { placeholder, summary };
+  }, [bossId, normalBosses, getBossBaseHp, customRules, isMultiMode]);
+
+  const r15BossPreview = useMemo(() => {
+    const picked = hiddenBossId ? hiddenBosses.find((b) => b.boss_id === hiddenBossId) : undefined;
+    const pickedBase = getBossBaseHp(picked);
+    const baseValues = hiddenBosses
+      .map((b) => getBossBaseHp(b))
+      .filter((v): v is number => v !== null);
+    const minBase = baseValues.length > 0 ? Math.min(...baseValues) : null;
+    const maxBase = baseValues.length > 0 ? Math.max(...baseValues) : null;
+    const placeholder = pickedBase
+      ? `原版 ${formatHpCompact(pickedBase)}`
+      : minBase !== null && maxBase !== null
+        ? minBase === maxBase
+          ? `原版 ${formatHpCompact(minBase)}`
+          : `原版约 ${formatHpCompact(Math.round((minBase + maxBase) / 2))}`
+        : "原版约 1408万";
+
+    const scale = customRules.enabled
+      ? (customRules.hidden_boss_hp_scale ?? customRules.boss_hp_scale)
+      : 1;
+    const globalOv = customRules.enabled ? customRules.hidden_boss_hp_override : null;
+    const perBossOv =
+      picked && customRules.enabled ? (customRules.boss_hp_overrides?.[picked.boss_id] ?? null) : null;
+    const clampHp = (v: number) => Math.min(2147483647, Math.max(1, Math.round(v)));
+    const multiSuffix = isMultiMode ? " · 多人×人数" : "";
+
+    let summary: string;
+    if (picked && pickedBase !== null) {
+      const rawBase = perBossOv ?? globalOv ?? pickedBase;
+      const eff = clampHp(rawBase * scale);
+      summary =
+        eff !== pickedBase
+          ? `${picked.name}：单人 ${formatHpCompact(eff)}（原版 ${formatHpCompact(pickedBase)}）${multiSuffix}`
+          : `${picked.name}：单人 ${formatHpCompact(eff)}${multiSuffix}`;
+    } else if (globalOv !== null) {
+      const eff = clampHp(globalOv * scale);
+      summary = `隐秘核心：单人 ${formatHpCompact(eff)}${multiSuffix}`;
+    } else if (minBase !== null && maxBase !== null) {
+      const minE = clampHp(minBase * scale);
+      const maxE = clampHp(maxBase * scale);
+      summary = `随机隐秘核心：单人 ${
+        minE === maxE ? formatHpCompact(minE) : `${formatHpCompact(minE)} ~ ${formatHpCompact(maxE)}`
+      }${multiSuffix}`;
+    } else {
+      summary = `隐秘核心：按当前模式基准${multiSuffix}`;
+    }
+    return { placeholder, summary };
+  }, [hiddenBossId, hiddenBosses, getBossBaseHp, customRules, isMultiMode]);
+
+  const remoteCustomRules = useMemo(
+    () => normalizeCustomRules(effectiveRemoteConfig?.sandbox_overrides),
+    [effectiveRemoteConfig?.sandbox_overrides]
+  );
+
+  const localCustomRuleTags = useMemo(
+    () => summarizeCustomRules(customRules as unknown as Record<string, unknown>),
+    [customRules]
+  );
+
+  const remoteCustomRuleTags = useMemo(
+    () => summarizeCustomRules(effectiveRemoteConfig?.sandbox_overrides),
+    [effectiveRemoteConfig?.sandbox_overrides]
+  );
+
+  const effectiveCustomRulesEnabled = isJoinRole ? remoteCustomRules.enabled : customRules.enabled;
+  const effectiveCustomRuleTags = isJoinRole ? remoteCustomRuleTags : localCustomRuleTags;
+
+  const updateRoundGoldCell = (idx: number, val: number) => {
+    const base =
+      customRules.round_gold_curve && customRules.round_gold_curve.length > 0
+        ? [...customRules.round_gold_curve]
+        : [...defaultRoundGold];
+    while (base.length <= idx) {
+      base.push(defaultRoundGold[base.length] ?? base[base.length - 1] ?? 12);
+    }
+    base[idx] = Math.max(0, Math.min(500, Math.round(val)));
+    editCustomRule({ round_gold_curve: base, round_gold_override: null });
+  };
+
+  const updateDifficultyCell = (round: number, patch: Partial<AutoChessRoundDifficultyEntry>) => {
+    const next: Record<string, AutoChessRoundDifficultyEntry> = {};
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const src = customRules.round_difficulty_curve?.[rk] ??
+        defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      next[rk] = { ...src };
+    }
+    const key = String(round);
+    next[key] = { ...next[key], ...patch };
+    editCustomRule({ round_difficulty_curve: next });
+  };
+
+  const loadDefaultDifficultyCurve = () => {
+    const next: Record<string, AutoChessRoundDifficultyEntry> = {};
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      next[rk] = { ...(defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 }) };
+    }
+    editCustomRule({ round_difficulty_curve: next });
+    showToast("已载入当前版本默认难度曲线", "info");
+  };
+
+  const scaleDifficultyCurve = (field: "hp" | "atk", factor: number) => {
+    const next: Record<string, AutoChessRoundDifficultyEntry> = {};
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const src = customRules.round_difficulty_curve?.[rk] ??
+        defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      next[rk] = {
+        ...src,
+        [field]: cleanFloat(Math.max(0.05, Math.min(100, src[field] * factor)), 2),
+      };
+    }
+    editCustomRule({ round_difficulty_curve: next });
+  };
+
+  const updateRoundWaveScoreScale = (round: number, val: number | null) => {
+    const rk = String(round);
+    const next: Record<string, number> = { ...(customRules.round_wave_score_scales ?? {}) };
+    if (val === null) {
+      delete next[rk];
+      patchCustomRules({ round_wave_score_scales: Object.keys(next).length > 0 ? next : null });
+      return;
+    }
+    next[rk] = cleanFloat(Math.max(0.1, Math.min(20, val)), 4);
+    editCustomRule({ round_wave_score_scales: next });
+  };
+
   const bannedCoreCount = useMemo(
     () => (catalog?.bonds ?? []).filter((b) => b.is_power && effectiveBannedBonds.has(b.bond_id)).length,
     [catalog?.bonds, effectiveBannedBonds]
@@ -1195,6 +1691,36 @@ export const AutoChessView: React.FC = () => {
       }),
     [diySelections, diyCandidateMap, isBondListBanned]
   );
+
+  // Live dependency & conflict resolution for both explicit packs and implicit custom DIY units
+  const diyOpIds = useMemo(
+    () => Array.from(new Set(validDiySelections.map((d) => d.char_id))).sort(),
+    [validDiySelections]
+  );
+  const diyOpIdsKey = diyOpIds.join(",");
+  useEffect(() => {
+    if (selectedPackIds.length === 0 && diyOpIds.length === 0) {
+      setPackMountPlan(null);
+      return;
+    }
+    let cancelled = false;
+    void editorApi
+      .resolvePacks({
+        mode: "autochess",
+        pack_ids: selectedPackIds,
+        operator_ids: diyOpIds,
+      })
+      .then((res) => {
+        if (!cancelled) setPackMountPlan(res);
+      })
+      .catch(() => {
+        if (!cancelled) setPackMountPlan(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packSelectionKey, diyOpIdsKey]);
 
   const buildLaunchPayload = (opts?: { silent?: boolean }) => {
     let effectiveCustomRules = customRules;
@@ -1273,12 +1799,12 @@ export const AutoChessView: React.FC = () => {
       diy_selections: validDiySelections,
       squad_overrides: Object.keys(squadOverrides).length > 0 ? squadOverrides : undefined,
       pack_ids: selectedPackIds.length > 0 ? selectedPackIds : undefined,
-      ep_rules: selectedPackIds.includes("mech.concurrent_ep")
-        ? { scope: concurrentEpScope }
-        : undefined,
-      sandbox_overrides: {
-        ...effectiveCustomRules,
-      },
+      ep_rules:
+        selectedPackIds.includes("mech.concurrent_ep") ||
+        Boolean(packMountPlan?.pack_ids?.includes("mech.concurrent_ep"))
+          ? { scope: concurrentEpScope }
+          : undefined,
+      sandbox_overrides: serializeCustomRulesObject(effectiveCustomRules),
       rule_overrides: parsedRules,
       client_overrides: parsedClient,
     };
@@ -1420,10 +1946,10 @@ export const AutoChessView: React.FC = () => {
   const openPackTrustModalFromError = (err: unknown, fallbackAddr: string): boolean => {
     if (err instanceof ApiError && err.errorCode === "PACK_TRUST_REQUIRED") {
       const data = err.data || {};
-      const packs = Array.isArray(data.pack_summaries)
+      const packSummaries = Array.isArray(data.pack_summaries)
         ? (data.pack_summaries as AutoChessRemotePackSummary[])
         : (remoteInspect?.pack_summaries ?? []);
-      const fingerprint =
+      const packFingerprint =
         typeof data.pack_fingerprint === "string"
           ? data.pack_fingerprint
           : (remoteInspect?.pack_fingerprint ?? "");
@@ -1431,12 +1957,11 @@ export const AutoChessView: React.FC = () => {
         typeof data.room_address === "string" && data.room_address
           ? data.room_address
           : remoteInspect?.room_address || fallbackAddr;
-      setPackRiskAck(false);
-      setPackWarningModal({
-        mode: "pre_join",
+      setPackTrustChallenge({
         roomAddress,
-        packs,
-        fingerprint,
+        packFingerprint,
+        packSummaries,
+        isMidLobbyChange: false,
       });
       return true;
     }
@@ -1504,12 +2029,11 @@ export const AutoChessView: React.FC = () => {
       setRemoteInspect(insp);
       setRemoteDiyOverlay(insp.diy_candidates_overlay ?? null);
       if (insp.requires_pack_trust) {
-        setPackRiskAck(false);
-        setPackWarningModal({
-          mode: "pre_join",
+        setPackTrustChallenge({
           roomAddress: insp.room_address,
-          packs: insp.pack_summaries || [],
-          fingerprint: insp.pack_fingerprint || "",
+          packFingerprint: insp.pack_fingerprint || "",
+          packSummaries: insp.pack_summaries || [],
+          isMidLobbyChange: false,
         });
         setLaunching(false);
         return;
@@ -1530,20 +2054,19 @@ export const AutoChessView: React.FC = () => {
   };
 
   const handleConfirmPackWarning = async () => {
-    if (!packWarningModal || !packRiskAck) return;
-    const modal = packWarningModal;
-    setPackWarningModal(null);
-    setPackRiskAck(false);
-    if (modal.mode === "pre_join") {
+    if (!packTrustChallenge) return;
+    const challenge = packTrustChallenge;
+    setPackTrustChallenge(null);
+    if (!challenge.isMidLobbyChange) {
       const addr = remoteAddress.trim();
       const nick = joinNickName.trim() || "队友";
-      await executeJoinRemote(addr, nick, true, modal.fingerprint);
+      await executeJoinRemote(addr, nick, true, challenge.packFingerprint);
       return;
     }
     setLaunching(true);
     try {
       const res = await editorApi.confirmRemoteAutoChessPacks({
-        trusted_pack_fingerprint: modal.fingerprint,
+        trusted_pack_fingerprint: challenge.packFingerprint,
       });
       wasRunningRef.current = Boolean(res.running);
       setStatus(res);
@@ -1556,10 +2079,9 @@ export const AutoChessView: React.FC = () => {
   };
 
   const handleCancelPackWarning = async () => {
-    const mode = packWarningModal?.mode;
-    setPackWarningModal(null);
-    setPackRiskAck(false);
-    if (mode === "mid_lobby") {
+    const isMidLobby = Boolean(packTrustChallenge?.isMidLobbyChange);
+    setPackTrustChallenge(null);
+    if (isMidLobby) {
       leavingRef.current = true;
       try {
         await handleLeaveRemote();
@@ -2627,9 +3149,9 @@ export const AutoChessView: React.FC = () => {
                   <span>
                     自选：{validDiySelections.length}/{diyLimit5 + diyLimit6}
                   </span>
-                  {customRules.enabled && (
+                  {effectiveCustomRulesEnabled && (
                     <span className="text-amber-300">
-                      规则覆盖：{summarizeCustomRules(customRules as unknown as Record<string, unknown>).length} 项
+                      规则覆盖：{effectiveCustomRuleTags.length} 项
                     </span>
                   )}
                 </div>
@@ -2637,14 +3159,14 @@ export const AutoChessView: React.FC = () => {
             </section>
           </div>
 
-          {/* Right: 4 Pre-Match Tabs (BAN / Band / DIY / Preset Squad) + Packs, Sandbox & Overrides */}
+          {/* Right: 5 Pre-Match Tabs (BAN / Band / DIY / Preset Squad / Custom Rules) + Packs & Advanced JSON */}
           <div className="lg:col-span-7 space-y-4">
             {/* Tab Bar */}
-            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#121926] border border-[#233044] text-xs">
+            <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-[#121926] border border-[#233044] text-[11px] xl:text-xs">
               <button
                 type="button"
                 onClick={() => setRightTab("ban")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
+                className={`h-9 px-1.5 rounded-lg font-medium flex items-center justify-center gap-1 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "ban"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
@@ -2652,7 +3174,7 @@ export const AutoChessView: React.FC = () => {
               >
                 <Ban className="w-3.5 h-3.5 shrink-0" />
                 <span>盟约禁用</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800/90 text-slate-300">
+                <span className="text-[10px] px-1 py-0.2 rounded bg-slate-800/90 text-slate-300 shrink-0">
                   {bannedCoreCount}+{bannedSubCount}
                 </span>
               </button>
@@ -2660,7 +3182,7 @@ export const AutoChessView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRightTab("band")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
+                className={`h-9 px-1.5 rounded-lg font-medium flex items-center justify-center gap-1 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "band"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
@@ -2673,7 +3195,7 @@ export const AutoChessView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRightTab("diy")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
+                className={`h-9 px-1.5 rounded-lg font-medium flex items-center justify-center gap-1 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "diy"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
@@ -2681,7 +3203,7 @@ export const AutoChessView: React.FC = () => {
               >
                 <Users className="w-3.5 h-3.5 shrink-0" />
                 <span>自选编队</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800/90 text-slate-300">
+                <span className="text-[10px] px-1 py-0.2 rounded bg-slate-800/90 text-slate-300 shrink-0">
                   {validDiySelections.length}/{diyLimit5 + diyLimit6}
                 </span>
               </button>
@@ -2689,7 +3211,7 @@ export const AutoChessView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRightTab("squad")}
-                className={`h-9 px-2 rounded-lg font-medium flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
+                className={`h-9 px-1.5 rounded-lg font-medium flex items-center justify-center gap-1 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
                   rightTab === "squad"
                     ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
                     : "text-slate-400 hover:text-slate-200"
@@ -2698,8 +3220,26 @@ export const AutoChessView: React.FC = () => {
                 <Sliders className="w-3.5 h-3.5 shrink-0" />
                 <span>预设调配</span>
                 {squadOverrideCount > 0 && (
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/25 text-sky-200">
+                  <span className="text-[10px] px-1 py-0.2 rounded bg-sky-500/25 text-sky-200 shrink-0">
                     {squadOverrideCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRightTab("rules")}
+                className={`h-9 px-1.5 rounded-lg font-medium flex items-center justify-center gap-1 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${
+                  rightTab === "rules"
+                    ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <Coins className="w-3.5 h-3.5 shrink-0" />
+                <span>自定义规则</span>
+                {effectiveCustomRulesEnabled && (
+                  <span className="text-[10px] px-1 py-0.2 rounded bg-amber-500/25 text-amber-200 shrink-0">
+                    {effectiveCustomRuleTags.length > 0 ? effectiveCustomRuleTags.length : "开"}
                   </span>
                 )}
               </button>
@@ -3186,7 +3726,7 @@ export const AutoChessView: React.FC = () => {
             {rightTab === "diy" && (
               <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-4">
                 <div className="text-xs text-slate-400">
-                  Ⅴ阶 / Ⅵ阶各限 2 名，按干员势力自动归属盟约。
+                  Ⅴ阶 / Ⅵ阶各限 2 名；支持选择自制干员（开局自动加载其机制与资源）。
                 </div>
 
                 {/* Selected DIY slots */}
@@ -3224,9 +3764,29 @@ export const AutoChessView: React.FC = () => {
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-1.5 min-w-0">
+                                    <img
+                                      src={
+                                        cand?.avatar_url ||
+                                        `/api/operators/avatar/${encodeURIComponent(sel.char_id)}`
+                                      }
+                                      alt={cand?.name || sel.char_id}
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                      }}
+                                      className="w-6 h-6 rounded object-cover border border-[#2a3b57] bg-[#0b1019] shrink-0"
+                                    />
                                     <span className="font-semibold text-slate-100 truncate">
                                       {cand?.name || sel.char_id}
                                     </span>
+                                    {cand?.is_custom_unit && (
+                                      <span
+                                        title={formatCustomDiyTooltip(cand)}
+                                        className="shrink-0 px-1 py-0.2 rounded bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-medium"
+                                      >
+                                        自制
+                                      </span>
+                                    )}
                                     {(cand?.bond_ids ?? []).map((bid) => (
                                       <span
                                         key={bid}
@@ -3306,7 +3866,7 @@ export const AutoChessView: React.FC = () => {
                       <input
                         value={diySearch}
                         onChange={(e) => setDiySearch(e.target.value)}
-                        placeholder="搜索 6★ 或原型干员名 / 盟约…"
+                        placeholder="搜索 6★ / 原型 / 自制干员名或盟约…"
                         className="w-full h-7 pl-8 pr-2.5 rounded bg-[#0c111b] border border-[#2a3952] text-xs text-slate-100"
                       />
                     </div>
@@ -3316,6 +3876,9 @@ export const AutoChessView: React.FC = () => {
                       className="h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-xs text-slate-200"
                     >
                       <option value="ALL">全部候选 ({activeDiyCandidates.length})</option>
+                      {customDiyCount > 0 && (
+                        <option value="CUSTOM">自制干员 ({customDiyCount})</option>
+                      )}
                       <option value="emptyShip">协防干员</option>
                       <option value="SYS">精英原型干员</option>
                       {coreBonds.map((b) => (
@@ -3343,7 +3906,27 @@ export const AutoChessView: React.FC = () => {
                           }`}
                         >
                           <div className="min-w-0 flex items-center gap-1.5">
+                            <img
+                              src={
+                                cand.avatar_url ||
+                                `/api/operators/avatar/${encodeURIComponent(cand.char_id)}`
+                              }
+                              alt={cand.name}
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                              className="w-7 h-7 rounded object-cover border border-[#2a3b57] bg-[#0b1019] shrink-0"
+                            />
                             <span className="font-medium text-slate-100 truncate">{cand.name}</span>
+                            {cand.is_custom_unit && (
+                              <span
+                                title={formatCustomDiyTooltip(cand)}
+                                className="shrink-0 px-1 py-0.2 rounded bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-medium"
+                              >
+                                自制
+                              </span>
+                            )}
                             {cand.custom_garrison_desc && (
                               <span
                                 title={`特质：${stripRichTags(cand.custom_garrison_desc)}${cand.custom_golden_garrison_desc ? `\n精锐：${stripRichTags(cand.custom_golden_garrison_desc)}` : ""}`}
@@ -3529,463 +4112,1172 @@ export const AutoChessView: React.FC = () => {
               </section>
             )}
 
-            {/* Packs, Sandbox Rules & Advanced JSON (Host / Solo only; in Join mode these are synced from Host) */}
-            {!isJoinRole && (
-              <>
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-              {/* Unified Pack Mount Picker (`ark-pack-v1`) */}
-              <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                    <Package className="w-3.5 h-3.5 text-sky-400" />
-                    <span>扩展包</span>
-                    {selectedPackIds.length > 0 && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-200">
-                        已选 {selectedPackIds.length}
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    title="刷新扩展包列表"
-                    onClick={() => void loadAvailablePacks()}
-                    className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>刷新</span>
-                  </button>
-                </div>
+            {/* TAB 5: 自定义规则 */}
+            {rightTab === "rules" && (
+              <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-4">
+                {isJoinRole ? (
+                  !effectiveRemoteConfig ? (
+                    <div className="p-4 rounded-lg bg-[#0b111c] border border-dashed border-[#263752] text-xs text-slate-400">
+                      请先在左侧输入房间地址并点击「读取」，同步房主自定义规则配置。
+                    </div>
+                  ) : (
+                    <div className="space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#1f2c42]">
+                        <div className="flex items-center gap-2">
+                          <Coins className="w-4 h-4 text-amber-400" />
+                          <span className="font-semibold text-slate-100">房主自定义规则</span>
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded border ${
+                              remoteCustomRules.enabled
+                                ? "bg-amber-500/20 border-amber-500/45 text-amber-200"
+                                : "bg-slate-800 border-slate-700 text-slate-400"
+                            }`}
+                          >
+                            {remoteCustomRules.enabled ? `已启用 · ${remoteCustomRuleTags.length} 项` : "原版规则"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-slate-400">由服务端同步（只读）</span>
+                          {remoteCustomRules.enabled && (
+                            <button
+                              type="button"
+                              onClick={() => setShowRemoteRulesJson((v) => !v)}
+                              className="h-6 px-2 rounded bg-[#0c111b] hover:bg-slate-800 border border-[#263650] text-[11px] text-slate-300 flex items-center gap-1 cursor-pointer"
+                            >
+                              <Code2 className="w-3 h-3" />
+                              <span>{showRemoteRulesJson ? "收起 JSON" : "查看 JSON"}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
 
-                {availablePacks.length === 0 ? (
-                  <div className="text-[11px] text-slate-500">暂无可用扩展包</div>
-                ) : (
-                  <div className="space-y-1.5">
-                    {availablePacks.map((pk) => {
-                      const checked = selectedPackIds.includes(pk.id);
-                      const isAutoDep =
-                        !checked && Boolean(packMountPlan?.auto_dependency_ids.includes(pk.id));
-                      return (
-                        <div
-                          key={pk.id}
-                          className={`p-2 rounded-lg border text-xs transition-colors space-y-2 ${
-                            checked
-                              ? "bg-sky-500/12 border-sky-400/55"
-                              : isAutoDep
-                                ? "bg-emerald-950/25 border-emerald-500/35"
-                                : "bg-[#0c111b] border-[#223047] hover:border-[#324666]"
-                          }`}
-                        >
-                          <label className="flex items-start gap-2 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => togglePackId(pk.id)}
-                              className="mt-0.5 accent-sky-500"
-                            />
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-medium text-slate-100">{pk.name}</span>
-                                <span className="text-[10px] px-1 rounded bg-slate-800 text-slate-400">
-                                  {pk.kind === "mechanic" ? "共享机制" : "玩法扩展"}
+                      {!remoteCustomRules.enabled ? (
+                        <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] text-slate-400">
+                          房主未启用自定义规则，本局按当前版本原版规则进行。
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {/* Active tags */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {remoteCustomRuleTags.length === 0 ? (
+                              <span className="text-slate-400">已启用自定义规则（全部保持原版默认值）</span>
+                            ) : (
+                              remoteCustomRuleTags.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[11px] text-amber-200"
+                                >
+                                  {tag}
                                 </span>
-                                {isAutoDep && (
-                                  <span className="text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-200">
-                                    自动依赖
+                              ))
+                            )}
+                          </div>
+
+                          {/* Round gold curve */}
+                          {remoteCustomRules.round_gold_curve && remoteCustomRules.round_gold_curve.length > 0 && (
+                            <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2">
+                              <div className="text-[11px] font-semibold text-slate-300">每回合资金曲线</div>
+                              <div className="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
+                                {remoteCustomRules.round_gold_curve.map((gold, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="px-2 py-1 rounded bg-[#111928] border border-[#24334b] flex items-center justify-between text-[11px] font-mono"
+                                  >
+                                    <span className="text-slate-400">R{idx + 1}</span>
+                                    <span className="text-amber-200">{gold}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Boss HP overrides */}
+                          {(remoteCustomRules.boss_hp_scale !== 1 ||
+                            remoteCustomRules.hidden_boss_hp_scale !== null ||
+                            remoteCustomRules.boss_hp_override !== null ||
+                            remoteCustomRules.hidden_boss_hp_override !== null ||
+                            (remoteCustomRules.boss_hp_overrides &&
+                              Object.keys(remoteCustomRules.boss_hp_overrides).length > 0)) && (
+                            <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2">
+                              <div className="text-[11px] font-semibold text-slate-300">最终 Boss 血量覆盖</div>
+                              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                                <div>
+                                  <span className="text-slate-400">常规领袖倍率：</span>
+                                  <span className="font-mono text-amber-200">
+                                    ×{remoteCustomRules.boss_hp_scale}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-slate-400">隐秘核心倍率：</span>
+                                  <span className="font-mono text-amber-200">
+                                    ×{remoteCustomRules.hidden_boss_hp_scale ?? remoteCustomRules.boss_hp_scale}
+                                  </span>
+                                </div>
+                                {remoteCustomRules.boss_hp_override !== null && (
+                                  <div>
+                                    <span className="text-slate-400">常规单人基础血量：</span>
+                                    <span className="font-mono text-amber-200">
+                                      {formatHpCompact(remoteCustomRules.boss_hp_override)}
+                                    </span>
+                                  </div>
+                                )}
+                                {remoteCustomRules.hidden_boss_hp_override !== null && (
+                                  <div>
+                                    <span className="text-slate-400">隐秘单人基础血量：</span>
+                                    <span className="font-mono text-amber-200">
+                                      {formatHpCompact(remoteCustomRules.hidden_boss_hp_override)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                              {remoteCustomRules.boss_hp_overrides &&
+                                Object.keys(remoteCustomRules.boss_hp_overrides).length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#1e2a3d]">
+                                    {Object.entries(remoteCustomRules.boss_hp_overrides).map(([bid, hp]) => (
+                                      <span
+                                        key={bid}
+                                        className="px-2 py-0.5 rounded bg-rose-950/35 border border-rose-500/35 text-[11px] text-rose-200"
+                                      >
+                                        {bossNameMap.get(bid) || bid}：{formatHpCompact(hp)}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                            </div>
+                          )}
+
+                          {/* Difficulty curve read-only table */}
+                          {remoteCustomRules.round_difficulty_curve &&
+                            Object.keys(remoteCustomRules.round_difficulty_curve).length > 0 && (
+                              <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2">
+                                <div className="text-[11px] font-semibold text-slate-300">
+                                  每波次敌人难度加成曲线
+                                </div>
+                                <div className="overflow-x-auto">
+                                  <table className="w-full text-[11px] font-mono border-collapse">
+                                    <thead>
+                                      <tr className="text-slate-400 border-b border-[#1f2c42]">
+                                        <th className="py-1 px-2 text-left font-medium">波次</th>
+                                        <th className="py-1 px-2 text-right font-medium">生命倍率</th>
+                                        <th className="py-1 px-2 text-right font-medium">攻击倍率</th>
+                                        <th className="py-1 px-2 text-right font-medium">攻速 (+)</th>
+                                        <th className="py-1 px-2 text-right font-medium">移速 (+%)</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {Object.entries(remoteCustomRules.round_difficulty_curve).map(([rk, entry]) => (
+                                        <tr key={rk} className="border-b border-[#162032] last:border-0">
+                                          <td className="py-1 px-2 text-slate-300">R{rk}</td>
+                                          <td className="py-1 px-2 text-right text-amber-200">×{entry.hp}</td>
+                                          <td className="py-1 px-2 text-right text-rose-200">×{entry.atk}</td>
+                                          <td className="py-1 px-2 text-right text-sky-200">
+                                            {entry.aspd >= 0 ? `+${entry.aspd}` : entry.aspd}
+                                          </td>
+                                          <td className="py-1 px-2 text-right text-emerald-200">
+                                            {entry.mspd >= 0 ? `+${cleanFloat(entry.mspd * 100, 2)}%` : `${cleanFloat(entry.mspd * 100, 2)}%`}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            )}
+
+                          {/* Wave hidden score / slot capacity read-only */}
+                          {(remoteCustomRules.wave_score_scale !== 1 ||
+                            remoteCustomRules.min_replaced_enemy_count !== null ||
+                            remoteCustomRules.max_replaced_enemy_count !== null ||
+                            (remoteCustomRules.round_wave_score_scales &&
+                              Object.keys(remoteCustomRules.round_wave_score_scales).length > 0)) && (
+                            <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2">
+                              <div className="text-[11px] font-semibold text-slate-300">
+                                每波次出怪隐藏分 / 槽位容量
+                              </div>
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                                <span>
+                                  <span className="text-slate-400">全局倍率：</span>
+                                  <span className="font-mono text-amber-200">
+                                    ×{remoteCustomRules.wave_score_scale}
+                                  </span>
+                                </span>
+                                {remoteCustomRules.min_replaced_enemy_count !== null && (
+                                  <span>
+                                    <span className="text-slate-400">单槽最少：</span>
+                                    <span className="font-mono text-slate-100">
+                                      {remoteCustomRules.min_replaced_enemy_count}
+                                    </span>
+                                  </span>
+                                )}
+                                {remoteCustomRules.max_replaced_enemy_count !== null && (
+                                  <span>
+                                    <span className="text-slate-400">单槽最多：</span>
+                                    <span className="font-mono text-slate-100">
+                                      {remoteCustomRules.max_replaced_enemy_count}
+                                    </span>
                                   </span>
                                 )}
                               </div>
-                              {pk.description && (
-                                <div className="text-[11px] text-slate-400 leading-snug">{pk.description}</div>
-                              )}
+                              {remoteCustomRules.round_wave_score_scales &&
+                                Object.keys(remoteCustomRules.round_wave_score_scales).length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#1e2a3d]">
+                                    {Object.entries(remoteCustomRules.round_wave_score_scales).map(([rk, sc]) => (
+                                      <span
+                                        key={rk}
+                                        className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-[11px] font-mono text-sky-100"
+                                      >
+                                        R{rk} ×{sc}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
                             </div>
-                          </label>
-                          {pk.id === "mech.concurrent_ep" && checked && (
-                            <div className="pl-5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2">
-                              <span className="text-[11px] text-slate-300">生效范围</span>
-                              <div className="flex items-center bg-[#090d16] border border-[#243249] rounded-md p-0.5 gap-0.5">
+                          )}
+
+                          {showRemoteRulesJson && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] text-slate-400">原始规则 JSON</span>
                                 <button
                                   type="button"
-                                  onClick={() => setConcurrentEpScope("enemies")}
-                                  className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                                    concurrentEpScope === "enemies"
-                                      ? "bg-sky-500/25 border border-sky-400/60 text-sky-100 font-medium"
-                                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                                  onClick={() =>
+                                    void copyText(serializeCustomRulesJson(remoteCustomRules), "房主规则 JSON")
+                                  }
+                                  className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer"
+                                >
+                                  复制 JSON
+                                </button>
+                              </div>
+                              <pre className="p-2.5 rounded bg-[#090e17] border border-[#24324a] font-mono text-[11px] text-slate-300 overflow-x-auto max-h-64">
+                                {serializeCustomRulesJson(remoteCustomRules)}
+                              </pre>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  <div className="space-y-3.5 text-xs">
+                    {/* Top Control Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1f2c42]">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={customRules.enabled}
+                            onChange={(e) => handleToggleRulesEnabled(e.target.checked)}
+                            className="accent-amber-500"
+                          />
+                          <span
+                            className={`text-xs font-semibold ${
+                              customRules.enabled ? "text-amber-200" : "text-slate-300"
+                            }`}
+                          >
+                            启用自定义规则
+                          </span>
+                        </label>
+                        {customRules.enabled ? (
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200">
+                            已修改 {localCustomRuleTags.length} 项
+                          </span>
+                        ) : hasCustomRuleOverrides(customRules) ? (
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">
+                            已配置（未启用）
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {visibleRulePresets.length > 0 && (
+                          <div className="flex items-center gap-1.5">
+                            {visibleRulePresets.map((p) => {
+                              const isActivePreset =
+                                !rulesJsonDirty &&
+                                serializeCustomRulesJson(customRules) ===
+                                  serializeCustomRulesJson(normalizeCustomRules(p.sandbox_overrides));
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  title={p.description}
+                                  onClick={() => applyPreset(p)}
+                                  className={`h-7 px-2.5 rounded border text-[11px] cursor-pointer transition-colors ${
+                                    isActivePreset
+                                      ? "bg-amber-500/20 border-amber-400/65 text-amber-200 font-medium"
+                                      : "bg-[#0c111b] hover:bg-[#162033] border-[#24324a] hover:border-amber-500/45 text-slate-300 hover:text-amber-200"
                                   }`}
                                 >
-                                  仅敌方（默认）
+                                  {p.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div className="flex items-center bg-[#090d16] border border-[#243249] rounded-md p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (rulesJsonMode) handleToggleRulesMode();
+                            }}
+                            className={`h-6 px-2.5 rounded text-[11px] transition-colors cursor-pointer ${
+                              !rulesJsonMode
+                                ? "bg-amber-500/20 border border-amber-400/55 text-amber-100 font-medium"
+                                : "text-slate-400 hover:text-slate-200 border border-transparent"
+                            }`}
+                          >
+                            可视化
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!rulesJsonMode) handleToggleRulesMode();
+                            }}
+                            className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1 transition-colors cursor-pointer ${
+                              rulesJsonMode
+                                ? "bg-sky-500/20 border border-sky-400/60 text-sky-100 font-medium"
+                                : "text-slate-400 hover:text-slate-200 border border-transparent"
+                            }`}
+                          >
+                            <Code2 className="w-3 h-3" />
+                            <span>纯 JSON</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {rulesJsonMode ? (
+                      <div className="space-y-2.5">
+                        <textarea
+                          rows={18}
+                          value={rulesJsonText}
+                          onChange={(e) => {
+                            setRulesJsonText(e.target.value);
+                            setRulesJsonDirty(true);
+                            setRulesJsonError(null);
+                          }}
+                          spellCheck={false}
+                          className="w-full p-3 rounded-lg bg-[#090e17] border border-[#2a3952] font-mono text-[11px] text-slate-200 leading-relaxed focus:outline-none focus:border-sky-400/70"
+                        />
+                        {rulesJsonError && (
+                          <div className="p-2.5 rounded-lg bg-rose-950/40 border border-rose-500/45 text-[11px] text-rose-200 flex items-center gap-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                            <span>{rulesJsonError}</span>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] text-slate-400">
+                            支持 round_gold_curve、boss_hp_override、hidden_boss_hp_scale、boss_hp_overrides、round_difficulty_curve、wave_score_scale、round_wave_score_scales 等全部字段
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => void copyText(rulesJsonText, "规则 JSON")}
+                              className="h-7 px-2.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 flex items-center gap-1 cursor-pointer"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>复制 JSON</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleFormatRulesJson}
+                              className="h-7 px-2.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer"
+                            >
+                              格式化
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleApplyRulesJson}
+                              className="h-7 px-3 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-[11px] text-amber-100 font-medium cursor-pointer"
+                            >
+                              应用 JSON
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        className={`space-y-3 transition-opacity ${
+                          customRules.enabled ? "" : "opacity-70"
+                        }`}
+                      >
+                        {!customRules.enabled && (
+                          <div className="text-[11px] text-slate-400">
+                            当前未启用；修改任意选项将自动启用自定义规则。
+                          </div>
+                        )}
+
+                        {/* A. 经济与商店 */}
+                        <div className="p-3.5 rounded-lg bg-[#0d1421] border border-[#223047] space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-slate-200">经济与商店</span>
+                            {customRules.round_gold_curve ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    editCustomRule({
+                                      round_gold_curve: [...defaultRoundGold],
+                                      round_gold_override: null,
+                                    })
+                                  }
+                                  className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 cursor-pointer"
+                                >
+                                  载入默认
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setConcurrentEpScope("all")}
-                                  className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                                    concurrentEpScope === "all"
-                                      ? "bg-amber-500/25 border border-amber-400/60 text-amber-100 font-medium"
-                                      : "text-slate-400 hover:text-slate-200 border border-transparent"
-                                  }`}
+                                  onClick={() => patchCustomRules({ round_gold_curve: null })}
+                                  className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[11px] text-amber-200 cursor-pointer"
                                 >
-                                  敌我双方
+                                  清除曲线
                                 </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  editCustomRule({
+                                    round_gold_curve: [...defaultRoundGold],
+                                    round_gold_override: null,
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded bg-[#141e30] hover:bg-[#1a2740] border border-[#2a3b57] text-[11px] text-sky-200 cursor-pointer"
+                              >
+                                按回合自定义
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">每回合固定资金</span>
+                              <NumericRuleInput
+                                nullable
+                                integer
+                                min={0}
+                                max={500}
+                                placeholder={`原版 ${defaultRoundGold[0]}→${defaultRoundGold[defaultRoundGold.length - 1]}`}
+                                value={customRules.round_gold_override}
+                                onCommit={(v) =>
+                                  editCustomRule({
+                                    round_gold_override: v,
+                                    round_gold_curve: null,
+                                  })
+                                }
+                              />
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">每回合额外资金</span>
+                              <NumericRuleInput
+                                integer
+                                min={-50}
+                                max={500}
+                                fallback={0}
+                                value={customRules.bonus_gold}
+                                onCommit={(v) => editCustomRule({ bonus_gold: v ?? 0 })}
+                              />
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">单次刷新费用</span>
+                              <NumericRuleInput
+                                nullable
+                                integer
+                                min={0}
+                                max={20}
+                                placeholder="原版 1"
+                                disabled={customRules.infinite_refresh}
+                                value={customRules.refresh_price_override}
+                                onCommit={(v) => editCustomRule({ refresh_price_override: v })}
+                              />
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">初始商店等级</span>
+                              <NumericRuleInput
+                                integer
+                                min={1}
+                                max={6}
+                                fallback={1}
+                                value={customRules.start_shop_level}
+                                onCommit={(v) => editCustomRule({ start_shop_level: v ?? 1 })}
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px]">
+                            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={customRules.coin_carry_over}
+                                onChange={(e) => editCustomRule({ coin_carry_over: e.target.checked })}
+                                className="accent-amber-500"
+                              />
+                              <span>资金保留</span>
+                            </label>
+                            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={customRules.infinite_refresh}
+                                onChange={(e) => editCustomRule({ infinite_refresh: e.target.checked })}
+                                className="accent-amber-500"
+                              />
+                              <span>免费刷新</span>
+                            </label>
+                            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={customRules.free_upgrade}
+                                onChange={(e) => editCustomRule({ free_upgrade: e.target.checked })}
+                                className="accent-amber-500"
+                              />
+                              <span>免费升本</span>
+                            </label>
+                          </div>
+
+                          {customRules.round_gold_curve && (
+                            <div className="pt-2 border-t border-[#1e2a3d] space-y-1.5">
+                              <div className="text-[11px] text-amber-200/90">按回合资金曲线（R1~R15）</div>
+                              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                                {ROUND_NUMBERS_15.map((r, idx) => {
+                                  const val =
+                                    customRules.round_gold_curve?.[idx] ??
+                                    defaultRoundGold[idx] ??
+                                    12;
+                                  return (
+                                    <div
+                                      key={r}
+                                      className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#090e18] border border-[#23324b]"
+                                    >
+                                      <span className="text-[10px] font-mono text-slate-400 w-6 shrink-0">
+                                        R{r}
+                                      </span>
+                                      <NumericRuleInput
+                                        integer
+                                        min={0}
+                                        max={500}
+                                        fallback={defaultRoundGold[idx] ?? 12}
+                                        value={val}
+                                        onCommit={(v) => updateRoundGoldCell(idx, v ?? defaultRoundGold[idx] ?? 12)}
+                                        className="w-full h-6 px-1.5 rounded bg-[#0f1726] border border-[#2a3952] text-amber-100 font-mono text-[11px] text-center"
+                                      />
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
 
-                {packMountPlan && packMountPlan.auto_dependency_ids.length > 0 && (
-                  <div className="text-[11px] text-emerald-300/90">
-                    自动挂载依赖：
-                    {packMountPlan.auto_dependency_ids
-                      .map((id) => packMountPlan.packs.find((p) => p.id === id)?.name || id)
-                      .join("、")}
-                  </div>
-                )}
+                        {/* B. 盟约与阵容 */}
+                        <div className="p-3.5 rounded-lg bg-[#0d1421] border border-[#223047] space-y-3">
+                          <div className="text-xs font-semibold text-slate-200">盟约与阵容</div>
 
-                {packMountPlan && !packMountPlan.ok && (
-                  <div className="p-2 rounded-md bg-rose-950/40 border border-rose-500/45 text-[11px] text-rose-200 space-y-1">
-                    {packMountPlan.errors.map((err, i) => (
-                      <div key={i} className="flex items-start gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
-                        <span>{err.message}</span>
+                          <label
+                            className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md border cursor-pointer select-none transition-colors ${
+                              customRules.remove_bond_layer_cap
+                                ? "bg-amber-500/15 border-amber-400/55 text-amber-100"
+                                : "bg-[#090e18] border-[#23324b] text-slate-200 hover:border-[#324666]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 text-xs font-medium">
+                              <input
+                                type="checkbox"
+                                checked={customRules.remove_bond_layer_cap}
+                                onChange={(e) =>
+                                  editCustomRule({ remove_bond_layer_cap: e.target.checked })
+                                }
+                                className="accent-amber-500"
+                              />
+                              <span>取消盟约叠层上限（无限叠层）</span>
+                            </span>
+                            <span className="text-[10px] text-slate-400 shrink-0">突破原版层数封顶</span>
+                          </label>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">叠层倍率</span>
+                              <NumericRuleInput
+                                integer={false}
+                                min={0.1}
+                                max={20}
+                                fallback={1}
+                                value={customRules.bond_layer_multiplier}
+                                onCommit={(v) => editCustomRule({ bond_layer_multiplier: v ?? 1 })}
+                              />
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">盟约激活人数偏移</span>
+                              <select
+                                value={customRules.bond_threshold_delta}
+                                onChange={(e) =>
+                                  editCustomRule({
+                                    bond_threshold_delta: parseInt(e.target.value, 10) || 0,
+                                  })
+                                }
+                                className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                              >
+                                {customRules.bond_threshold_delta < -2 && (
+                                  <option value={customRules.bond_threshold_delta}>
+                                    {customRules.bond_threshold_delta} 人
+                                  </option>
+                                )}
+                                <option value={-2}>-2 人</option>
+                                <option value={-1}>-1 人</option>
+                                <option value={0}>原版</option>
+                                <option value={1}>+1 人</option>
+                                {customRules.bond_threshold_delta > 1 && (
+                                  <option value={customRules.bond_threshold_delta}>
+                                    +{customRules.bond_threshold_delta} 人
+                                  </option>
+                                )}
+                              </select>
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">干员合成张数</span>
+                              <select
+                                value={customRules.char_merge_count ?? ""}
+                                onChange={(e) =>
+                                  editCustomRule({
+                                    char_merge_count:
+                                      e.target.value === "" ? null : parseInt(e.target.value, 10),
+                                  })
+                                }
+                                className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
+                              >
+                                <option value="">原版（3 张）</option>
+                                <option value={2}>2 合 1</option>
+                                <option value={4}>4 合 1</option>
+                                {customRules.char_merge_count !== null &&
+                                  customRules.char_merge_count !== 2 &&
+                                  customRules.char_merge_count !== 4 && (
+                                    <option value={customRules.char_merge_count}>
+                                      {customRules.char_merge_count} 合 1
+                                    </option>
+                                  )}
+                              </select>
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-slate-400">额外上阵人数</span>
+                              <NumericRuleInput
+                                integer
+                                min={-5}
+                                max={24}
+                                fallback={0}
+                                value={customRules.extra_deploy_limit}
+                                onCommit={(v) => editCustomRule({ extra_deploy_limit: v ?? 0 })}
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        {/* C. 耐久与最终 Boss 血量 */}
+                        <div className="p-3.5 rounded-lg bg-[#0d1421] border border-[#223047] space-y-3">
+                          <div className="text-xs font-semibold text-slate-200">耐久与最终 Boss 血量</div>
+
+                          <div className="flex flex-wrap items-end gap-4">
+                            <label className="block space-y-1 w-40">
+                              <span className="text-[11px] text-slate-400">初始额外耐久</span>
+                              <NumericRuleInput
+                                integer
+                                min={-24}
+                                max={500}
+                                fallback={0}
+                                value={customRules.bonus_hp}
+                                onCommit={(v) => editCustomRule({ bonus_hp: v ?? 0 })}
+                              />
+                            </label>
+                            <label className="flex items-center gap-1.5 h-7 text-[11px] cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={customRules.god_mode_no_hp_loss}
+                                onChange={(e) =>
+                                  editCustomRule({ god_mode_no_hp_loss: e.target.checked })
+                                }
+                                className="accent-amber-500"
+                              />
+                              <span>战败不扣耐久</span>
+                            </label>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {/* R14 常规领袖 */}
+                            <div className="p-2.5 rounded-md bg-[#090e18] border border-[#23324b] space-y-2">
+                              <div className="text-[11px] font-semibold text-slate-200">常规领袖（R14）</div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <label className="block space-y-1">
+                                  <span className="text-[11px] text-slate-400">血量倍率</span>
+                                  <NumericRuleInput
+                                    integer={false}
+                                    min={0.05}
+                                    max={20}
+                                    fallback={1}
+                                    value={customRules.boss_hp_scale}
+                                    onCommit={(v) => editCustomRule({ boss_hp_scale: v ?? 1 })}
+                                  />
+                                </label>
+                                <label className="block space-y-1">
+                                  <span className="text-[11px] text-slate-400">单人基础血量覆写</span>
+                                  <NumericRuleInput
+                                    nullable
+                                    integer
+                                    min={1}
+                                    max={2147483647}
+                                    placeholder={r14BossPreview.placeholder}
+                                    value={customRules.boss_hp_override}
+                                    onCommit={(v) => editCustomRule({ boss_hp_override: v })}
+                                  />
+                                </label>
+                              </div>
+                              <div className="text-[11px] text-amber-200/90 truncate" title={r14BossPreview.summary}>
+                                {r14BossPreview.summary}
+                              </div>
+                            </div>
+
+                            {/* R15 隐秘核心 */}
+                            <div className="p-2.5 rounded-md bg-[#090e18] border border-[#23324b] space-y-2">
+                              <div className="text-[11px] font-semibold text-slate-200">隐秘核心（R15）</div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <label className="block space-y-1">
+                                  <span className="text-[11px] text-slate-400">血量倍率</span>
+                                  <NumericRuleInput
+                                    nullable
+                                    integer={false}
+                                    min={0.05}
+                                    max={20}
+                                    placeholder={`沿用常规 (×${customRules.boss_hp_scale})`}
+                                    value={customRules.hidden_boss_hp_scale}
+                                    onCommit={(v) => editCustomRule({ hidden_boss_hp_scale: v })}
+                                  />
+                                </label>
+                                <label className="block space-y-1">
+                                  <span className="text-[11px] text-slate-400">单人基础血量覆写</span>
+                                  <NumericRuleInput
+                                    nullable
+                                    integer
+                                    min={1}
+                                    max={2147483647}
+                                    placeholder={r15BossPreview.placeholder}
+                                    value={customRules.hidden_boss_hp_override}
+                                    onCommit={(v) => editCustomRule({ hidden_boss_hp_override: v })}
+                                  />
+                                </label>
+                              </div>
+                              <div className="text-[11px] text-amber-200/90 truncate" title={r15BossPreview.summary}>
+                                {r15BossPreview.summary}
+                              </div>
+                            </div>
+                          </div>
+
+                          {customRules.boss_hp_overrides &&
+                            Object.keys(customRules.boss_hp_overrides).length > 0 && (
+                              <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-rose-950/30 border border-rose-500/35 text-[11px]">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-rose-200 font-medium">指定领袖覆写：</span>
+                                  {Object.entries(customRules.boss_hp_overrides).map(([bid, hp]) => (
+                                    <span
+                                      key={bid}
+                                      className="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-100 font-mono"
+                                    >
+                                      {bossNameMap.get(bid) || bid} {formatHpCompact(hp)}
+                                    </span>
+                                  ))}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => patchCustomRules({ boss_hp_overrides: null })}
+                                  className="text-rose-200 hover:text-rose-100 underline shrink-0 cursor-pointer"
+                                >
+                                  清除
+                                </button>
+                              </div>
+                            )}
+                        </div>
+
+                        {/* D. 每波次敌人难度加成曲线（R1~R15） */}
+                        <div className="rounded-lg bg-[#0d1421] border border-[#223047] overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setShowDifficultySection((v) => !v)}
+                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#111a2b] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2">
+                              {showDifficultySection ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                              )}
+                              <span className="text-xs font-semibold text-slate-200">
+                                每波次敌人难度加成曲线（R1~R15）
+                              </span>
+                              {customRules.round_difficulty_curve && (
+                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-200">
+                                  已自定义
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[11px] text-slate-400">
+                              {showDifficultySection ? "收起" : "展开"}
+                            </span>
+                          </button>
+
+                          {showDifficultySection && (
+                            <div className="px-3.5 pb-3.5 pt-2 border-t border-[#1e2a3d] space-y-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <button
+                                  type="button"
+                                  onClick={loadDefaultDifficultyCurve}
+                                  className="h-7 px-2.5 rounded bg-[#141e30] hover:bg-[#1a2740] border border-[#2a3b57] text-[11px] text-sky-200 cursor-pointer"
+                                >
+                                  载入当前版本默认曲线
+                                </button>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => scaleDifficultyCurve("hp", 1.5)}
+                                    className="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-200 cursor-pointer"
+                                  >
+                                    生命 ×1.5
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => scaleDifficultyCurve("hp", 0.5)}
+                                    className="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-emerald-200 cursor-pointer"
+                                  >
+                                    生命 ×0.5
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => scaleDifficultyCurve("atk", 1.5)}
+                                    className="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-rose-200 cursor-pointer"
+                                  >
+                                    攻击 ×1.5
+                                  </button>
+                                  {customRules.round_difficulty_curve && (
+                                    <button
+                                      type="button"
+                                      onClick={() => patchCustomRules({ round_difficulty_curve: null })}
+                                      className="h-7 px-2 rounded bg-rose-950/50 hover:bg-rose-950/75 border border-rose-500/35 text-[11px] text-rose-200 flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <RotateCcw className="w-3 h-3" />
+                                      <span>重置</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-[11px] border-collapse">
+                                  <thead>
+                                    <tr className="text-slate-400 border-b border-[#1f2c42]">
+                                      <th className="py-1.5 px-1.5 text-left font-medium w-20">波次</th>
+                                      <th className="py-1.5 px-1 text-center font-medium">生命倍率</th>
+                                      <th className="py-1.5 px-1 text-center font-medium">攻击倍率</th>
+                                      <th className="py-1.5 px-1 text-center font-medium">攻速 (+)</th>
+                                      <th className="py-1.5 px-1 text-center font-medium">移速 (+%)</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {ROUND_NUMBERS_15.map((r) => {
+                                      const rk = String(r);
+                                      const def = defaultDifficultyCurve[rk] ?? {
+                                        hp: 1,
+                                        atk: 1,
+                                        aspd: 0,
+                                        mspd: 0,
+                                      };
+                                      const cur = customRules.round_difficulty_curve?.[rk] ?? def;
+                                      const hasCustom = Boolean(customRules.round_difficulty_curve);
+                                      const hpMod = hasCustom && cur.hp !== def.hp;
+                                      const atkMod = hasCustom && cur.atk !== def.atk;
+                                      const aspdMod = hasCustom && cur.aspd !== def.aspd;
+                                      const mspdMod = hasCustom && cur.mspd !== def.mspd;
+                                      return (
+                                        <tr
+                                          key={r}
+                                          className="border-b border-[#162032] last:border-0 hover:bg-[#111a2b]/60"
+                                        >
+                                          <td className="py-1 px-1.5 font-mono text-slate-300 whitespace-nowrap">
+                                            <span>R{r}</span>
+                                            {r === 14 && (
+                                              <span className="ml-1 text-[10px] text-rose-300">领袖</span>
+                                            )}
+                                            {r === 15 && (
+                                              <span className="ml-1 text-[10px] text-purple-300">隐秘</span>
+                                            )}
+                                          </td>
+                                          <td className="py-1 px-1">
+                                            <NumericRuleInput
+                                              integer={false}
+                                              min={0.05}
+                                              max={100}
+                                              fallback={def.hp}
+                                              value={cur.hp}
+                                              onCommit={(v) =>
+                                                updateDifficultyCell(r, {
+                                                  hp: cleanFloat(v ?? def.hp, 4),
+                                                })
+                                              }
+                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
+                                                hpMod
+                                                  ? "border-amber-500/55 text-amber-100"
+                                                  : "border-[#23324b] text-slate-200"
+                                              }`}
+                                            />
+                                          </td>
+                                          <td className="py-1 px-1">
+                                            <NumericRuleInput
+                                              integer={false}
+                                              min={0.05}
+                                              max={100}
+                                              fallback={def.atk}
+                                              value={cur.atk}
+                                              onCommit={(v) =>
+                                                updateDifficultyCell(r, {
+                                                  atk: cleanFloat(v ?? def.atk, 4),
+                                                })
+                                              }
+                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
+                                                atkMod
+                                                  ? "border-amber-500/55 text-amber-100"
+                                                  : "border-[#23324b] text-slate-200"
+                                              }`}
+                                            />
+                                          </td>
+                                          <td className="py-1 px-1">
+                                            <NumericRuleInput
+                                              integer={false}
+                                              min={-90}
+                                              max={500}
+                                              fallback={def.aspd}
+                                              value={cur.aspd}
+                                              onCommit={(v) =>
+                                                updateDifficultyCell(r, {
+                                                  aspd: cleanFloat(v ?? def.aspd, 2),
+                                                })
+                                              }
+                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
+                                                aspdMod
+                                                  ? "border-amber-500/55 text-amber-100"
+                                                  : "border-[#23324b] text-slate-200"
+                                              }`}
+                                            />
+                                          </td>
+                                          <td className="py-1 px-1">
+                                            <NumericRuleInput
+                                              integer={false}
+                                              min={-90}
+                                              max={500}
+                                              fallback={cleanFloat(def.mspd * 100, 2)}
+                                              value={cleanFloat(cur.mspd * 100, 2)}
+                                              onCommit={(v) =>
+                                                updateDifficultyCell(r, {
+                                                  mspd: cleanFloat((v ?? cleanFloat(def.mspd * 100, 2)) / 100, 4),
+                                                })
+                                              }
+                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
+                                                mspdMod
+                                                  ? "border-amber-500/55 text-amber-100"
+                                                  : "border-[#23324b] text-slate-200"
+                                              }`}
+                                            />
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* E. 每波次出怪隐藏分 / 槽位容量（R1~R15） */}
+                        <div className="rounded-lg bg-[#0d1421] border border-[#223047] overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setShowWaveScoreSection((v) => !v)}
+                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#111a2b] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2">
+                              {showWaveScoreSection ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                              )}
+                              <span className="text-xs font-semibold text-slate-200">
+                                每波次出怪隐藏分 / 槽位容量（R1~R15）
+                              </span>
+                              {(customRules.wave_score_scale !== 1 ||
+                                customRules.min_replaced_enemy_count !== null ||
+                                customRules.max_replaced_enemy_count !== null ||
+                                Boolean(
+                                  customRules.round_wave_score_scales &&
+                                    Object.keys(customRules.round_wave_score_scales).length > 0
+                                )) && (
+                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-200">
+                                  已自定义
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[11px] text-slate-400">
+                              {showWaveScoreSection ? "收起" : "展开"}
+                            </span>
+                          </button>
+
+                          {showWaveScoreSection && (
+                            <div className="px-3.5 pb-3.5 pt-2 border-t border-[#1e2a3d] space-y-3">
+                              <div className="text-[11px] text-slate-400">
+                                按槽位容量 ÷ 怪物隐藏分决定每槽位出怪数量（倍率越大，同槽位刷怪越多）。
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <label className="block space-y-1">
+                                  <span className="text-[11px] text-slate-400">全局隐藏分容量倍率</span>
+                                  <NumericRuleInput
+                                    integer={false}
+                                    min={0.1}
+                                    max={20}
+                                    fallback={1}
+                                    value={customRules.wave_score_scale}
+                                    onCommit={(v) => editCustomRule({ wave_score_scale: v ?? 1 })}
+                                  />
+                                </label>
+                                <label className="block space-y-1">
+                                  <span className="text-[11px] text-slate-400">单槽位最少出怪数</span>
+                                  <NumericRuleInput
+                                    nullable
+                                    integer
+                                    min={1}
+                                    max={50}
+                                    placeholder="原版 1"
+                                    value={customRules.min_replaced_enemy_count}
+                                    onCommit={(v) => editCustomRule({ min_replaced_enemy_count: v })}
+                                  />
+                                </label>
+                                <label className="block space-y-1">
+                                  <span className="text-[11px] text-slate-400">单槽位最多出怪数</span>
+                                  <NumericRuleInput
+                                    nullable
+                                    integer
+                                    min={1}
+                                    max={50}
+                                    placeholder="原版 5"
+                                    value={customRules.max_replaced_enemy_count}
+                                    onCommit={(v) => editCustomRule({ max_replaced_enemy_count: v })}
+                                  />
+                                </label>
+                              </div>
+
+                              {customRules.min_replaced_enemy_count !== null &&
+                                customRules.max_replaced_enemy_count !== null &&
+                                customRules.min_replaced_enemy_count > customRules.max_replaced_enemy_count && (
+                                  <div className="text-[11px] text-amber-300">
+                                    单槽位最少出怪数大于最多出怪数，请调整为合理区间。
+                                  </div>
+                                )}
+
+                              <div className="space-y-2 pt-1 border-t border-[#1e2a3d]">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] text-slate-300">
+                                    分波次隐藏分倍率覆写（留空沿用全局）
+                                  </span>
+                                  {customRules.round_wave_score_scales &&
+                                    Object.keys(customRules.round_wave_score_scales).length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => patchCustomRules({ round_wave_score_scales: null })}
+                                        className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[11px] text-amber-200 cursor-pointer"
+                                      >
+                                        清空分波次覆写
+                                      </button>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                                  {ROUND_NUMBERS_15.map((r) => {
+                                    const rk = String(r);
+                                    const slotInfo = catalog.default_round_wave_slots?.[rk];
+                                    const isBossRound = slotInfo ? slotInfo.is_boss : r >= 14;
+                                    const val = customRules.round_wave_score_scales?.[rk] ?? null;
+                                    if (isBossRound) {
+                                      return (
+                                        <div
+                                          key={r}
+                                          className="px-2 py-1.5 rounded bg-[#090d16] border border-[#1b2639] flex items-center justify-between text-[11px] opacity-60"
+                                        >
+                                          <span className="font-mono text-slate-400">R{r}</span>
+                                          <span className="text-[10px] text-rose-300">
+                                            {r === 15 ? "隐秘战" : "领袖战"}
+                                          </span>
+                                        </div>
+                                      );
+                                    }
+                                    return (
+                                      <div
+                                        key={r}
+                                        title={
+                                          slotInfo
+                                            ? `第 ${r} 波：${slotInfo.slots} 个替换槽位 / 共 ${slotInfo.total_template_units} 模板单位`
+                                            : `第 ${r} 波隐藏分倍率`
+                                        }
+                                        className={`p-1.5 rounded bg-[#090e18] border space-y-1 ${
+                                          val !== null ? "border-amber-500/50" : "border-[#23324b]"
+                                        }`}
+                                      >
+                                        <div className="flex items-center justify-between text-[10px]">
+                                          <span className="font-mono text-slate-300 font-medium">R{r}</span>
+                                          {slotInfo && (
+                                            <span className="text-slate-500">{slotInfo.slots}槽</span>
+                                          )}
+                                        </div>
+                                        <NumericRuleInput
+                                          nullable
+                                          integer={false}
+                                          min={0.1}
+                                          max={20}
+                                          placeholder={
+                                            customRules.wave_score_scale === 1
+                                              ? "1.0"
+                                              : String(customRules.wave_score_scale)
+                                          }
+                                          value={val}
+                                          onCommit={(v) => updateRoundWaveScoreScale(r, v)}
+                                          className="w-full h-6 px-1.5 rounded bg-[#0f1726] border border-[#2a3952] text-slate-100 font-mono text-[11px] text-center"
+                                        />
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    ))}
+                    )}
                   </div>
                 )}
               </section>
+            )}
 
-              {/* Custom Rules (Visual + Pure JSON) */}
-              <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                    <Coins className="w-3.5 h-3.5 text-amber-400" />
-                    <span>自定义规则</span>
-                    {customRules.enabled && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-200">
-                        {summarizeCustomRules(customRules as unknown as Record<string, unknown>).length} 项
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleToggleRulesMode}
-                      className={`h-6 px-2 rounded border text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
-                        rulesJsonMode
-                          ? "bg-sky-500/20 border-sky-400/60 text-sky-200"
-                          : "bg-[#0c111b] border-[#263650] text-slate-300 hover:text-slate-100"
-                      }`}
-                    >
-                      <Code2 className="w-3 h-3" />
-                      <span>{rulesJsonMode ? "可视化" : "JSON"}</span>
-                    </button>
-                    <label className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={customRules.enabled}
-                        onChange={(e) => handleToggleRulesEnabled(e.target.checked)}
-                        className="accent-amber-500"
-                      />
-                      <span className={customRules.enabled ? "text-amber-300 font-medium" : "text-slate-400"}>
-                        启用
-                      </span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Quick rule presets */}
-                {catalog.presets.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {catalog.presets.map((p) => {
-                      const isActivePreset =
-                        !rulesJsonDirty &&
-                        serializeCustomRulesJson(customRules) ===
-                          serializeCustomRulesJson(normalizeCustomRules(p.sandbox_overrides));
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          title={p.description}
-                          onClick={() => applyPreset(p)}
-                          className={`px-2 py-0.5 rounded border text-[11px] cursor-pointer transition-colors ${
-                            isActivePreset
-                              ? "bg-amber-500/20 border-amber-400/65 text-amber-200 font-medium"
-                              : "bg-[#0c111b] hover:bg-[#162033] border-[#24324a] hover:border-amber-500/45 text-slate-300 hover:text-amber-200"
-                          }`}
-                        >
-                          {p.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {rulesJsonMode ? (
-                  <div className="space-y-2 text-xs">
-                    <textarea
-                      rows={11}
-                      value={rulesJsonText}
-                      onChange={(e) => {
-                        setRulesJsonText(e.target.value);
-                        setRulesJsonDirty(true);
-                        setRulesJsonError(null);
-                      }}
-                      spellCheck={false}
-                      className="w-full p-2.5 rounded bg-[#090e17] border border-[#2a3952] font-mono text-[11px] text-slate-200 leading-relaxed"
-                    />
-                    {rulesJsonError && (
-                      <div className="p-2 rounded bg-rose-950/40 border border-rose-500/40 text-[11px] text-rose-200">
-                        {rulesJsonError}
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] text-slate-500">
-                        支持 round_gold_curve（如 [6,8,10,12]）等全部字段
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void copyText(rulesJsonText, "规则 JSON")}
-                          className="h-7 px-2.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer"
-                        >
-                          复制
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleApplyRulesJson}
-                          className="h-7 px-3 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-[11px] text-amber-100 font-medium cursor-pointer"
-                        >
-                          应用 JSON
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    className={`space-y-3 text-xs transition-opacity ${
-                      customRules.enabled ? "" : "opacity-60"
-                    }`}
-                  >
-                    {customRules.round_gold_curve && customRules.round_gold_curve.length > 0 && (
-                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-amber-500/12 border border-amber-500/35 text-[11px] text-amber-200">
-                        <span className="truncate font-mono">
-                          资金曲线：[{customRules.round_gold_curve.join(", ")}]
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => patchCustomRules({ round_gold_curve: null })}
-                          className="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-100 text-[10px] shrink-0 cursor-pointer"
-                        >
-                          清除
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Economy & Shop */}
-                    <div className="space-y-2">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
-                        经济与商店
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">每回合固定资金</span>
-                          <NumericRuleInput
-                            nullable
-                            integer
-                            min={0}
-                            max={500}
-                            placeholder="原版 4→10"
-                            value={customRules.round_gold_override}
-                            onCommit={(v) =>
-                              editCustomRule({
-                                round_gold_override: v,
-                                round_gold_curve: null,
-                              })
-                            }
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">每回合额外资金</span>
-                          <NumericRuleInput
-                            integer
-                            min={-50}
-                            max={500}
-                            fallback={0}
-                            value={customRules.bonus_gold}
-                            onCommit={(v) => editCustomRule({ bonus_gold: v ?? 0 })}
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">单次刷新费用</span>
-                          <NumericRuleInput
-                            nullable
-                            integer
-                            min={0}
-                            max={20}
-                            placeholder="原版 1"
-                            disabled={customRules.infinite_refresh}
-                            value={customRules.refresh_price_override}
-                            onCommit={(v) => editCustomRule({ refresh_price_override: v })}
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">初始商店等级</span>
-                          <NumericRuleInput
-                            integer
-                            min={1}
-                            max={6}
-                            fallback={1}
-                            value={customRules.start_shop_level}
-                            onCommit={(v) => editCustomRule({ start_shop_level: v ?? 1 })}
-                          />
-                        </label>
-                      </div>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-0.5 text-[11px]">
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={customRules.coin_carry_over}
-                            onChange={(e) => editCustomRule({ coin_carry_over: e.target.checked })}
-                            className="accent-amber-500"
-                          />
-                          <span>资金保留</span>
-                        </label>
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={customRules.infinite_refresh}
-                            onChange={(e) => editCustomRule({ infinite_refresh: e.target.checked })}
-                            className="accent-amber-500"
-                          />
-                          <span>免费刷新</span>
-                        </label>
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={customRules.free_upgrade}
-                            onChange={(e) => editCustomRule({ free_upgrade: e.target.checked })}
-                            className="accent-amber-500"
-                          />
-                          <span>免费升本</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Bonds & Squad */}
-                    <div className="space-y-2 pt-2 border-t border-[#1e2a3d]">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
-                        盟约与阵容
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">叠层倍率</span>
-                          <NumericRuleInput
-                            integer={false}
-                            min={0.1}
-                            max={20}
-                            fallback={1}
-                            value={customRules.bond_layer_multiplier}
-                            onCommit={(v) => editCustomRule({ bond_layer_multiplier: v ?? 1 })}
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">盟约激活人数偏移</span>
-                          <select
-                            value={customRules.bond_threshold_delta}
-                            onChange={(e) =>
-                              editCustomRule({ bond_threshold_delta: parseInt(e.target.value, 10) || 0 })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
-                          >
-                            <option value={-2}>-2 人</option>
-                            <option value={-1}>-1 人</option>
-                            <option value={0}>原版</option>
-                            <option value={1}>+1 人</option>
-                          </select>
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">干员合成张数</span>
-                          <select
-                            value={customRules.char_merge_count ?? ""}
-                            onChange={(e) =>
-                              editCustomRule({
-                                char_merge_count:
-                                  e.target.value === "" ? null : parseInt(e.target.value, 10),
-                              })
-                            }
-                            className="w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px]"
-                          >
-                            <option value="">原版（3 张）</option>
-                            <option value={2}>2 合 1</option>
-                          </select>
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">额外上阵人数</span>
-                          <NumericRuleInput
-                            integer
-                            min={-5}
-                            max={24}
-                            fallback={0}
-                            value={customRules.extra_deploy_limit}
-                            onCommit={(v) => editCustomRule({ extra_deploy_limit: v ?? 0 })}
-                          />
-                        </label>
-                      </div>
-                      <label className="flex items-center gap-1.5 text-[11px] cursor-pointer pt-0.5">
-                        <input
-                          type="checkbox"
-                          checked={customRules.remove_bond_layer_cap}
-                          onChange={(e) => editCustomRule({ remove_bond_layer_cap: e.target.checked })}
-                          className="accent-amber-500"
-                        />
-                        <span>取消盟约叠层上限</span>
-                      </label>
-                    </div>
-
-                    {/* HP & Boss */}
-                    <div className="space-y-2 pt-2 border-t border-[#1e2a3d]">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
-                        耐久与 Boss
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">初始额外耐久</span>
-                          <NumericRuleInput
-                            integer
-                            min={-24}
-                            max={500}
-                            fallback={0}
-                            value={customRules.bonus_hp}
-                            onCommit={(v) => editCustomRule({ bonus_hp: v ?? 0 })}
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px] text-slate-400">Boss 血量倍率</span>
-                          <NumericRuleInput
-                            integer={false}
-                            min={0.05}
-                            max={20}
-                            fallback={1}
-                            value={customRules.boss_hp_scale}
-                            onCommit={(v) => editCustomRule({ boss_hp_scale: v ?? 1 })}
-                          />
-                        </label>
-                      </div>
-                      <label className="flex items-center gap-1.5 text-[11px] cursor-pointer pt-0.5">
-                        <input
-                          type="checkbox"
-                          checked={customRules.god_mode_no_hp_loss}
-                          onChange={(e) => editCustomRule({ god_mode_no_hp_loss: e.target.checked })}
-                          className="accent-amber-500"
-                        />
-                        <span>战败不扣耐久</span>
-                      </label>
-                    </div>
-                  </div>
-                )}
-              </section>
-            </div>
+            {/* Packs & Advanced JSON (Host / Solo only; in Join mode these are synced from Host) */}
+            {!isJoinRole && (
+              <>
+            {/* Unified Pack Mount Picker (`ark-pack-v1`) — full-width card */}
+            <ExtensionPackPicker
+              title="扩展包"
+              packs={availablePacks}
+              selectedPackIds={selectedPackIds}
+              onTogglePack={togglePackId}
+              mountPlan={packMountPlan}
+              loading={packsLoading}
+              onRefresh={() => void loadAvailablePacks()}
+              epScope={concurrentEpScope}
+              onEpScopeChange={setConcurrentEpScope}
+              hideUnitPacks={true}
+              columns={2}
+              emptyText="暂无可用扩展包"
+            />
 
             {/* Advanced Server + Client Modding JSON */}
             <section className="p-4 rounded-xl bg-[#121926] border border-[#233044] space-y-2.5">
@@ -4034,100 +5326,13 @@ export const AutoChessView: React.FC = () => {
       </div>
 
       {/* Unsandboxed Remote Pack Security Warning Modal */}
-      {packWarningModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-xl bg-[#121722] border border-rose-500/60 shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-rose-950/60 border-b border-rose-500/40 flex items-center gap-2.5">
-              <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
-              <div>
-                <h2 className="text-sm font-bold text-rose-100">安全警告：加载远程扩展包</h2>
-                <div className="text-[11px] text-rose-200/80 font-mono">{packWarningModal.roomAddress}</div>
-              </div>
-            </div>
-
-            <div className="p-5 space-y-4 text-xs text-slate-200">
-              <div className="p-3 rounded-lg bg-amber-950/40 border border-amber-500/45 text-amber-100 space-y-1.5 leading-relaxed">
-                <div className="font-semibold text-amber-200">
-                  {packWarningModal.mode === "mid_lobby"
-                    ? "服务端开局时新增或变更了以下扩展包，已暂停下载："
-                    : "该房间挂载了远程扩展包，开局将下载其脚本与资源文件："}
-                </div>
-                <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-100/90">
-                  <li>
-                    <strong>扩展包当前未做安全沙箱限制</strong>，可能包含 Lua / JS 脚本、游戏配置修改及二进制文件。
-                  </li>
-                  <li>
-                    加载不可信来源的扩展包<strong>可能导致任意代码执行、程序崩溃、数据损坏或其他危险情况</strong>。
-                  </li>
-                  <li>仅在完全信任该服务端或房主时继续。</li>
-                </ul>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="text-[11px] text-slate-400 font-medium">
-                  待加载扩展包（{packWarningModal.packs.length}）
-                </div>
-                <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-                  {packWarningModal.packs.length === 0 ? (
-                    <div className="p-2 rounded bg-[#0b1019] border border-[#24324a] text-[11px] text-slate-300">
-                      自定义清单 / 规则覆写
-                    </div>
-                  ) : (
-                    packWarningModal.packs.map((pk) => (
-                      <div
-                        key={pk.id}
-                        className="p-2.5 rounded-lg bg-[#0b1019] border border-rose-500/30 space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-100">{pk.name}</span>
-                          <span className="text-[10px] font-mono text-slate-400">
-                            {pk.id}
-                            {pk.version ? ` v${pk.version}` : ""}
-                          </span>
-                        </div>
-                        {pk.description && (
-                          <div className="text-[11px] text-slate-400">{pk.description}</div>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <label className="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#0c121e] border border-[#25354f] cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={packRiskAck}
-                  onChange={(e) => setPackRiskAck(e.target.checked)}
-                  className="mt-0.5 accent-rose-500"
-                />
-                <span className="text-[11px] text-slate-200 leading-snug">
-                  我已了解上述风险（扩展包无沙箱限制，可能产生任何危险后果），信任此服务端并继续。
-                </span>
-              </label>
-            </div>
-
-            <div className="px-5 py-3 bg-[#0c111b] border-t border-[#1f2b3e] flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => void handleCancelPackWarning()}
-                className="h-8 px-3.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer"
-              >
-                {packWarningModal.mode === "mid_lobby" ? "拒绝并退出" : "取消"}
-              </button>
-              <button
-                type="button"
-                disabled={!packRiskAck || launching}
-                onClick={() => void handleConfirmPackWarning()}
-                className="h-8 px-4 rounded-md bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-                <span>确认并继续</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PackTrustModal
+        challenge={packTrustChallenge}
+        busy={launching || stopping}
+        modeLabel="卫戍协议"
+        onCancel={() => void handleCancelPackWarning()}
+        onConfirm={() => void handleConfirmPackWarning()}
+      />
     </div>
   );
 };

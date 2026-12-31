@@ -5,6 +5,7 @@
 #include "native_bindings.h"
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -341,6 +342,24 @@ public:
         autochess_version_id_ = std::move(version_id);
     }
     bool AutoChessOverrideActive() const noexcept { return autochess_override_active_; }
+    void SetCooperateOverride(bool active, bool shared_cost = false, bool shared_deploy = false) noexcept {
+        cooperate_override_active_ = active;
+        cooperate_shared_cost_ = active && shared_cost;
+        cooperate_shared_deploy_ = active && shared_deploy;
+        if (!active) {
+            ResetCooperateState();
+        }
+    }
+    void SetCooperateLogCallback(std::function<void(std::string_view)> callback) {
+        cooperate_log_fn_ = std::move(callback);
+    }
+    bool CooperateOverrideActive() const noexcept { return cooperate_override_active_; }
+    bool HasCapturedCooperateBattlePhase() const noexcept { return cooperate_handshake_done_; }
+    bool CooperateFinishBypassed() const noexcept { return cooperate_finish_bypassed_; }
+    void ResetCooperateState() noexcept {
+        cooperate_handshake_done_ = false;
+        cooperate_finish_bypassed_ = false;
+    }
     std::uint32_t ApplyModifierDepth() const noexcept { return apply_modifier_depth_; }
 
     // Synchronous dispatch context tag stack (e.g. "causal_echo", "stage_effect").
@@ -683,6 +702,53 @@ private:
     static void HookAutoChessRequestFriendSimpleDatas(il2cpp::Object* self, const il2cpp::Method* m);
     static bool HookUiButtonLinkCheckClickFunc(il2cpp::Object* self, il2cpp::Object* ui_button,
                                                const il2cpp::Method* m);
+    using CooperateCheckEnemyCanExitFn = bool (*)(il2cpp::Object*, il2cpp::Object*, const il2cpp::Method*);
+    using UiSyncCrossDaysFn = bool (*)(il2cpp::Object*, const il2cpp::Method*);
+    using ActMultiV3EmoticonFn = bool (*)(il2cpp::Object*, const il2cpp::Method*);
+    using CooperateBattleFinishSendFn = void (*)(il2cpp::Object*, const void*, const il2cpp::Method*);
+    using CostBySideObjFn = il2cpp::Object* (*)(il2cpp::Object*, std::int32_t, const il2cpp::Method*);
+    using CostUpdateFn = void (*)(il2cpp::Object*, FP, std::int32_t, const il2cpp::Method*);
+    using CostInitForSideFn = void (*)(il2cpp::Object*, std::int32_t, std::int32_t, std::int32_t,
+                                       std::int32_t, std::int32_t, std::int32_t, float,
+                                       const il2cpp::Method*);
+    using IntBySideFn = std::int32_t (*)(il2cpp::Object*, std::int32_t, const il2cpp::Method*);
+    using SetIntBySideFn = std::int32_t (*)(il2cpp::Object*, std::int32_t, std::int32_t,
+                                            const il2cpp::Method*);
+    using CooperateStateOnInitFn = void (*)(il2cpp::Object*, std::int32_t, il2cpp::Object*,
+                                            const il2cpp::Method*);
+    using VoidThisIntFn = void (*)(il2cpp::Object*, std::int32_t, const il2cpp::Method*);
+    static bool HookCooperateCheckEnemyCanExit(il2cpp::Object* self, il2cpp::Object* enemy,
+                                               const il2cpp::Method* m);
+    static void HookMultiplayerBattlePhaseEnter(il2cpp::Object* self, const il2cpp::Method* m);
+    static bool HookUiSyncDataCheckCrossDays(il2cpp::Object* self, const il2cpp::Method* m);
+    static bool HookActMultiV3CheckEmoticonTheme(il2cpp::Object* act_id, const il2cpp::Method* m);
+    static void HookCooperateOnBattleFinishSend(il2cpp::Object* self, const void* settle_info,
+                                                const il2cpp::Method* m);
+    static il2cpp::Object* HookBattleCostGetCostStatus(il2cpp::Object* self, std::int32_t side,
+                                                       const il2cpp::Method* m);
+    static il2cpp::Object* HookBattleCostGetCostTimer(il2cpp::Object* self, std::int32_t side,
+                                                      const il2cpp::Method* m);
+    static void HookBattleCostUpdateCost(il2cpp::Object* self, FP fixed_delta_time, std::int32_t side,
+                                         const il2cpp::Method* m);
+    static void HookBattleCostInitForSide(il2cpp::Object* self, std::int32_t side, std::int32_t max_cost,
+                                          std::int32_t min_cost, std::int32_t initial_cost,
+                                          std::int32_t init_min_cost_up, std::int32_t init_cost_up,
+                                          float cost_increase_time, const il2cpp::Method* m);
+    static std::int32_t HookBattleControllerGetNumCharacterLimit(il2cpp::Object* self, std::int32_t side,
+                                                                 const il2cpp::Method* m);
+    static std::int32_t HookBattleControllerSetNumCharacterLimit(il2cpp::Object* self, std::int32_t value,
+                                                                 std::int32_t side,
+                                                                 const il2cpp::Method* m);
+    static std::int32_t HookBattleControllerGetRemainingCharacterCnt(il2cpp::Object* self, std::int32_t side,
+                                                                     const il2cpp::Method* m);
+    static void HookCooperateSwitchOutBattleStart(il2cpp::Object* self, const il2cpp::Method* m);
+    static void HookCooperateOnBeforeFirstWave(il2cpp::Object* self, il2cpp::Object* arg,
+                                               const il2cpp::Method* m);
+    static void HookCooperateShowIdentityOnInit(il2cpp::Object* self, std::int32_t state,
+                                                il2cpp::Object* state_machine, const il2cpp::Method* m);
+    static void HookCooperateShowIdentityOnEnter(il2cpp::Object* self, std::int32_t last_state,
+                                                 const il2cpp::Method* m);
+    static void HookCooperateTopBarOnGameReady(il2cpp::Object* self, const il2cpp::Method* m);
 
     il2cpp::Runtime* runtime_ = nullptr;
     bool installed_ = false;
@@ -696,6 +762,12 @@ private:
     bool enemy_move_override_active_ = false;
     bool autochess_override_active_ = false;
     std::string autochess_version_id_ = "V3_1";
+    bool cooperate_override_active_ = false;
+    bool cooperate_shared_cost_ = false;
+    bool cooperate_shared_deploy_ = false;
+    bool cooperate_handshake_done_ = false;
+    bool cooperate_finish_bypassed_ = false;
+    std::function<void(std::string_view)> cooperate_log_fn_;
     std::uint32_t apply_modifier_depth_ = 0;
     std::uint32_t set_hp_depth_ = 0;
     std::uint32_t ability_spell_depth_ = 0;
@@ -802,6 +874,23 @@ private:
     VoidThisFn orig_autochess_request_friends_ = nullptr;
     using UiButtonLinkCheckClickFn = bool (*)(il2cpp::Object*, il2cpp::Object*, const il2cpp::Method*);
     UiButtonLinkCheckClickFn orig_ui_button_link_check_click_ = nullptr;
+    CooperateCheckEnemyCanExitFn orig_coop_check_enemy_can_exit_ = nullptr;
+    VoidThisFn orig_coop_battle_phase_enter_ = nullptr;
+    UiSyncCrossDaysFn orig_ui_sync_cross_days_ = nullptr;
+    ActMultiV3EmoticonFn orig_act_multi_v3_emoticon_ = nullptr;
+    CooperateBattleFinishSendFn orig_coop_on_battle_finish_send_ = nullptr;
+    CostBySideObjFn orig_cost_get_status_ = nullptr;
+    CostBySideObjFn orig_cost_get_timer_ = nullptr;
+    CostUpdateFn orig_cost_update_ = nullptr;
+    CostInitForSideFn orig_cost_init_for_side_ = nullptr;
+    IntBySideFn orig_bc_get_num_char_limit_ = nullptr;
+    SetIntBySideFn orig_bc_set_num_char_limit_ = nullptr;
+    IntBySideFn orig_bc_get_remaining_char_cnt_ = nullptr;
+    VoidThisFn orig_coop_switch_out_battle_start_ = nullptr;
+    VoidThisObjFn orig_coop_on_before_first_wave_ = nullptr;
+    CooperateStateOnInitFn orig_coop_show_identity_on_init_ = nullptr;
+    VoidThisIntFn orig_coop_show_identity_on_enter_ = nullptr;
+    VoidThisFn orig_coop_topbar_on_game_ready_ = nullptr;
 };
 
 }  // namespace ark::engine

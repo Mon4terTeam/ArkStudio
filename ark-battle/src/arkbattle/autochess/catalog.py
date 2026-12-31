@@ -173,6 +173,14 @@ def _safe_float(val: Any, default: float, lo: float, hi: float, field_name: str)
     return max(lo, min(hi, f))
 
 
+def _safe_float_opt(val: Any, lo: float, hi: float, field_name: str) -> float | None:
+    if val is None:
+        return None
+    if isinstance(val, str) and not val.strip():
+        return None
+    return _safe_float(val, lo, lo, hi, field_name)
+
+
 def _to_str_tuple(val: Any) -> tuple[str, ...]:
     if not val:
         return ()
@@ -500,6 +508,16 @@ class SandboxOverrides:
     bonus_hp: int = 0
     god_mode_no_hp_loss: bool = False
     boss_hp_scale: float = 1.0
+    hidden_boss_hp_scale: float | None = None
+    boss_hp_override: int | None = None
+    hidden_boss_hp_override: int | None = None
+    boss_hp_overrides: dict[str, int] = field(default_factory=dict)
+    # 敌方波次难度与规模
+    round_difficulty_curve: dict[int, dict[str, float]] = field(default_factory=dict)
+    wave_score_scale: float = 1.0
+    round_wave_score_scales: dict[int, float] = field(default_factory=dict)
+    min_replaced_enemy_count: int | None = None
+    max_replaced_enemy_count: int | None = None
 
 
 DEFAULT_CHAR_ROLL_MODE = "flat_pool"
@@ -546,6 +564,73 @@ NO_BAN_BOND_IDS: frozenset[str] = frozenset(
 )
 
 _CLIENT_META_CACHE: dict[Path, dict[str, Any]] = {}
+_ENEMY_HANDBOOK_NAMES_CACHE: dict[tuple[str, int, int], dict[str, str]] = {}
+_ACTIVITY_AUTOCHESS_SLICE_CACHE: dict[tuple[str, int, int], dict[str, Any]] = {}
+
+
+def _load_enemy_handbook_names(hb_path: Path | None) -> dict[str, str]:
+    if hb_path is None or not hb_path.is_file():
+        return {}
+    try:
+        st = hb_path.stat()
+        key = (str(hb_path.resolve()), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return {}
+    cached = _ENEMY_HANDBOOK_NAMES_CACHE.get(key)
+    if cached is not None:
+        return cached
+    enemy_names: dict[str, str] = {}
+    try:
+        eh_raw = json.loads(hb_path.read_text(encoding="utf-8"))
+        eh_map = get_ci(eh_raw, "EnemyData", "enemyData") or eh_raw
+        if isinstance(eh_map, Mapping):
+            for eid, ed in eh_map.items():
+                if isinstance(ed, Mapping):
+                    nm = str(get_ci(ed, "Name", "name") or "").strip()
+                    if nm:
+                        enemy_names[str(eid)] = nm
+    except Exception:
+        pass
+    _ENEMY_HANDBOOK_NAMES_CACHE[key] = enemy_names
+    return enemy_names
+
+
+def _load_autochess_activity_slice(table_path: Path) -> Mapping[str, Any]:
+    """Load and cache only the AutoChess subtrees of ``activity_table.json`` keyed by (path, mtime_ns, size)."""
+    resolved = table_path.resolve()
+    try:
+        st = resolved.stat()
+        cache_key = (str(resolved), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return json.loads(resolved.read_text(encoding="utf-8"))
+    cached = _ACTIVITY_AUTOCHESS_SLICE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    raw_table = json.loads(resolved.read_text(encoding="utf-8"))
+    if isinstance(raw_table, Mapping):
+        acd = get_ci(raw_table, "AutoChessData", "autoChessData")
+        activity = get_ci(raw_table, "Activity", "activity")
+        ac_group = (
+            get_ci(
+                activity,
+                "Autochess",
+                "AUTOCHESS",
+                "AUTOCHESS_SEASON",
+                "autochess",
+                "defaultAutoChessData",
+            )
+            if isinstance(activity, Mapping)
+            else None
+        )
+        act3 = ac_group.get("act3autochess") if isinstance(ac_group, Mapping) else None
+        if isinstance(acd, Mapping) and act3 is not None:
+            sliced = {
+                "AutoChessData": acd,
+                "Activity": {"Autochess": {"act3autochess": act3}},
+            }
+            _ACTIVITY_AUTOCHESS_SLICE_CACHE[cache_key] = sliced
+            return sliced
+    return raw_table
 
 
 def _load_client_char_meta(table_dir: Path) -> dict[str, Any]:
@@ -674,20 +759,8 @@ def _load_client_char_meta(table_dir: Path) -> dict[str, Any]:
         except Exception:
             pass
 
-    enemy_names: dict[str, str] = {}
     eh_path = resolved / "enemy_handbook_table.json"
-    if eh_path.is_file():
-        try:
-            eh_raw = json.loads(eh_path.read_text(encoding="utf-8"))
-            eh_map = get_ci(eh_raw, "EnemyData", "enemyData") or eh_raw
-            if isinstance(eh_map, Mapping):
-                for eid, ed in eh_map.items():
-                    if isinstance(ed, Mapping):
-                        nm = str(get_ci(ed, "Name", "name") or "").strip()
-                        if nm:
-                            enemy_names[str(eid)] = nm
-        except Exception:
-            pass
+    enemy_names = _load_enemy_handbook_names(eh_path)
 
     result = {"chars": chars, "enemy_names": enemy_names}
     _CLIENT_META_CACHE[resolved] = result
@@ -1172,6 +1245,67 @@ def _load_server_balance(
     ref_ov = _safe_int_opt(sb_raw.get("refresh_price_override"), 0, 20, "refresh_price_override")
     merge_cnt = _safe_int_opt(sb_raw.get("char_merge_count"), 2, 6, "char_merge_count")
 
+    hidden_boss_hp_scale = _safe_float_opt(
+        sb_raw.get("hidden_boss_hp_scale"), 0.05, 20.0, "hidden_boss_hp_scale"
+    )
+    boss_hp_ov = _safe_int_opt(sb_raw.get("boss_hp_override"), 1, 2_000_000_000, "boss_hp_override")
+    hidden_boss_hp_ov = _safe_int_opt(
+        sb_raw.get("hidden_boss_hp_override"), 1, 2_000_000_000, "hidden_boss_hp_override"
+    )
+
+    raw_boss_hp_overrides = sb_raw.get("boss_hp_overrides")
+    parsed_boss_hp_overrides: dict[str, int] = {}
+    if raw_boss_hp_overrides is not None:
+        if not isinstance(raw_boss_hp_overrides, Mapping):
+            raise ValueError("规则参数「boss_hp_overrides」必须是 JSON 对象")
+        for bk, bv in raw_boss_hp_overrides.items():
+            bk_s = str(bk).strip()
+            if not bk_s:
+                continue
+            val_i = _safe_int_opt(bv, 1, 2_000_000_000, f"boss_hp_overrides.{bk_s}")
+            if val_i is not None:
+                parsed_boss_hp_overrides[bk_s] = val_i
+
+    raw_diff_curve = sb_raw.get("round_difficulty_curve")
+    parsed_diff_curve: dict[int, dict[str, float]] = {}
+    if raw_diff_curve is not None:
+        if not isinstance(raw_diff_curve, Mapping):
+            raise ValueError("规则参数「round_difficulty_curve」必须是 JSON 对象")
+        for rk, rv in raw_diff_curve.items():
+            r_num = _safe_int(rk, 0, -1_000_000, 1_000_000, "round_difficulty_curve")
+            if r_num < 1 or r_num > 15:
+                raise ValueError(f"规则参数「round_difficulty_curve」回合编号必须在 1~15 之间，收到：{rk}")
+            if rv is None:
+                continue
+            if not isinstance(rv, Mapping):
+                raise ValueError(f"规则参数「round_difficulty_curve.{r_num}」必须是 JSON 对象")
+            parsed_diff_curve[r_num] = {
+                "hp": _safe_float(rv.get("hp"), 1.0, 0.05, 100.0, f"round_difficulty_curve.{r_num}.hp"),
+                "atk": _safe_float(rv.get("atk"), 1.0, 0.05, 50.0, f"round_difficulty_curve.{r_num}.atk"),
+                "aspd": _safe_float(rv.get("aspd"), 0.0, -100.0, 300.0, f"round_difficulty_curve.{r_num}.aspd"),
+                "mspd": _safe_float(rv.get("mspd"), 0.0, -0.8, 3.0, f"round_difficulty_curve.{r_num}.mspd"),
+            }
+
+    wave_score_scale = _safe_float(sb_raw.get("wave_score_scale"), 1.0, 0.1, 20.0, "wave_score_scale")
+
+    raw_round_ws = sb_raw.get("round_wave_score_scales")
+    parsed_round_ws: dict[int, float] = {}
+    if raw_round_ws is not None:
+        if not isinstance(raw_round_ws, Mapping):
+            raise ValueError("规则参数「round_wave_score_scales」必须是 JSON 对象")
+        for rk, rv in raw_round_ws.items():
+            r_num = _safe_int(rk, 0, -1_000_000, 1_000_000, "round_wave_score_scales")
+            if r_num < 1 or r_num > 15:
+                raise ValueError(f"规则参数「round_wave_score_scales」回合编号必须在 1~15 之间，收到：{rk}")
+            val_f = _safe_float_opt(rv, 0.1, 20.0, f"round_wave_score_scales.{r_num}")
+            if val_f is not None:
+                parsed_round_ws[r_num] = val_f
+
+    min_rep_cnt = _safe_int_opt(sb_raw.get("min_replaced_enemy_count"), 1, 20, "min_replaced_enemy_count")
+    max_rep_cnt = _safe_int_opt(sb_raw.get("max_replaced_enemy_count"), 1, 30, "max_replaced_enemy_count")
+    if min_rep_cnt is not None and max_rep_cnt is not None and max_rep_cnt < min_rep_cnt:
+        max_rep_cnt = min_rep_cnt
+
     sandbox = SandboxOverrides(
         enabled=bool(sb_raw.get("enabled", False)),
         bonus_gold=_safe_int(sb_raw.get("bonus_gold"), 0, -50, 255, "bonus_gold"),
@@ -1190,6 +1324,15 @@ def _load_server_balance(
         bonus_hp=_safe_int(sb_raw.get("bonus_hp"), 0, -24, 500, "bonus_hp"),
         god_mode_no_hp_loss=bool(sb_raw.get("god_mode_no_hp_loss", False)),
         boss_hp_scale=_safe_float(sb_raw.get("boss_hp_scale"), 1.0, 0.05, 20.0, "boss_hp_scale"),
+        hidden_boss_hp_scale=hidden_boss_hp_scale,
+        boss_hp_override=boss_hp_ov,
+        hidden_boss_hp_override=hidden_boss_hp_ov,
+        boss_hp_overrides=parsed_boss_hp_overrides,
+        round_difficulty_curve=parsed_diff_curve,
+        wave_score_scale=wave_score_scale,
+        round_wave_score_scales=parsed_round_ws,
+        min_replaced_enemy_count=min_rep_cnt,
+        max_replaced_enemy_count=max_rep_cnt,
     )
 
     return ServerBalanceConfig(
@@ -1602,23 +1745,10 @@ def _load_enemy_name_index(table_path: Path) -> dict[str, tuple[str, ...]]:
             pass
 
     if hb_path is not None:
-        try:
-            raw_hb = json.loads(hb_path.read_text(encoding="utf-8"))
-            hb_enemies = get_ci(raw_hb, "EnemyData", "enemyData", default={})
-            if isinstance(hb_enemies, Mapping):
-                for key, info in hb_enemies.items():
-                    if not isinstance(info, Mapping):
-                        continue
-                    ek = str(key or "").strip()
-                    nm = get_ci(info, "Name", "name", default=None)
-                    if ek and nm:
-                        s = str(nm).strip()
-                        if s:
-                            bucket = name_to_keys.setdefault(s, [])
-                            if ek not in bucket:
-                                bucket.append(ek)
-        except Exception:
-            pass
+        for ek, nm in _load_enemy_handbook_names(hb_path).items():
+            bucket = name_to_keys.setdefault(nm, [])
+            if ek not in bucket:
+                bucket.append(ek)
 
     frozen = {nm: tuple(ks) for nm, ks in name_to_keys.items()}
     _ENEMY_NAME_INDEX_CACHE[cache_key] = frozen
@@ -1849,6 +1979,8 @@ class AutoChessCatalog:
                 for b in eff.buffs
             )
         }
+        self._diy_candidates_cache: list[dict[str, Any]] | None = None
+        self._preset_operators_cache: list[dict[str, Any]] | None = None
 
     # ------------------------------------------------------------------
     # Loader
@@ -1863,7 +1995,7 @@ class AutoChessCatalog:
         version_id: str | None = None,
     ) -> AutoChessCatalog:
         table_path = discover_activity_table_path(activity_table_path)
-        raw_table = json.loads(table_path.read_text(encoding="utf-8"))
+        raw_table = _load_autochess_activity_slice(table_path)
         resolved_version_id, resolved_client_vid, v31, acd, available_versions, default_client_overrides = _extract_autochess_roots(
             raw_table,
             version_id=version_id,
@@ -2765,7 +2897,9 @@ class AutoChessCatalog:
         return stage_id
 
     def get_diy_candidates(self) -> list[dict[str, Any]]:
-        """Return all valid DIY operators: non-preset obtainable 6-star operators + SystemCustomChar."""
+        """Return all valid DIY operators: custom unit packs + non-preset obtainable 6-star + SystemCustomChar."""
+        if self._diy_candidates_cache is not None:
+            return self._diy_candidates_cache
         meta_chars = self._client_meta()["chars"]
         preset_char_ids = {
             cs.char_id
@@ -2774,6 +2908,7 @@ class AutoChessCatalog:
         }
         sys_set = set(self.system_custom_chars)
         out: list[dict[str, Any]] = []
+        seen_cids: set[str] = set()
         for cid, info in meta_chars.items():
             is_sys = cid in sys_set
             if not is_sys:
@@ -2803,12 +2938,66 @@ class AutoChessCatalog:
                     item["custom_garrison_desc"] = "；".join(norm_descs)
                 if gold_descs and gold_descs != norm_descs:
                     item["custom_golden_garrison_desc"] = "；".join(gold_descs)
+            seen_cids.add(cid)
             out.append(item)
-        out.sort(key=lambda x: (x["is_system_custom"], x["bond_ids"][0] if x["bond_ids"] else "zzz", x["name"]))
+
+        try:
+            from arkbattle.remote_packs import discover_custom_operator_units
+
+            custom_units = discover_custom_operator_units()
+        except Exception:
+            custom_units = []
+
+        for cu in custom_units:
+            cid = str(cu.get("char_id") or "").strip()
+            if not cid or cid in seen_cids:
+                continue
+            seen_cids.add(cid)
+            bonds = self.resolve_diy_char_bonds(cid)
+            g_norm, g_gold = self.resolve_diy_char_garrisons(cid)
+            skills = list(cu.get("skills") or ())
+            modules = list(cu.get("modules") or ())
+            default_sk = int(cu.get("default_skill_index", max(0, len(skills) - 1) if skills else 0) or 0)
+            default_mod = str(cu.get("default_uni_equip_id") or "")
+            item = {
+                "char_id": cid,
+                "name": str(cu.get("name") or cid),
+                "profession": str(cu.get("profession") or ""),
+                "profession_cn": str(cu.get("profession_cn") or ""),
+                "is_system_custom": False,
+                "is_custom_unit": True,
+                "pack_id": str(cu.get("pack_id") or ""),
+                "requires": [str(r) for r in (cu.get("requires") or ()) if str(r).strip()],
+                "bond_ids": list(bonds),
+                "skills": skills,
+                "modules": modules,
+                "default_skill_index": default_sk,
+                "default_uni_equip_id": default_mod,
+            }
+            if g_norm:
+                norm_descs = [self.garrisons[g].description for g in g_norm if g in self.garrisons]
+                gold_descs = [self.garrisons[g].description for g in g_gold if g in self.garrisons]
+                if norm_descs:
+                    item["custom_garrison_desc"] = "；".join(norm_descs)
+                if gold_descs and gold_descs != norm_descs:
+                    item["custom_golden_garrison_desc"] = "；".join(gold_descs)
+            out.append(item)
+
+        out.sort(
+            key=lambda x: (
+                not bool(x.get("is_custom_unit")),
+                x["is_system_custom"],
+                x["bond_ids"][0] if x["bond_ids"] else "zzz",
+                x["name"],
+            )
+        )
+        self._diy_candidates_cache = out
         return out
 
     def get_preset_operators(self) -> list[dict[str, Any]]:
         """Return all preset shop operators with Chinese names, bonds, skills, and modules."""
+        if self._preset_operators_cache is not None:
+            return self._preset_operators_cache
         meta_chars = self._client_meta()["chars"]
         out: list[dict[str, Any]] = []
         for cid, cs in sorted(
@@ -2833,7 +3022,75 @@ class AutoChessCatalog:
                     "modules": info.get("modules") or [],
                 }
             )
+        self._preset_operators_cache = out
         return out
+
+    def compute_default_difficulty_curve(self, mode_id: str = "mode_single_20") -> dict[str, dict[str, float]]:
+        """Compute cumulative R1..R15 enemy difficulty stats ``{hp, atk, aspd, mspd}`` for this catalog version."""
+        sched = self.balance.get_difficulty_schedule(mode_id, version_id=self.version_id)
+        raw_eff_map = (sched or {}).get("enemy_effects") or {}
+        by_round: dict[int, list[str]] = defaultdict(list)
+        for r_key, eff_ids in raw_eff_map.items():
+            try:
+                r_int = int(r_key)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(eff_ids, (list, tuple)):
+                by_round[r_int].extend(str(e) for e in eff_ids if e)
+
+        ov_eb = (self.default_client_overrides or {}).get("effect_buffs")
+        ov_eb_map = ov_eb if isinstance(ov_eb, Mapping) else {}
+
+        hp = 1.0
+        atk = 1.0
+        aspd = 0.0
+        mspd = 0.0
+
+        def _apply_round_effects(r_idx: int) -> None:
+            nonlocal hp, atk, aspd, mspd
+            for eid in by_round.get(r_idx, ()):
+                eff = self.effects.get(eid)
+                if eff is None:
+                    continue
+                eb_ov = ov_eb_map.get(eid)
+                eb_ov_map = eb_ov if isinstance(eb_ov, Mapping) else None
+                for idx, buff in enumerate(eff.buffs):
+                    bb = dict(buff.blackboard)
+                    if eb_ov_map:
+                        for k, v in eb_ov_map.items():
+                            k_str = str(k)
+                            if ":" in k_str:
+                                pfx, real_k = k_str.split(":", 1)
+                                if pfx.isdigit() and int(pfx) == idx:
+                                    bb[real_k] = float(v)
+                            else:
+                                bb[k_str] = float(v)
+                    if buff.key == "enemy_attribute_mul":
+                        if "max_hp" in bb:
+                            hp *= float(bb["max_hp"])
+                        if "atk" in bb:
+                            atk *= float(bb["atk"])
+                    elif buff.key == "enemy_attribute_add":
+                        if "attack_speed" in bb:
+                            aspd += float(bb["attack_speed"])
+                    elif buff.key == "env_gbuff_new":
+                        if "move_speed" in bb:
+                            mspd += float(bb["move_speed"])
+
+        for r_pre in sorted(r_k for r_k in by_round if r_k < 1):
+            _apply_round_effects(r_pre)
+
+        max_rounds = max(15, self.get_max_rounds(mode_id)) if mode_id in self.battle_data else 15
+        curve: dict[str, dict[str, float]] = {}
+        for r in range(1, max_rounds + 1):
+            _apply_round_effects(r)
+            curve[str(r)] = {
+                "hp": round(hp, 4),
+                "atk": round(atk, 4),
+                "aspd": round(aspd, 2),
+                "mspd": round(mspd, 4),
+            }
+        return curve
 
     def get_equip_pool_initial_count(self, chess_id: str) -> int:
         base_id = self.resolve_normal_chess_id(chess_id)

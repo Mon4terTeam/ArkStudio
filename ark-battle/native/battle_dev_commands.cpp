@@ -220,7 +220,7 @@ il2cpp::Object* BattleDevChannel::Impl::FindDeckCard(il2cpp::Runtime& runtime,
                                                      il2cpp::Object* controller,
                                                      std::optional<std::uint32_t> card_uid,
                                                      const std::optional<std::string>& char_id) const {
-    auto side = PlayerSideDefault(runtime);
+    auto side = PlayerSideForController(runtime, controller);
     std::array<void*, 1> side_args{&side};
     auto* deck = runtime.Call(controller, runtime.FindBoundMethod(native::MethodId::GetSideDeck),
                               side_args);
@@ -341,7 +341,7 @@ Json BattleDevChannel::Impl::BuildStateJson(BattleStartup& battle, il2cpp::Runti
             runtime, runtime.Call(controller, runtime.FindBoundMethod(native::MethodId::GetSpeedLevel)));
         const auto pending = PendingOpsCount(runtime, controller);
 
-        auto side = PlayerSideDefault(runtime);
+        auto side = PlayerSideForController(runtime, controller);
         std::array<void*, 1> side_args{&side};
         const auto cost = engine::Unbox<std::int32_t>(
             runtime, runtime.Call(controller, runtime.FindBoundMethod(native::MethodId::GetCost), side_args));
@@ -366,6 +366,7 @@ Json BattleDevChannel::Impl::BuildStateJson(BattleStartup& battle, il2cpp::Runti
         reply["time_scale"] = JsonFloat(GetUnityTimeScale(runtime));
         reply["speed_level"] = SpeedLevelName(speed_val);
         reply["pending_ops"] = pending;
+        reply["player_side"] = side;
         reply["cost"] = cost;
         reply["max_cost"] = max_cost;
         reply["cost_timer_progress"] = JsonFloat(cost_progress);
@@ -458,10 +459,18 @@ Json BattleDevChannel::Impl::BuildStateJson(BattleStartup& battle, il2cpp::Runti
                     }
                 }
 
+                std::int32_t unit_side = 0;
+                if (const auto* side_getter = runtime.TryFindMethod(unit, "get_playerSide", 0)) {
+                    if (auto* boxed_side = runtime.Call(unit, side_getter)) {
+                        unit_side = engine::Unbox<std::int32_t>(runtime, boxed_side);
+                    }
+                }
+
                 characters.push_back(Json{
                     {"instance_uid", engine::Unbox<std::uint32_t>(runtime, runtime.Call(unit, "get_instanceUid"))},
                     {"card_uid", card_uid},
                     {"id", engine::ReadStrOr(runtime, runtime.Call(unit, "get_id"))},
+                    {"player_side", unit_side},
                     {"is_token", is_token},
                     {"is_player_character", is_player_char},
                     {"is_ally_mover", is_ally_enemy},
@@ -941,7 +950,7 @@ std::string BattleDevChannel::Impl::HandleSkill(BattleStartup& battle, il2cpp::R
     if (skill == nullptr) {
         throw CommandFailure("skill_unavailable", "Unit " + actual_id + " has no active skill");
     }
-    auto side = PlayerSideDefault(runtime);
+    auto side = PlayerSideForController(runtime, controller);
     std::array<void*, 1> side_args{&side};
     if (!engine::Unbox<bool>(runtime,
             runtime.Call(skill, runtime.FindBoundMethod(native::MethodId::SkillIsOpTriggerable), side_args))) {

@@ -379,12 +379,10 @@ void CustomInjector::PreparePreConvert(Runtime& runtime, const CustomManifest& m
             }
             std::vector<std::string> skill_ids;
             skill_ids.reserve(op.skills.size());
-            const auto active_idx = op.ActiveSkillIndex();
             for (std::size_t si = 0; si < op.skills.size(); ++si) {
                 std::string eff_sid;
-                const bool is_active = (active_idx >= 0 && static_cast<std::size_t>(active_idx) == si);
-                const bool needs_mode1 = is_active && SkillNeedsMode1(&op.skills[si], op.base_range_id);
-                RegisterSkillInDb(runtime, op.id, op.skills[si], op.auras, is_active, false, "",
+                const bool needs_mode1 = SkillNeedsMode1(&op.skills[si], op.base_range_id);
+                RegisterSkillInDb(runtime, op.id, op.skills[si], op.auras, true, false, "",
                                   needs_mode1, eff_sid);
                 skill_ids.push_back(eff_sid);
                 if (!op.skills[si].icon_file.empty()) {

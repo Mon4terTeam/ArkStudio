@@ -4,10 +4,8 @@ import {
   ArrowLeft,
   Layers,
   Loader2,
-  Package,
   Play,
   Plus,
-  RefreshCw,
   Repeat2,
   Search,
   ShieldAlert,
@@ -16,10 +14,13 @@ import {
   Swords,
   Trash2,
   Upload,
+  Users,
   X,
 } from "lucide-react";
-import { editorApi, type MountPlanResponse, type PackSummaryItem } from "../api/client";
+import { editorApi, type CooperateSquadEntry, type MountPlanResponse, type PackSummaryItem } from "../api/client";
 import { findUnsatisfiedEssentialGroups } from "../engine/affixes";
+import { usePlatformRouter } from "../shell/router";
+import { useCooperateHandoffStore } from "../store/cooperateHandoff";
 import {
   MAX_SQUAD_SLOTS,
   eliteCapsForOperator,
@@ -36,6 +37,7 @@ import type {
   ProfessionInfo,
   SquadSlot,
 } from "../types/squad";
+import { ExtensionPackPicker } from "./ExtensionPackPicker";
 
 const DEFAULT_PROFESSIONS: ProfessionInfo[] = [
   { id: "PIONEER", code: 512, cn: "先锋" },
@@ -96,6 +98,8 @@ function OperatorAvatar({
 export const PlayPrepView: React.FC = () => {
   const project = useProjectStore((s) => s.project);
   const projectEpoch = useProjectStore((s) => s.projectEpoch);
+  const navigate = usePlatformRouter((s) => s.navigate);
+  const setCooperateHandoff = useCooperateHandoffStore((s) => s.setHandoff);
   const setEditorMode = useWorkspaceStore((s) => s.setEditorMode);
   const setActiveLayer = useWorkspaceStore((s) => s.setActiveLayer);
   const setLayer4Tab = useWorkspaceStore((s) => s.setLayer4Tab);
@@ -117,6 +121,7 @@ export const PlayPrepView: React.FC = () => {
 
   // Unified Pack Picker (`ark-pack-v1`)
   const [availablePacks, setAvailablePacks] = useState<PackSummaryItem[]>([]);
+  const [packsLoading, setPacksLoading] = useState(false);
   const [packMountPlan, setPackMountPlan] = useState<MountPlanResponse | null>(null);
 
   // Operator catalog (loaded fresh on entering PlayPrep so newly synthesized custom ops appear immediately)
@@ -151,14 +156,14 @@ export const PlayPrepView: React.FC = () => {
   };
 
   const loadAvailablePacks = useCallback(async () => {
+    setPacksLoading(true);
     try {
       const res = await editorApi.fetchPacks({ mode: "standard" });
-      const list = (res.packs || []).filter(
-        (p) => p.kind === "mechanic" || p.kind === "mode_mod"
-      );
-      setAvailablePacks(list);
+      setAvailablePacks(res.packs || []);
     } catch {
       /* optional pack discovery */
+    } finally {
+      setPacksLoading(false);
     }
   }, []);
 
@@ -316,8 +321,23 @@ export const PlayPrepView: React.FC = () => {
     return out;
   }, [normalizedProjectManifests, filledSquad]);
 
+  const squadOpIds = useMemo(
+    () => filledSquad.map((slot) => slot.id).filter(Boolean),
+    [filledSquad]
+  );
+
+  const resolvePacksKey = JSON.stringify({
+    p: selectedPackIds,
+    m: allActiveManifestPaths,
+    o: squadOpIds,
+  });
+
   useEffect(() => {
-    if (selectedPackIds.length === 0 && allActiveManifestPaths.length === 0) {
+    if (
+      selectedPackIds.length === 0 &&
+      allActiveManifestPaths.length === 0 &&
+      squadOpIds.length === 0
+    ) {
       setPackMountPlan(null);
       return;
     }
@@ -327,6 +347,7 @@ export const PlayPrepView: React.FC = () => {
         mode: "standard",
         pack_ids: selectedPackIds,
         manifest_paths: allActiveManifestPaths,
+        operator_ids: squadOpIds,
       })
       .then((res) => {
         if (!cancelled) setPackMountPlan(res);
@@ -337,7 +358,8 @@ export const PlayPrepView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedPackIds, allActiveManifestPaths]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolvePacksKey]);
 
   const openRosterDrawer = (slotIndex: number | null, replacing = false) => {
     setDrawerTargetSlot(slotIndex);
@@ -414,7 +436,9 @@ export const PlayPrepView: React.FC = () => {
         .filter((a) => a.scope === "optional" && a.enabled)
         .map((a) => a.id);
 
-      const hasConcurrentEp = selectedPackIds.includes("mech.concurrent_ep");
+      const hasConcurrentEp =
+        selectedPackIds.includes("mech.concurrent_ep") ||
+        Boolean(packMountPlan?.pack_ids.includes("mech.concurrent_ep"));
       const payload: Parameters<typeof editorApi.launchPlay>[0] = {
         target: "project",
         mode,
@@ -643,6 +667,43 @@ export const PlayPrepView: React.FC = () => {
     );
   };
 
+  const handleCreateCoopRoom = () => {
+    if (!project) return;
+    if (unsatisfiedEssentials.length > 0) {
+      setActionError(
+        `必选分支未选择：${unsatisfiedEssentials.map((g) => g.label).join("、")}`
+      );
+      return;
+    }
+    const coopSquad: CooperateSquadEntry[] = filledSquad.map((slot) => ({
+      id: slot.id,
+      name: slot.name,
+      skill_index: Math.max(0, (slot.skill_slot || 1) - 1),
+      skill_level: slot.skill_level,
+      phase: slot.evolve,
+      level: slot.level,
+      potential_rank: Math.max(0, (slot.potential || 1) - 1),
+      favor_battle_phase: Math.floor((slot.favor_percent || 0) / 2),
+      module_id: slot.module_id || null,
+      module_level: slot.module_level || 3,
+      is_custom: Boolean(slot.is_custom),
+      manifest_path: slot.manifest_path || null,
+    }));
+    const hasConcurrentEp =
+      selectedPackIds.includes("mech.concurrent_ep") ||
+      Boolean(packMountPlan?.pack_ids.includes("mech.concurrent_ep"));
+    const epRules = hasConcurrentEp ? { scope: concurrentEpScope } : null;
+    setCooperateHandoff({
+      stageSource: "editor",
+      projectName: project.name || "未命名地图",
+      challenge: difficulty === "FOUR_STAR",
+      squad: coopSquad,
+      packIds: [...selectedPackIds],
+      epRules,
+    });
+    navigate("modes", "cooperate");
+  };
+
   const targetSummaryText = useMemo(() => {
     if (!project) return "尚未载入地图";
     return `当前地图：「${project.name}」 · ${project.width}×${project.height}`;
@@ -739,6 +800,24 @@ export const PlayPrepView: React.FC = () => {
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>校验</span>
+          </button>
+
+          {/* Create 2P Co-op Room preserving current map + squad + packs */}
+          <button
+            type="button"
+            onClick={handleCreateCoopRoom}
+            disabled={!project || unsatisfiedEssentials.length > 0}
+            title={
+              !project
+                ? "当前没有可出战的地图"
+                : unsatisfiedEssentials.length > 0
+                ? `必选分支未选择：${unsatisfiedEssentials.map((g) => g.label).join("、")}`
+                : "保留当前地图、词条、编队与扩展包，前往「特殊玩法 · 双人协作」创建房间"
+            }
+            className="h-9 px-3 rounded-md bg-cyan-950/70 hover:bg-cyan-900/75 disabled:opacity-40 border border-cyan-500/45 text-xs font-semibold text-cyan-100 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
+          >
+            <Users className="w-3.5 h-3.5 text-cyan-300" />
+            <span>创建双人房间</span>
           </button>
 
           {/* Primary Enter Battle Button */}
@@ -940,131 +1019,30 @@ export const PlayPrepView: React.FC = () => {
           </div>
         </section>
 
-        {/* Compact Pack Picker ("机制包 / 规则模组") */}
-        <section
-          aria-label="机制包与规则模组"
-          className="max-w-[1160px] mx-auto w-full mt-5 p-3.5 rounded-xl bg-[#111827] border border-[#223047] space-y-2.5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-              <Package className="w-3.5 h-3.5 text-sky-400" />
-              <span>机制包 / 规则模组</span>
-              {selectedPackIds.length > 0 && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-200 font-mono">
-                  已选 {selectedPackIds.length}
-                </span>
-              )}
-              {packMountPlan && packMountPlan.auto_dependency_ids.length > 0 && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-200">
-                  自动挂载依赖：
-                  {packMountPlan.auto_dependency_ids
-                    .map((id) => packMountPlan.packs.find((p) => p.id === id)?.name || id)
-                    .join("、")}
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              title="刷新扩展包列表"
-              onClick={() => void loadAvailablePacks()}
-              className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
-            >
-              <RefreshCw className="w-3 h-3" />
-              <span>刷新</span>
-            </button>
-          </div>
-
-          {availablePacks.length === 0 ? (
-            <div className="text-[11px] text-slate-500">
-              当前模式未发现可选机制包。
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {availablePacks.map((pk) => {
-                const checked = selectedPackIds.includes(pk.id);
-                const isAutoDep =
-                  !checked && Boolean(packMountPlan?.auto_dependency_ids.includes(pk.id));
-                return (
-                  <div
-                    key={pk.id}
-                    className={`p-2.5 rounded-lg border text-xs transition-colors space-y-2 ${
-                      checked
-                        ? "bg-sky-500/12 border-sky-400/55"
-                        : isAutoDep
-                          ? "bg-emerald-950/25 border-emerald-500/35"
-                          : "bg-[#0c111b] border-[#223047] hover:border-[#324666]"
-                    }`}
-                  >
-                    <label className="flex items-start gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => togglePackId(pk.id)}
-                        className="mt-0.5 accent-sky-500"
-                      />
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-medium text-slate-100">{pk.name}</span>
-                          <span className="text-[10px] px-1 rounded bg-slate-800 text-slate-400">
-                            {pk.kind === "mechanic" ? "共享机制" : "规则模组"}
-                          </span>
-                          {isAutoDep && (
-                            <span className="text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-200">
-                              自动依赖
-                            </span>
-                          )}
-                        </div>
-                        {pk.description && (
-                          <div className="text-[11px] text-slate-400 leading-snug">{pk.description}</div>
-                        )}
-                      </div>
-                    </label>
-                    {pk.id === "mech.concurrent_ep" && checked && (
-                      <div className="pl-5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-slate-300">生效范围</span>
-                        <div className="flex items-center bg-[#090d16] border border-[#243249] rounded-md p-0.5 gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => setConcurrentEpScope("enemies")}
-                            className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                              concurrentEpScope === "enemies"
-                                ? "bg-sky-500/25 border border-sky-400/60 text-sky-100 font-medium"
-                                : "text-slate-400 hover:text-slate-200 border border-transparent"
-                            }`}
-                          >
-                            仅敌方（默认）
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConcurrentEpScope("all")}
-                            className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                              concurrentEpScope === "all"
-                                ? "bg-amber-500/25 border border-amber-400/60 text-amber-100 font-medium"
-                                : "text-slate-400 hover:text-slate-200 border border-transparent"
-                            }`}
-                          >
-                            敌我双方
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {packMountPlan && !packMountPlan.ok && (
-            <div className="p-2 rounded-md bg-rose-950/40 border border-rose-500/45 text-[11px] text-rose-200 space-y-1">
-              {packMountPlan.errors.map((err, i) => (
-                <div key={i} className="flex items-start gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
-                  <span>{err.message}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        {/* Shared Pack Picker ("机制包 / 规则模组", hides kind === "unit" packs) */}
+        <ExtensionPackPicker
+          title="机制包 / 规则模组"
+          packs={availablePacks}
+          selectedPackIds={selectedPackIds}
+          onTogglePack={togglePackId}
+          mountPlan={packMountPlan}
+          loading={packsLoading}
+          onRefresh={() => void loadAvailablePacks()}
+          epScope={concurrentEpScope}
+          onEpScopeChange={(scope) => {
+            if (scope === "enemies" || scope === "all") {
+              setConcurrentEpScope(scope);
+            }
+          }}
+          epScopeOptions={[
+            { value: "enemies", label: "仅敌方（默认）" },
+            { value: "all", label: "敌我双方" },
+          ]}
+          hideUnitPacks={true}
+          columns={2}
+          emptyText="当前模式未发现可选机制包。"
+          className="max-w-[1160px] mx-auto w-full mt-5"
+        />
       </div>
 
       {/* Sticky Bottom Selection Bar */}

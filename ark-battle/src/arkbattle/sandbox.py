@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from contextlib import ExitStack
+import json
 import os
 from pathlib import Path
 import shutil
@@ -74,6 +75,80 @@ AUTOCHESS_PRELOAD_EFFECTS = (
     "trap_acgarm_start_01_up_trail",
     "common_071_map_2pieceset_01",
 )
+
+COOPERATE_PRELOAD_EFFECTS = (
+    "mapeff_multiplayer_01",
+    "mapeff_multiplayer_02",
+    "mapeff_multiplayer_indicator_01",
+    "mapeff_multiplayer_reborn_01",
+    "common_multiplayer_1_01",
+    "common_multiplayer_1_02",
+    "common_multiplayer_1_03",
+    "common_multiplayer_1_04",
+    "common_multiplayer_1_05",
+    "common_multiplayer_1_06",
+    "common_multiplayer_1_07",
+    "common_multiplayer_2_01",
+    "common_multiplayer_2_02",
+    "common_multiplayer_2_03",
+    "common_multiplayer_2_04",
+    "common_multiplayer_2_05",
+    "common_multiplayer_2_06",
+    "common_multiplayer_2_07",
+    "common_multiplayer_teleport_1",
+    "common_multiplayer_teleport_2",
+    "common_direction_hint_1",
+    "common_direction_hint_2",
+    "common_direction_hint_3",
+    "map_bossrush_retreat_02",
+)
+
+
+def _collect_cooperate_resources(planner: Any, cfg: Mapping[str, Any], stage: Mapping[str, Any]) -> None:
+    """Plan minimal official AB closure for 2-player real-time Cooperate (`CooperateGameMode`)."""
+    del cfg, stage
+
+    # 1. Required runtime tables
+    planner.service_table("gamedata/excel/activity_table", "Cooperate requires ActivityDB")
+    planner.service_table(
+        "gamedata/battle/cooperate_battle_table",
+        "Cooperate requires CooperateBattleDB",
+    )
+
+    # 2. Additive scene (`battle_additive_modules` built-in scene -> UIPageController dynamic_pages)
+    #    + Cooperate battle UI plugin & battle state panels
+    for logical, reason in (
+        ("ui/configs/dynamic_pages", "Cooperate UIPageController dynamic pages (battle_additive_modules)"),
+        ("ui/cooperate/battle/cooperate_battle_ui_plugin", "Cooperate battle UI plugin"),
+        ("ui/cooperate/battle/panels/act_multi_v3_battle_state_alldead", "Cooperate all-dead battle state panel"),
+        ("ui/cooperate/battle/panels/act_multi_v3_battle_state_loading", "Cooperate loading battle state panel"),
+    ):
+        planner.add(logical, reason, optional=False)
+
+    # Optional default battle emoticon theme
+    planner.add(
+        "ui/emoticon/theme/[uc]emoticon_basic/res_holder",
+        "Cooperate default battle emoticon theme",
+        optional=True,
+    )
+
+    # 3. Cooperate global buffs
+    for gb_key in (
+        "cooperate_common_global_buff",
+        "cooperate_player_die",
+    ):
+        planner.route("globalbuff", gb_key, f"Cooperate globalBuff[{gb_key}]")
+
+    # 4. Cooperate start/end tiles
+    for tile_key in (
+        "tile_end_cooperate",
+        "tile_start_cooperate",
+    ):
+        planner.route("tile", tile_key, f"Cooperate tile[{tile_key}]")
+
+    # 5. Cooperate preload effects (tile overlays, pin markers, teleports, direction hints, retreat FX)
+    for eff_key in COOPERATE_PRELOAD_EFFECTS:
+        planner.route("effect", eff_key, f"Cooperate preloadEffect[{eff_key}]")
 
 
 def _collect_autochess_resources(planner: Any, cfg: Mapping[str, Any], stage: Mapping[str, Any]) -> None:
@@ -512,6 +587,104 @@ def resolve_operator_spec(item: str | dict, common_operators: dict) -> dict:
     }
 
 
+def extract_custom_operator_defs(
+    sandbox_cfg: Mapping[str, Any],
+    *,
+    manifest_local_path: Path | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Collect custom operator definitions declared by a manifest (inline or file) if present."""
+    doc: Mapping[str, Any] | None = None
+    if isinstance(sandbox_cfg.get("custom_manifest"), Mapping):
+        doc = sandbox_cfg["custom_manifest"]
+    else:
+        cand_path: Path | None = manifest_local_path
+        if cand_path is None and sandbox_cfg.get("custom_manifest_path"):
+            raw_p = str(sandbox_cfg["custom_manifest_path"])
+            if len(raw_p) >= 3 and raw_p[0].upper() == "Z" and raw_p[1:3] in (":\\", ":/"):
+                cand_path = Path(raw_p[2:].replace("\\", "/"))
+            else:
+                cand_path = Path(raw_p)
+        if cand_path is not None and cand_path.is_file():
+            try:
+                loaded = json.loads(cand_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, Mapping):
+                    doc = loaded
+            except (OSError, ValueError):
+                doc = None
+    if not isinstance(doc, Mapping):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for op in (*(doc.get("operators") or ()), *(doc.get("characters") or ())):
+        if not isinstance(op, Mapping):
+            continue
+        cid = str(op.get("id") or "").strip()
+        if not cid:
+            continue
+        op_d = dict(op)
+        out[cid] = op_d
+        cname = str(op.get("name") or "").strip()
+        if cname and cname not in out:
+            out[cname] = op_d
+    return out
+
+
+def resolve_operator_or_custom(
+    item: str | dict,
+    common_operators: dict,
+    custom_op_defs: Mapping[str, Mapping[str, Any]] | None = None,
+) -> dict:
+    """Resolve an official operator via ``resolve_operator_spec``, falling back to declared custom manifest ops."""
+    try:
+        return resolve_operator_spec(item, common_operators)
+    except ValueError:
+        if not custom_op_defs:
+            raise
+        spec = {"id": item} if isinstance(item, str) else dict(item)
+        raw_id = str(spec.get("id") or "").strip()
+        cdef = custom_op_defs.get(raw_id)
+        if cdef is None:
+            raise
+        cid = str(cdef.get("id") or raw_id)
+        skills = cdef.get("skills") or []
+        skill_index = (
+            int(spec["skill_index"])
+            if "skill_index" in spec and spec["skill_index"] is not None
+            else (len(skills) - 1 if skills else -1)
+        )
+        skill_id = spec.get("skill_id")
+        if skill_id is None and 0 <= skill_index < len(skills) and isinstance(skills[skill_index], Mapping):
+            skill_id = skills[skill_index].get("id") or skills[skill_index].get("skillId") or ""
+        phase = int(spec["phase"]) if "phase" in spec and spec["phase"] is not None else 2
+        level = int(spec["level"]) if "level" in spec and spec["level"] is not None else 90
+        skill_level = int(spec.get("skill_level", 10 if (skill_index >= 0 and phase == 2) else 7))
+        skin_id = str(spec.get("skin_id") or cdef.get("skin_id") or "")
+        module = spec.get("module")
+        if isinstance(module, str):
+            module = {"id": module, "level": 3}
+        elif isinstance(module, Mapping):
+            mid = str(module.get("id") or "").strip()
+            module = {"id": mid, "level": max(1, min(3, int(module.get("level", 3))))} if mid else None
+        else:
+            module = None
+        return {
+            "id": cid,
+            "base_id": cid,
+            "template_id": None,
+            "skin_id": skin_id,
+            "avatar_id": str(spec.get("avatar_id") or cid),
+            "sub_profession_id": str(spec.get("sub_profession_id") or cdef.get("sub_profession_id") or ""),
+            "skill_id": skill_id or None,
+            "phase": phase,
+            "level": level,
+            "potential_rank": max(0, min(5, int(spec.get("potential_rank") or 0))),
+            "favor_battle_phase": max(0, min(100, int(spec.get("favor_battle_phase") or 0))),
+            "skill_index": skill_index,
+            "skill_level": skill_level,
+            "module": module,
+            "battle_masters": list(spec.get("battle_masters") or []),
+        }
+
+
 def _build_planner_level_view(level_json: Mapping[str, Any]) -> dict[str, Any]:
     """Supply a non-mutating merged view of custom ``LevelData`` matching ``Planner.runes()`` expectations."""
     view: dict[str, Any] = dict(level_json)
@@ -778,11 +951,24 @@ def _prepare_sandbox_battle_locked(
         }
         args = mgr._request(None, version=version, topic_id="rogue_6", progress=progress)
 
+        custom_op_defs = extract_custom_operator_defs(sandbox_config)
         resolved_ops = [
-            resolve_operator_spec(op, common_ops_all)
+            resolve_operator_or_custom(op, common_ops_all, custom_op_defs)
             for op in sandbox_config.get("operators", [])
         ]
         normalized_sandbox_config = dict(sandbox_config)
+        raw_coop = normalized_sandbox_config.get("cooperate")
+        coop_enabled = isinstance(raw_coop, Mapping) and bool(raw_coop.get("enabled", True))
+        resolved_partner_ops: list[dict[str, Any]] = []
+        if coop_enabled:
+            resolved_partner_ops = [
+                resolve_operator_or_custom(op, common_ops_all, custom_op_defs)
+                for op in (raw_coop.get("partner_operators") or [])
+            ]
+            if str(normalized_sandbox_config.get("mode") or "DEFAULT").upper() == "DEFAULT":
+                normalized_sandbox_config["mode"] = "COOPERATE"
+            if not normalized_sandbox_config.get("game_tag"):
+                normalized_sandbox_config["game_tag"] = "multiplay"
         if normalized_sandbox_config.get("rune_packages") is not None:
             normalized_sandbox_config["rune_packages"] = normalize_rune_packages(
                 normalized_sandbox_config["rune_packages"]
@@ -794,6 +980,7 @@ def _prepare_sandbox_battle_locked(
             resolved_operators=resolved_ops,
             sandbox_dir=state / "sandbox-inputs",
             stage_id=str(stage.get("id") or "sandbox"),
+            resolved_partner_operators=resolved_partner_ops if coop_enabled else None,
         )
         has_ext_scene = bool(cfg.get("external_scene_bundle"))
 
@@ -803,9 +990,14 @@ def _prepare_sandbox_battle_locked(
         if isinstance(stage_type, str):
             stage_type = STAGE_TYPE_FROM_NAME[stage_type]
 
+        ops_desc = (
+            f"{len(resolved_ops)}+{len(resolved_partner_ops)}"
+            if resolved_partner_ops
+            else str(len(resolved_ops))
+        )
         progress(
             f"Planning minimal AB closure for {stage.get('code') or stage.get('id')} "
-            f"(mode={mode}, diff={stage.get('difficulty')}, ops={len(resolved_ops)})..."
+            f"(mode={mode}, diff={stage.get('difficulty')}, ops={ops_desc})..."
         )
         t0 = time.monotonic()
         with FileVerifier(state) as verifier, ExitStack() as stack:
@@ -840,7 +1032,7 @@ def _prepare_sandbox_battle_locked(
                 "source_manifest_sha256": version.manifest_sha256,
                 "catalog_sha256": common.sha256,
                 "stage": planner_stage,
-                "operators": resolved_ops,
+                "operators": [*resolved_ops, *resolved_partner_ops],
                 "rune_packages": cfg.get("rune_packages") or [],
                 "roguelike": cfg.get("roguelike") or {},
             }
@@ -851,6 +1043,8 @@ def _prepare_sandbox_battle_locked(
                 planner.service_table(TABLE_STEMS["CampaignDB"], "Sandbox CAMPAIGN stage requires CampaignDB")
             if cfg.get("autochess"):
                 _collect_autochess_resources(planner, cfg, stage)
+            if coop_enabled or str(mode or "").strip().upper() == "COOPERATE":
+                _collect_cooperate_resources(planner, cfg, stage)
             planner.add_common_roots("sandbox common battle/service resource")
             for key in COMMON_EFFECTS:
                 planner.route("effect", key, "sandbox common effect preload")
@@ -949,7 +1143,8 @@ def _prepare_sandbox_battle_locked(
                 planner.hub("arts/skills/hub_skillicon", f"skill_icon_{icon_id}", f"custom_op extra_skill_icon[{icon_id}]")
 
             planned_visual_ops: set[tuple[str, str]] = {
-                (op["id"], str(op.get("skin_id") or "")) for op in resolved_ops
+                (op["id"], str(op.get("skin_id") or ""))
+                for op in (*resolved_ops, *resolved_partner_ops)
             }
             for vop_raw in extra_visual_operators or []:
                 try:
@@ -957,7 +1152,7 @@ def _prepare_sandbox_battle_locked(
                     vkey = (vop["id"], str(vop.get("skin_id") or ""))
                     if vkey not in planned_visual_ops:
                         planned_visual_ops.add(vkey)
-                        planner.operator(vop, len(resolved_ops) + len(planned_visual_ops))
+                        planner.operator(vop, len(resolved_ops) + len(resolved_partner_ops) + len(planned_visual_ops))
                 except (KeyError, ValueError) as err:
                     planner.issue(str(vop_raw), err)
             for sk_id in extra_skins or []:
@@ -972,12 +1167,16 @@ def _prepare_sandbox_battle_locked(
                         vkey = (vop["id"], str(vop.get("skin_id") or ""))
                         if vkey not in planned_visual_ops:
                             planned_visual_ops.add(vkey)
-                            planner.operator(vop, len(resolved_ops) + len(planned_visual_ops))
+                            planner.operator(vop, len(resolved_ops) + len(resolved_partner_ops) + len(planned_visual_ops))
                     except (KeyError, ValueError) as err:
                         planner.issue(sk_s, err)
 
             for idx, op in enumerate(resolved_ops):
-                planner.operator(op, idx)
+                if op["id"] in common_ops_all or (op.get("template_id") in common_ops_all):
+                    planner.operator(op, idx)
+            for pidx, pop in enumerate(resolved_partner_ops):
+                if pop["id"] in common_ops_all or (pop.get("template_id") in common_ops_all):
+                    planner.operator(pop, len(resolved_ops) + pidx)
             if cfg.get("rune_packages") or (planner.level_data or {}).get("runes"):
                 planner.runes()
 
@@ -1085,6 +1284,7 @@ def _prepare_sandbox_battle_locked(
 
 
 __all__ = [
+    "COOPERATE_PRELOAD_EFFECTS",
     "DIFFICULTY_FROM_NAME",
     "DIFFICULTY_NAMES",
     "LARGE_MAP_CAMERA_PLUGIN_ASSET",
@@ -1092,10 +1292,12 @@ __all__ = [
     "STAGE_TYPE_FROM_NAME",
     "STAGE_TYPE_NAMES",
     "extract_custom_map_deps",
+    "extract_custom_operator_defs",
     "level_enables_large_map_camera",
     "load_stage_index",
     "prepare_sandbox_battle",
     "resolve_explicit_camera_type",
+    "resolve_operator_or_custom",
     "resolve_operator_spec",
     "resolve_stage_spec",
 ]

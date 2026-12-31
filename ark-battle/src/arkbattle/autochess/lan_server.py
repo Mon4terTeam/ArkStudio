@@ -52,537 +52,72 @@ from arkbattle.autochess.launcher import (
     validate_remote_client_overrides,
 )
 from arkbattle.autochess.server import AutoChessServerConfig, AutoChessServerThread
-from arkbattle.custom_ops.manifest_io import (
-    is_foreign_wine_path,
-    rewrite_manifest_paths,
-    visit_manifest_asset_paths,
+from arkbattle.remote_packs import (
+    MAX_ASSET_COUNT,
+    MAX_JSON_RESP_BYTES,
+    MAX_LOBBY_POST_BYTES,
+    MAX_MANIFEST_BYTES,
+    MAX_SINGLE_ASSET_BYTES,
+    MAX_TOTAL_BUNDLE_BYTES,
+    PackTrustRequiredError,
+    ReusableThreadingHTTPServer,
+    RoomPackSyncHost,
+    _ALLOWED_MANIFEST_KEYS,
+    _ASSET_KEY_RE,
+    _NoRedirectHandler,
+    _ReusableThreadingHTTPServer,
+    _SHA256_HEX_RE,
+    _strip_internal_room_config,
+    _validate_asset_key,
+    build_pack_bundle_payload,
+    detect_lan_ip,
+    inspect_remote_pack_trust,
+    normalize_remote_base_url as _normalize_remote_base_url,
+    read_bounded_json_response,
+    resolve_implicit_unit_pack_refs,
+    serve_pack_asset_bytes,
+    sync_remote_pack_bundle,
 )
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_LAN_HTTP_PORT = 19101
 
-MAX_ASSET_COUNT = 256
-MAX_SINGLE_ASSET_BYTES = 64 * 1024 * 1024
-MAX_TOTAL_BUNDLE_BYTES = 256 * 1024 * 1024
-MAX_MANIFEST_BYTES = 4 * 1024 * 1024
-MAX_JSON_RESP_BYTES = 16 * 1024 * 1024
-MAX_LOBBY_POST_BYTES = 262144
-
-_ASSET_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
-_WIN_RESERVED_NAMES: frozenset[str] = frozenset(
-    {
-        "CON",
-        "PRN",
-        "AUX",
-        "NUL",
-        *(f"COM{i}" for i in range(1, 10)),
-        *(f"LPT{i}" for i in range(1, 10)),
-    }
-)
-_ALLOWED_MANIFEST_KEYS: frozenset[str] = frozenset(
-    {
-        "schema",
-        "preload",
-        "external_assets",
-        "ranges",
-        "custom_elements",
-        "custom_effects",
-        "buffs",
-        "operators",
-        "tokens",
-        "traps",
-        "enemies",
-        "scripts",
-        "stage_mechanics",
-        "ep_rules",
-    }
-)
-_INTERNAL_ROOM_CFG_KEYS: frozenset[str] = frozenset({"pack_bundle_preview", "extra_pre_lua"})
-
-_KNOWN_ENDPOINT_SUFFIXES = (
-    "/api/join-info",
-    "/api/status",
-    "/join-info",
-    "/status",
-    "/lobby/join",
-    "/lobby/heartbeat",
-    "/lobby/leave",
-)
-
-
-class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Block HTTP redirects during remote pack asset downloads to prevent cross-origin SSRF."""
-
-    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
-        raise ValueError(f"安全限制：远程资源下载不允许重定向 (HTTP {code})")
-
-
-class _ReusableThreadingHTTPServer(ThreadingHTTPServer):
-    allow_reuse_address = True
-    daemon_threads = True
-    request_queue_size = 32
-
-
-def read_bounded_json_response(resp: Any, max_bytes: int = MAX_JSON_RESP_BYTES) -> Any:
-    """Read and parse a JSON HTTP response enforcing a strict upper byte bound."""
-    raw = resp.read(max_bytes + 1)
-    if len(raw) > max_bytes:
-        raise ValueError(f"远程响应体超过大小限制 ({max_bytes // (1024 * 1024)} MB)")
-    return json.loads(raw.decode("utf-8"))
-
-
-def _validate_asset_key(key: Any) -> str:
-    clean = str(key or "").strip()
-    if not clean or ".." in clean or not _ASSET_KEY_RE.match(clean):
-        raise ValueError(f"非法的远程资源文件名：{key!r}")
-    stem = clean.split(".", 1)[0].upper()
-    if stem in _WIN_RESERVED_NAMES:
-        raise ValueError(f"非法的系统保留文件名：{key!r}")
-    return clean
-
-
-def _strip_internal_room_config(room_cfg: Mapping[str, Any] | None) -> dict[str, Any]:
-    if not isinstance(room_cfg, Mapping):
-        return {}
-    return {
-        str(k): copy.deepcopy(v)
-        for k, v in room_cfg.items()
-        if str(k) not in _INTERNAL_ROOM_CFG_KEYS
-    }
-
-
-def build_pack_bundle_payload(assembled: Any) -> tuple[dict[str, Any], dict[str, Path]]:
-    """Build portable pack bundle metadata + ``{asset_key: abs_path}`` from an ``AssembledLaunch``.
-
-    Shared by BOTH ``AutoChessLanHost._prepare_pack_bundle`` and lobby ``room_config`` previews so
-    ``pack_fingerprint`` is identical before and after match start.
-    """
-    assets_by_key: dict[str, Path] = {}
-    packs_meta: list[dict[str, Any]] = []
-    manifest_doc: dict[str, Any] | None = None
-    manifest_base_dir: Path | None = None
-    assets_list: list[dict[str, Any]] = []
-
-    if assembled is not None:
-        mp = getattr(assembled, "mount_plan", None)
-        if mp is not None:
-            for p in getattr(mp, "packs", ()):
-                pid = str(getattr(p, "id", "") or "")
-                if not pid or pid.startswith("__inline_"):
-                    continue
-                packs_meta.append(
-                    {
-                        "id": pid,
-                        "name": str(getattr(p, "name", "") or pid),
-                        "version": str(getattr(p, "version", "") or "1.0.0"),
-                        "description": str(getattr(p, "description", "") or ""),
-                        "kind": str(getattr(p, "kind", "") or ""),
-                    }
-                )
-        raw_doc = getattr(assembled, "merged_manifest_doc", None)
-        raw_path = getattr(assembled, "merged_manifest_path", None)
-        if isinstance(raw_doc, Mapping) and raw_doc:
-            manifest_doc = copy.deepcopy(dict(raw_doc))
-            if raw_path is not None:
-                manifest_base_dir = Path(raw_path).resolve().parent
-
-    if manifest_doc is not None:
-        seen_keys: set[str] = set()
-
-        def _bundle_asset(
-            _label: str,
-            raw_path_str: str,
-            setter: Any,
-            _sec: str,
-            _kind: str,
-            _uid: str,
-        ) -> None:
-            s = str(raw_path_str or "").strip()
-            if not s:
-                return
-            if is_foreign_wine_path(s):
-                raise FileNotFoundError(f"扩展包资源路径无效（无法打包外机路径）：{s}")
-            p = Path(s)
-            abs_p = (
-                p.resolve()
-                if p.is_absolute()
-                else ((manifest_base_dir / p).resolve() if manifest_base_dir is not None else p.resolve())
-            )
-            if not abs_p.is_file():
-                raise FileNotFoundError(f"扩展包引用的资源文件不存在：{s}")
-            data = abs_p.read_bytes()
-            sha = hashlib.sha256(data).hexdigest()
-            safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", abs_p.name)
-            safe_name = re.sub(r"\.\.+", "_", safe_name).lstrip(".") or "asset"
-            key = _validate_asset_key(f"{sha[:16]}_{safe_name}"[:128])
-            assets_by_key[key] = abs_p
-            setter(key)
-            if key not in seen_keys:
-                seen_keys.add(key)
-                assets_list.append(
-                    {
-                        "key": key,
-                        "filename": abs_p.name,
-                        "sha256": sha,
-                        "size": len(data),
-                        "url": f"/pack-assets/{key}",
-                    }
-                )
-
-        visit_manifest_asset_paths(manifest_doc, _bundle_asset)
-
-    return (
-        {
-            "packs": packs_meta,
-            "manifest_doc": manifest_doc,
-            "assets": assets_list,
-        },
-        assets_by_key,
-    )
-
-
-def inspect_remote_pack_trust(info: Mapping[str, Any]) -> tuple[bool, str, list[dict[str, Any]]]:
-    """Inspect remote ``join_info`` for any untrusted packs, manifests, overrides, or raw Lua.
-
-    Returns ``(requires_trust, pack_fingerprint, pack_summaries)`` where ``pack_fingerprint`` is a
-    canonical 16-hex SHA-256 over ALL untrusted payloads (packs, full manifest_doc, assets,
-    ep_rules, catalog_overrides, and raw Lua script hash).
-    """
-    room_cfg = info.get("room_config") if isinstance(info.get("room_config"), Mapping) else {}
-    pack_bundle = info.get("pack_bundle") if isinstance(info.get("pack_bundle"), Mapping) else {}
-
-    packs: list[dict[str, Any]] = []
-    seen_ids: set[str] = set()
-    for src in (
-        pack_bundle.get("packs"),
-        info.get("pack_summaries"),
-        room_cfg.get("pack_summaries"),
-    ):
-        if isinstance(src, list):
-            for item in src:
-                if not isinstance(item, Mapping):
-                    continue
-                pid = str(item.get("id") or "").strip()
-                if not pid or pid in seen_ids:
-                    continue
-                seen_ids.add(pid)
-                packs.append(
-                    {
-                        "id": pid,
-                        "name": str(item.get("name") or pid),
-                        "version": str(item.get("version") or "1.0.0"),
-                        "description": str(item.get("description") or ""),
-                    }
-                )
-
-    for raw_pid_list in (info.get("pack_ids"), room_cfg.get("pack_ids")):
-        if isinstance(raw_pid_list, list):
-            for raw_pid in raw_pid_list:
-                pid = str(raw_pid or "").strip()
-                if pid and pid not in seen_ids:
-                    seen_ids.add(pid)
-                    packs.append({"id": pid, "name": pid, "version": "", "description": ""})
-
-    manifest_doc = pack_bundle.get("manifest_doc")
-    if not isinstance(manifest_doc, Mapping) or not manifest_doc:
-        top_mf = info.get("manifest_doc")
-        manifest_doc = top_mf if isinstance(top_mf, Mapping) and top_mf else None
-    has_manifest = bool(manifest_doc)
-
-    assets = pack_bundle.get("assets") if isinstance(pack_bundle.get("assets"), list) else []
-    has_ep_rules = bool(isinstance(room_cfg.get("ep_rules"), Mapping) and room_cfg.get("ep_rules"))
-    has_cat_ov = bool(
-        isinstance(room_cfg.get("catalog_overrides"), Mapping) and room_cfg.get("catalog_overrides")
-    )
-
-    raw_extra = info.get("extra_pre_lua")
-    extra_lua = str(raw_extra) if isinstance(raw_extra, str) else ""
-    has_structured_ov = "client_overrides" in info and isinstance(info.get("client_overrides"), Mapping)
-    raw_pre = info.get("pre_lua")
-    pre_lua_str = str(raw_pre) if isinstance(raw_pre, str) else ""
-
-    raw_script = ""
-    if has_structured_ov:
-        if extra_lua.strip():
-            raw_script = extra_lua
-    else:
-        if extra_lua.strip():
-            raw_script = extra_lua
-        elif pre_lua_str.strip():
-            raw_script = pre_lua_str
-    has_raw_script = bool(raw_script.strip())
-    raw_lua_sha256 = hashlib.sha256(raw_script.encode("utf-8")).hexdigest() if has_raw_script else ""
-
-    if has_raw_script and "__raw_lua__" not in seen_ids:
-        seen_ids.add("__raw_lua__")
-        packs.append(
-            {
-                "id": "__raw_lua__",
-                "name": "远端可执行 Lua 脚本",
-                "version": "",
-                "description": "服务端附加了自定义 Lua 脚本代码，将在客户端内直接执行。",
-            }
-        )
-
-    requires_trust = bool(packs or has_manifest or assets or has_ep_rules or has_cat_ov or has_raw_script)
-    if not requires_trust:
-        return False, "", []
-
-    asset_tuples = sorted(
-        (
-            str(a.get("key") or ""),
-            str(a.get("sha256") or "").lower(),
-            int(a.get("size") or 0)
-            if isinstance(a.get("size"), (int, float)) and not isinstance(a.get("size"), bool)
-            else 0,
-        )
-        for a in assets
-        if isinstance(a, Mapping)
-    )
-    fp_obj = {
-        "pack_ids": sorted(p["id"] for p in packs),
-        "manifest_doc": manifest_doc,
-        "assets": asset_tuples,
-        "ep_rules": room_cfg.get("ep_rules") if has_ep_rules else None,
-        "catalog_overrides": room_cfg.get("catalog_overrides") if has_cat_ov else None,
-        "raw_lua_sha256": raw_lua_sha256,
-    }
-    fp = hashlib.sha256(
-        json.dumps(fp_obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()[:16]
-    return True, fp, packs
-
 
 def normalize_remote_base_url(address: str, *, default_port: int = DEFAULT_LAN_HTTP_PORT) -> str:
-    """Normalize a room / server address into a base HTTP(S) URL (preserving reverse-proxy paths).
-
-    Accepts LAN IPs, public hostnames, explicit ports, and full reverse-proxied URLs:
-      - ``host`` -> ``http://host:19101``
-      - ``host:19101`` -> ``http://host:19101``
-      - ``play.example.com:19101`` -> ``http://play.example.com:19101``
-      - ``https://example.com`` -> ``https://example.com`` (keeps standard 443)
-      - ``https://example.com/room/join-info`` -> ``https://example.com/room``
-    """
-    raw = str(address or "").strip()
-    if not raw:
-        raise ValueError("请输入服务端 / 房间地址（例如 host:19101 或 https://example.com/room）")
-    has_explicit_scheme = "://" in raw
-    url_str = raw if has_explicit_scheme else ("http://" + raw)
-    parsed = urlparse(url_str)
-    scheme = (parsed.scheme or "http").lower()
-    if scheme not in ("http", "https"):
-        raise ValueError(f"不支持的协议类型: {scheme}（仅支持 http / https）")
-    host = parsed.hostname
-    if not host:
-        raise ValueError(f"无法解析服务端地址: {address}")
-    try:
-        port = parsed.port
-    except ValueError as exc:
-        raise ValueError("端口格式无效，请检查房间地址") from exc
-    host_fmt = f"[{host}]" if (":" in host and not host.startswith("[")) else host
-
-    if port is not None:
-        netloc = f"{host_fmt}:{port}"
-    elif has_explicit_scheme:
-        # Respect standard 80/443 when the user pasted an explicit http(s):// URL (e.g., reverse proxy)
-        netloc = host_fmt
-    else:
-        netloc = f"{host_fmt}:{default_port}"
-
-    path = (parsed.path or "").rstrip("/")
-    for suffix in _KNOWN_ENDPOINT_SUFFIXES:
-        if path.endswith(suffix):
-            path = path[: -len(suffix)].rstrip("/")
-            break
-    return f"{scheme}://{netloc}{path}"
+    """Normalize an AutoChess room / server address into a base HTTP(S) URL."""
+    return _normalize_remote_base_url(address, default_port=default_port)
 
 
 # Backward-compatible alias
 normalize_lan_base_url = normalize_remote_base_url
 
 
-def sync_remote_pack_bundle(
-    base_url: str,
-    join_info: Mapping[str, Any],
-    state_root: Path,
-) -> Path | None:
-    """Download any missing host pack assets (SHA-256 verified) and materialize a sanitized local manifest.
+def _extract_diy_char_ids(diy_selections: Any) -> list[str]:
+    """Collect deduplicated operator IDs from per-player or flat DIY selection containers."""
+    ids: list[str] = []
+    seen: set[str] = set()
 
-    Enforces strict SSRF protection (ignores remote ``url``, blocks HTTP redirects), asset key
-    validation, single/total size caps, mandatory SHA-256 verification, unbundled path rejection,
-    and C++ manifest allowlist sanitization.
-    """
-    pack_bundle = join_info.get("pack_bundle")
-    manifest_doc: Any = None
-    asset_entries: list[Mapping[str, Any]] = []
-    if isinstance(pack_bundle, Mapping):
-        manifest_doc = pack_bundle.get("manifest_doc")
-        raw_assets = pack_bundle.get("assets")
-        if raw_assets is not None:
-            if not isinstance(raw_assets, list):
-                raise ValueError("远程扩展包 assets 字段格式无效")
-            for a in raw_assets:
-                if not isinstance(a, Mapping):
-                    raise ValueError("远程扩展包 assets 条目格式无效")
-                asset_entries.append(a)
-    if manifest_doc is None:
-        manifest_doc = join_info.get("manifest_doc")
+    def _consume(seq: Any) -> None:
+        if not isinstance(seq, Sequence) or isinstance(seq, (str, bytes)):
+            return
+        for item in seq:
+            if isinstance(item, str):
+                cid = item.strip()
+            elif isinstance(item, Mapping):
+                cid = str(item.get("char_id") or item.get("id") or "").strip()
+            else:
+                cid = ""
+            if cid and cid not in seen:
+                seen.add(cid)
+                ids.append(cid)
 
-    if not isinstance(manifest_doc, Mapping) or not manifest_doc:
-        return None
-
-    if len(asset_entries) > MAX_ASSET_COUNT:
-        raise ValueError(f"远程扩展包资源数量超过上限 ({MAX_ASSET_COUNT})")
-
-    remote_root = (Path(state_root).resolve() / "remote-packs").resolve()
-    assets_dir = (remote_root / "assets").resolve()
-    assets_dir.mkdir(parents=True, exist_ok=True)
-
-    opener = urllib.request.build_opener(_NoRedirectHandler())
-    downloaded_map: dict[str, Path] = {}
-    clean_base = base_url.rstrip("/")
-    total_bytes = 0
-
-    for item in asset_entries:
-        key = _validate_asset_key(item.get("key") or "")
-        expected_sha = str(item.get("sha256") or "").strip().lower()
-        if not _SHA256_HEX_RE.match(expected_sha):
-            raise ValueError(f"远程资源缺少有效的 SHA-256 校验值：{key}")
-        raw_decl_size = item.get("size")
-        if raw_decl_size is not None:
-            if isinstance(raw_decl_size, bool) or not isinstance(raw_decl_size, (int, float)):
-                raise ValueError(f"远程资源声明的大小字段无效：{key}")
-            if int(raw_decl_size) < 0 or int(raw_decl_size) > MAX_SINGLE_ASSET_BYTES:
-                raise ValueError(
-                    f"远程资源大小超过单文件上限 ({MAX_SINGLE_ASSET_BYTES // (1024 * 1024)} MB)：{key}"
-                )
-
-        dst = (assets_dir / key).resolve()
-        if not dst.is_relative_to(assets_dir):
-            raise ValueError(f"非法的远程资源写入路径：{key}")
-
-        need_dl = True
-        asset_size = 0
-        if dst.is_file():
-            existing_size = dst.stat().st_size
-            if existing_size <= MAX_SINGLE_ASSET_BYTES:
-                h_cur = hashlib.sha256()
-                with dst.open("rb") as efh:
-                    while True:
-                        buf = efh.read(65536)
-                        if not buf:
-                            break
-                        h_cur.update(buf)
-                if h_cur.hexdigest().lower() == expected_sha:
-                    need_dl = False
-                    asset_size = existing_size
-
-        if need_dl:
-            # Always ignore remote item["url"] to prevent SSRF; construct pinned same-origin URL
-            url = f"{clean_base}/pack-assets/{quote(key, safe='')}"
-            tmp_path = assets_dir / f".{key}.{os.getpid()}.{threading.get_ident()}.tmp"
-            h_dl = hashlib.sha256()
-            dl_size = 0
-            try:
-                with opener.open(url, timeout=30) as resp, tmp_path.open("wb") as tfh:
-                    while True:
-                        chunk = resp.read(65536)
-                        if not chunk:
-                            break
-                        dl_size += len(chunk)
-                        if dl_size > MAX_SINGLE_ASSET_BYTES:
-                            raise ValueError(
-                                f"远程资源下载超过单文件大小上限 ({MAX_SINGLE_ASSET_BYTES // (1024 * 1024)} MB)：{key}"
-                            )
-                        if total_bytes + dl_size > MAX_TOTAL_BUNDLE_BYTES:
-                            raise ValueError(
-                                f"远程扩展包总大小超过上限 ({MAX_TOTAL_BUNDLE_BYTES // (1024 * 1024)} MB)"
-                            )
-                        h_dl.update(chunk)
-                        tfh.write(chunk)
-                got_sha = h_dl.hexdigest().lower()
-                if got_sha != expected_sha:
-                    raise RuntimeError(
-                        f"远程资源校验失败（{key}）：期望 {expected_sha[:12]}，实际 {got_sha[:12]}"
-                    )
-                os.replace(tmp_path, dst)
-                asset_size = dl_size
-                logger.info("Synced remote pack asset %s (%d bytes)", key, dl_size)
-            except BaseException:
-                tmp_path.unlink(missing_ok=True)
-                raise
-
-        total_bytes += asset_size
-        if total_bytes > MAX_TOTAL_BUNDLE_BYTES:
-            raise ValueError(
-                f"远程扩展包总大小超过上限 ({MAX_TOTAL_BUNDLE_BYTES // (1024 * 1024)} MB)"
-            )
-        downloaded_map[key] = dst
-
-    # Sanitize top-level manifest keys (strip "pack", "file", etc.) and validate scripts section
-    sanitized_doc: dict[str, Any] = {}
-    for mk, mv in manifest_doc.items():
-        if isinstance(mk, str) and mk in _ALLOWED_MANIFEST_KEYS:
-            sanitized_doc[mk] = copy.deepcopy(mv)
-
-    if "scripts" in sanitized_doc and sanitized_doc["scripts"] is not None:
-        raw_scripts = sanitized_doc["scripts"]
-        if not isinstance(raw_scripts, list):
-            raise ValueError("远程清单 scripts 字段必须是数组")
-        for s_entry in raw_scripts:
-            if not isinstance(s_entry, Mapping):
-                raise ValueError("远程清单 scripts 条目必须是对象")
-            if "source_file" in s_entry:
-                raise ValueError("安全限制：远程清单脚本不允许引用 source_file 本地文件路径")
-
-    def _rewrite_local(raw_path_str: str, _sec: str, _kind: str) -> str:
-        s = str(raw_path_str or "").strip()
-        if not s:
-            return s
-        if s not in downloaded_map:
-            raise ValueError(f"远程清单包含未随包下发的本地路径：{s}")
-        return f"assets/{s}"
-
-    local_doc = rewrite_manifest_paths(sanitized_doc, _rewrite_local)
-    raw_bytes = (json.dumps(local_doc, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
-    if len(raw_bytes) > MAX_MANIFEST_BYTES:
-        raise ValueError(f"远程清单体积超过上限 ({MAX_MANIFEST_BYTES // (1024 * 1024)} MB)")
-    digest = hashlib.sha256(raw_bytes).hexdigest()[:12]
-    out_path = remote_root / f"remote_manifest_{digest}.json"
-    if not out_path.is_file() or out_path.read_bytes() != raw_bytes:
-        tmp_mf = remote_root / f".remote_manifest_{digest}.{os.getpid()}.{threading.get_ident()}.tmp"
-        try:
-            tmp_mf.write_bytes(raw_bytes)
-            os.replace(tmp_mf, out_path)
-        except BaseException:
-            tmp_mf.unlink(missing_ok=True)
-            raise
-    return out_path
-
-
-def detect_lan_ip() -> str:
-    """Return this machine's preferred LAN IPv4 address (falls back to 127.0.0.1)."""
-    for target in (("223.5.5.5", 80), ("8.8.8.8", 80), ("1.1.1.1", 80)):
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            sock.connect(target)
-            ip = sock.getsockname()[0]
-            if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
-                return ip
-        except OSError:
-            pass
-        finally:
-            sock.close()
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            ip = str(info[4][0])
-            if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
-                return ip
-    except OSError:
-        pass
-    return "127.0.0.1"
+    if isinstance(diy_selections, Mapping):
+        for lst in diy_selections.values():
+            _consume(lst)
+    else:
+        _consume(diy_selections)
+    return ids
 
 
 class AutoChessLanHost:
@@ -627,6 +162,7 @@ class AutoChessLanHost:
         assembled: Any = None,
         extra_pre_lua: str = "",
         room_config: Mapping[str, Any] | None = None,
+        pack_sync: RoomPackSyncHost | None = None,
     ) -> None:
         self.host = host
         self.requested_port = int(port)
@@ -644,53 +180,69 @@ class AutoChessLanHost:
         env_pub_url = os.environ.get("ARK_AUTOCHESS_PUBLIC_BASE_URL", "").strip()
         raw_pub = (public_base_url or "").strip() or env_pub_url
         self.public_base_url: str | None = raw_pub.rstrip("/") if raw_pub else None
-        self.pack_ids = [str(p).strip() for p in pack_ids if str(p).strip()]
         self.preload_all_shop_operators = bool(preload_all_shop_operators)
         self.preload_traps = bool(preload_traps)
+
+        raw_pack_ids = [str(p).strip() for p in pack_ids if str(p).strip()]
+        diy_char_ids = _extract_diy_char_ids(diy_selections)
+        if isinstance(room_config, Mapping) and isinstance(room_config.get("explicit_pack_ids"), list):
+            explicit_pack_ids = [
+                str(p).strip() for p in room_config["explicit_pack_ids"] if str(p).strip()
+            ]
+        else:
+            try:
+                implicit_from_diy = (
+                    set(resolve_implicit_unit_pack_refs(diy_char_ids)) if diy_char_ids else set()
+                )
+            except Exception:
+                implicit_from_diy = set()
+            explicit_pack_ids = [p for p in raw_pack_ids if p not in implicit_from_diy]
 
         eff_balance = dict(balance_overrides) if balance_overrides else {}
         eff_rules = list(rule_overrides)
         eff_client = dict(client_overrides) if client_overrides else {}
         eff_catalog_ov: dict[str, Any] = {}
         eff_extra_pre_lua = str(extra_pre_lua or "")
-        self.assembled = assembled
+
+        self._pack_sync: RoomPackSyncHost = (
+            pack_sync if pack_sync is not None else RoomPackSyncHost(mode="autochess")
+        )
+        if assembled is not None:
+            sync_snap = self._pack_sync.sync(
+                explicit_pack_ids=explicit_pack_ids,
+                referenced_unit_ids=diy_char_ids,
+                assembled_override=assembled,
+                force=True,
+            )
+            self._pack_sync.freeze()
+            self.assembled = sync_snap["assembled"]
+        else:
+            sync_snap = self._pack_sync.sync(
+                explicit_pack_ids=explicit_pack_ids,
+                referenced_unit_ids=diy_char_ids,
+                ep_rules=ep_rules,
+                inline_autochess_balance_overrides=eff_balance or None,
+                inline_autochess_client_overrides=eff_client or None,
+            )
+            self._pack_sync.freeze()
+            self.assembled = sync_snap["assembled"]
+
+        self.pack_ids = list(sync_snap["pack_ids"])
 
         if self.assembled is not None:
             eff_balance = dict(self.assembled.autochess_balance_overrides or eff_balance)
             eff_rules = [*list(self.assembled.autochess_rule_overrides or ()), *eff_rules]
             eff_catalog_ov = dict(self.assembled.autochess_catalog_overrides or {})
-            if self.assembled.autochess_client_overrides:
-                eff_client = _deep_merge(dict(self.assembled.autochess_client_overrides), eff_client)
+            if assembled is not None:
+                if self.assembled.autochess_client_overrides:
+                    eff_client = _deep_merge(dict(self.assembled.autochess_client_overrides), eff_client)
+            else:
+                eff_client = dict(self.assembled.autochess_client_overrides or eff_client)
             if self.assembled.extra_pre_lua:
                 eff_extra_pre_lua = (
                     f"{self.assembled.extra_pre_lua}\n{eff_extra_pre_lua}"
                     if eff_extra_pre_lua
                     else str(self.assembled.extra_pre_lua)
-                )
-        elif self.pack_ids or ep_rules:
-            from arkbattle.packs import AssemblyRequest, LaunchAssembler, PackResolutionError
-
-            assembled_new = LaunchAssembler().assemble(
-                AssemblyRequest(
-                    mode="autochess",
-                    pack_refs=self.pack_ids,
-                    inline_ep_rules=dict(ep_rules) if isinstance(ep_rules, Mapping) and ep_rules else None,
-                    inline_autochess_balance_overrides=eff_balance or None,
-                    inline_autochess_client_overrides=eff_client or None,
-                )
-            )
-            if not assembled_new.ok:
-                raise PackResolutionError("; ".join(assembled_new.error_messages), assembled_new.errors)
-            self.assembled = assembled_new
-            eff_balance = assembled_new.autochess_balance_overrides
-            eff_rules = [*assembled_new.autochess_rule_overrides, *eff_rules]
-            eff_catalog_ov = assembled_new.autochess_catalog_overrides
-            eff_client = dict(assembled_new.autochess_client_overrides)
-            if assembled_new.extra_pre_lua:
-                eff_extra_pre_lua = (
-                    f"{assembled_new.extra_pre_lua}\n{eff_extra_pre_lua}"
-                    if eff_extra_pre_lua
-                    else str(assembled_new.extra_pre_lua)
                 )
 
         if catalog is not None:
@@ -766,24 +318,24 @@ class AutoChessLanHost:
         self._room_config: dict[str, Any] = _strip_internal_room_config(room_config)
         if eff_catalog_ov and "catalog_overrides" not in self._room_config:
             self._room_config["catalog_overrides"] = copy.deepcopy(eff_catalog_ov)
-        self._pack_assets_by_key: dict[str, Path] = {}
-        self._pack_bundle_payload: dict[str, Any] = self._prepare_pack_bundle()
+        self._room_config["explicit_pack_ids"] = list(self._pack_sync.explicit_pack_ids)
+        self._room_config["pack_ids"] = list(self._pack_sync.pack_ids)
+        self._room_config["pack_summaries"] = self._pack_sync.pack_summaries
+        self._pack_bundle_payload: dict[str, Any] = self._pack_sync.pack_bundle
+        self._pack_assets_by_key: dict[str, Path] = self._pack_sync.assets_by_key
         self._http_server: ThreadingHTTPServer | None = None
         self._http_thread: threading.Thread | None = None
         self.http_port: int | None = None
 
-    def _prepare_pack_bundle(self) -> dict[str, Any]:
-        """Collect portable C++ manifest + binary pack assets so clients lacking local packs auto-sync."""
-        payload, assets_map = build_pack_bundle_payload(self.assembled)
-        self._pack_assets_by_key = assets_map
-        return payload
+    @property
+    def pack_sync(self) -> RoomPackSyncHost:
+        return self._pack_sync
 
     def get_pack_asset_path(self, asset_key: str) -> Path | None:
-        try:
-            clean = _validate_asset_key(asset_key)
-        except ValueError:
-            return None
-        return self._pack_assets_by_key.get(clean)
+        return self._pack_sync.get_asset_path(asset_key)
+
+    def get_pack_assets_map(self) -> dict[str, Path]:
+        return self._pack_sync.assets_by_key
 
     @property
     def tcp_port(self) -> int:
@@ -1060,24 +612,23 @@ class AutoChessLanHost:
                         self._send_json(host_ref.build_status())
                     elif path.startswith("/pack-assets/"):
                         key = unquote(path.removeprefix("/pack-assets/"))
-                        ap = host_ref.get_pack_asset_path(key)
-                        if ap is None or not ap.is_file():
+                        try:
+                            served = host_ref._pack_sync.serve_asset(key)
+                        except ValueError:
+                            self._send_json({"ok": False, "error": "invalid_asset_key"}, HTTPStatus.BAD_REQUEST)
+                            return
+                        if served is None:
                             self._send_json({"ok": False, "error": "asset_not_found"}, HTTPStatus.NOT_FOUND)
                             return
+                        ctype, data = served
                         try:
-                            fsize = ap.stat().st_size
                             self.send_response(int(HTTPStatus.OK))
-                            self.send_header("Content-Type", "application/octet-stream")
-                            self.send_header("Content-Length", str(fsize))
+                            self.send_header("Content-Type", ctype)
+                            self.send_header("Content-Length", str(len(data)))
                             self.send_header("Access-Control-Allow-Origin", "*")
                             self.end_headers()
                             if self.command != "HEAD":
-                                with ap.open("rb") as fh:
-                                    while True:
-                                        chunk = fh.read(65536)
-                                        if not chunk:
-                                            break
-                                        self.wfile.write(chunk)
+                                self.wfile.write(data)
                         except (BrokenPipeError, ConnectionResetError):
                             pass
                     else:
@@ -1161,6 +712,7 @@ class AutoChessLanLobby:
         host_diy_selections: list[dict[str, Any]] | None = None,
         host_squad_overrides: dict[str, dict[str, Any]] | None = None,
         room_config: Mapping[str, Any] | None = None,
+        pack_sync: RoomPackSyncHost | None = None,
     ) -> None:
         self._lock = threading.RLock()
         self.host = host
@@ -1177,7 +729,10 @@ class AutoChessLanLobby:
         self.default_band_id = band_id
         self.include_host_seat = bool(include_host_seat)
         self.created_at = time.time()
-        self._room_config: dict[str, Any] = dict(room_config) if isinstance(room_config, Mapping) else {}
+        self._pack_sync: RoomPackSyncHost = (
+            pack_sync if pack_sync is not None else RoomPackSyncHost(mode="autochess")
+        )
+        self._room_config: dict[str, Any] = copy.deepcopy(dict(room_config)) if isinstance(room_config, Mapping) else {}
         self._room_config.setdefault("mode_id", mode_id)
         self._room_config.setdefault("stage_id", stage_id)
 
@@ -1204,6 +759,151 @@ class AutoChessLanLobby:
         self._http_server: ThreadingHTTPServer | None = None
         self._http_thread: threading.Thread | None = None
         self.http_port: int | None = None
+
+        self._recompute_lobby_pack_sync_locked()
+
+    @property
+    def pack_sync(self) -> RoomPackSyncHost:
+        return self._pack_sync
+
+    def get_pack_assets_map(self) -> dict[str, Path]:
+        with self._lock:
+            if self._lan_host is not None:
+                return self._lan_host.get_pack_assets_map()
+            return self._pack_sync.assets_by_key
+
+    def serve_pack_asset(self, asset_key: str) -> tuple[str, bytes] | None:
+        with self._lock:
+            lh = self._lan_host
+            ps = self._pack_sync
+        if lh is not None:
+            return lh.pack_sync.serve_asset(asset_key)
+        return ps.serve_asset(asset_key)
+
+    def _extract_explicit_pack_ids_locked(self) -> list[str]:
+        raw_explicit = self._room_config.get("explicit_pack_ids")
+        if isinstance(raw_explicit, list):
+            return [str(p).strip() for p in raw_explicit if str(p).strip()]
+
+        raw_packs = self._room_config.get("pack_ids")
+        if not isinstance(raw_packs, list) or not raw_packs:
+            return []
+
+        unit_pack_ids = {
+            str(u.get("pack_id") or "").strip()
+            for u in self._pack_sync.get_available_custom_units(asset_base_url="")
+            if isinstance(u, Mapping) and str(u.get("pack_id") or "").strip()
+        }
+        non_explicit_from_summary: set[str] = set()
+        raw_summaries = self._room_config.get("pack_summaries")
+        if isinstance(raw_summaries, list):
+            for s in raw_summaries:
+                if not isinstance(s, Mapping):
+                    continue
+                sid = str(s.get("id") or "").strip()
+                origin = str(s.get("origin") or "").strip()
+                kind = str(s.get("kind") or "").strip()
+                if sid and (kind == "unit" or origin in ("implicit_unit", "dependency")):
+                    non_explicit_from_summary.add(sid)
+
+        out: list[str] = []
+        seen: set[str] = set()
+        for raw_pid in raw_packs:
+            pid = str(raw_pid or "").strip()
+            if not pid or pid in seen:
+                continue
+            if pid.startswith("unit.") or pid in unit_pack_ids or pid in non_explicit_from_summary:
+                continue
+            seen.add(pid)
+            out.append(pid)
+        return out
+
+    def _collect_all_member_diy_ids_locked(self) -> list[str]:
+        ids: list[str] = []
+        seen: set[str] = set()
+        for m in self._members:
+            for cid in _extract_diy_char_ids(m.diy_selections):
+                if cid not in seen:
+                    seen.add(cid)
+                    ids.append(cid)
+        return ids
+
+    def _enrich_host_custom_units_locked(self) -> None:
+        avail_units = self._pack_sync.get_available_custom_units(asset_base_url="")
+        avail_by_cid: dict[str, dict[str, Any]] = {}
+        for u in avail_units:
+            cid = str(u.get("char_id") or u.get("id") or "").strip()
+            if cid:
+                avail_by_cid[cid] = u
+
+        existing = self._room_config.get("host_custom_units")
+        if isinstance(existing, list) and existing:
+            enriched: list[dict[str, Any]] = []
+            seen_cids: set[str] = set()
+            for raw_item in existing:
+                if not isinstance(raw_item, Mapping):
+                    continue
+                item = copy.deepcopy(dict(raw_item))
+                cid = str(item.get("char_id") or item.get("id") or "").strip()
+                if not cid or cid in seen_cids:
+                    continue
+                seen_cids.add(cid)
+                au = avail_by_cid.get(cid)
+                if au is not None:
+                    if au.get("avatar_asset_key"):
+                        item["avatar_asset_key"] = str(au["avatar_asset_key"])
+                    if au.get("avatar_url"):
+                        item["avatar_url"] = str(au["avatar_url"])
+                    if not item.get("pack_id") and au.get("pack_id"):
+                        item["pack_id"] = str(au["pack_id"])
+                    if not item.get("requires") and au.get("requires"):
+                        item["requires"] = list(au["requires"])
+                enriched.append(item)
+            for cid, au in avail_by_cid.items():
+                if cid in seen_cids:
+                    continue
+                seen_cids.add(cid)
+                rec = copy.deepcopy(au)
+                rec.setdefault("bond_ids", ["emptyShip"])
+                enriched.append(rec)
+            self._room_config["host_custom_units"] = enriched
+        elif avail_units:
+            populated: list[dict[str, Any]] = []
+            for au in avail_units:
+                rec = copy.deepcopy(au)
+                rec.setdefault("bond_ids", ["emptyShip"])
+                populated.append(rec)
+            self._room_config["host_custom_units"] = populated
+
+    def _recompute_lobby_pack_sync_locked(self) -> dict[str, Any]:
+        if self._lan_host is not None:
+            return {
+                "pack_ids": list(self._lan_host.pack_sync.pack_ids),
+                "pack_summaries": self._lan_host.pack_sync.pack_summaries,
+                "pack_bundle": self._lan_host.pack_sync.pack_bundle,
+            }
+        explicit_pack_ids = self._extract_explicit_pack_ids_locked()
+        self._room_config["explicit_pack_ids"] = list(explicit_pack_ids)
+        all_diy_ids = self._collect_all_member_diy_ids_locked()
+        raw_ep = self._room_config.get("ep_rules")
+        ep_rules = dict(raw_ep) if isinstance(raw_ep, Mapping) and raw_ep else None
+
+        snap = self._pack_sync.sync(
+            explicit_pack_ids=explicit_pack_ids,
+            referenced_unit_ids=all_diy_ids,
+            ep_rules=ep_rules,
+        )
+        self._room_config["pack_ids"] = list(snap["pack_ids"])
+        self._room_config["pack_summaries"] = list(snap["pack_summaries"])
+        self._room_config["pack_bundle_preview"] = snap["pack_bundle"]
+        self._room_config["extra_pre_lua"] = str(snap.get("extra_pre_lua") or "")
+        assembled = snap.get("assembled")
+        if assembled is not None and getattr(assembled, "autochess_catalog_overrides", None):
+            self._room_config["catalog_overrides"] = copy.deepcopy(dict(assembled.autochess_catalog_overrides))
+        else:
+            self._room_config["catalog_overrides"] = {}
+        self._enrich_host_custom_units_locked()
+        return snap
 
     @property
     def room_address(self) -> str | None:
@@ -1239,6 +939,7 @@ class AutoChessLanLobby:
                     if host_squad_overrides is not None:
                         m.squad_overrides = dict(host_squad_overrides)
                     break
+            self._recompute_lobby_pack_sync_locked()
 
     @property
     def phase(self) -> str:
@@ -1270,10 +971,16 @@ class AutoChessLanLobby:
         if self._lan_host is not None:
             return
         now = time.time()
+        before = len(self._members)
         self._members = [
             m for m in self._members
             if m.is_host or (now - m.last_seen) <= self.STALE_TIMEOUT_SEC
         ]
+        if len(self._members) < before:
+            try:
+                self._recompute_lobby_pack_sync_locked()
+            except Exception as exc:
+                logger.warning("Lobby pack sync recompute after stale prune failed: %s", exc)
 
     def get_members(self) -> list[LobbyMember]:
         with self._lock:
@@ -1302,6 +1009,7 @@ class AutoChessLanLobby:
                 for idx, m in enumerate(self._members):
                     if m.uid == req_uid and not m.is_host and secrets.compare_digest(m.token, req_tok):
                         m.last_seen = time.time()
+                        prev_diy = list(m.diy_selections)
                         if nick_name.strip():
                             m.nick_name = nick_name.strip()
                         if band_id.strip():
@@ -1310,6 +1018,11 @@ class AutoChessLanLobby:
                             m.diy_selections = list(diy_selections)
                         if squad_overrides is not None:
                             m.squad_overrides = dict(squad_overrides)
+                        try:
+                            self._recompute_lobby_pack_sync_locked()
+                        except Exception as exc:
+                            m.diy_selections = prev_diy
+                            return {"ok": False, "error": str(exc)}
                         return {
                             "ok": True,
                             "phase": "lobby",
@@ -1350,6 +1063,11 @@ class AutoChessLanLobby:
                 squad_overrides=dict(squad_overrides or {}),
             )
             self._members.append(member)
+            try:
+                self._recompute_lobby_pack_sync_locked()
+            except Exception as exc:
+                self._members.pop()
+                return {"ok": False, "error": str(exc)}
             return {
                 "ok": True,
                 "phase": "lobby",
@@ -1382,6 +1100,7 @@ class AutoChessLanLobby:
                 if m.uid == req_uid and not m.is_host and secrets.compare_digest(m.token, req_tok):
                     m.last_seen = now
                     if self._lan_host is None:
+                        prev_diy = list(m.diy_selections)
                         if nick_name is not None and nick_name.strip():
                             m.nick_name = nick_name.strip()
                         if band_id is not None and band_id.strip():
@@ -1390,6 +1109,12 @@ class AutoChessLanLobby:
                             m.diy_selections = list(diy_selections)
                         if squad_overrides is not None:
                             m.squad_overrides = dict(squad_overrides)
+                        if diy_selections is not None:
+                            try:
+                                self._recompute_lobby_pack_sync_locked()
+                            except Exception as exc:
+                                m.diy_selections = prev_diy
+                                return {"ok": False, "phase": self.phase, "error": str(exc)}
                     return {"ok": True, "phase": self.phase, "uid": m.uid}
             return {"ok": False, "phase": self.phase, "error": "member_not_found"}
 
@@ -1410,6 +1135,10 @@ class AutoChessLanLobby:
             removed = before - len(self._members)
             if removed == 0:
                 return {"ok": False, "error": "member_not_found"}
+            try:
+                self._recompute_lobby_pack_sync_locked()
+            except Exception as exc:
+                logger.warning("Lobby pack sync recompute after leave failed: %s", exc)
             return {"ok": True, "removed": removed}
 
     def kick_member(self, uid: str) -> dict[str, Any]:
@@ -1422,11 +1151,18 @@ class AutoChessLanLobby:
             self._members = [
                 m for m in self._members if m.is_host or m.uid != req_uid
             ]
-            return {"ok": True, "removed": before - len(self._members)}
+            removed = before - len(self._members)
+            if removed > 0:
+                try:
+                    self._recompute_lobby_pack_sync_locked()
+                except Exception as exc:
+                    logger.warning("Lobby pack sync recompute after kick failed: %s", exc)
+            return {"ok": True, "removed": removed}
 
     def attach_lan_host(self, lan_host: AutoChessLanHost) -> None:
         """Transition lobby seamlessly into active match on the same HTTP join-info port."""
         with self._lock:
+            self._pack_sync.freeze()
             self._lan_host = lan_host
             if self.http_port is not None:
                 lan_host.http_port = self.http_port
@@ -1569,29 +1305,24 @@ class AutoChessLanLobby:
                 elif path in ("/status", "/api/status", "/"):
                     self._send_json(lobby_ref.build_status())
                 elif path.startswith("/pack-assets/"):
-                    lh = lobby_ref.lan_host
-                    if lh is None:
-                        self._send_json({"ok": False, "error": "not_started"}, HTTPStatus.NOT_FOUND)
-                        return
                     key = unquote(path.removeprefix("/pack-assets/"))
-                    ap = lh.get_pack_asset_path(key)
-                    if ap is None or not ap.is_file():
+                    try:
+                        served = lobby_ref.serve_pack_asset(key)
+                    except ValueError:
+                        self._send_json({"ok": False, "error": "invalid_asset_key"}, HTTPStatus.BAD_REQUEST)
+                        return
+                    if served is None:
                         self._send_json({"ok": False, "error": "asset_not_found"}, HTTPStatus.NOT_FOUND)
                         return
+                    ctype, data = served
                     try:
-                        fsize = ap.stat().st_size
                         self.send_response(int(HTTPStatus.OK))
-                        self.send_header("Content-Type", "application/octet-stream")
-                        self.send_header("Content-Length", str(fsize))
+                        self.send_header("Content-Type", ctype)
+                        self.send_header("Content-Length", str(len(data)))
                         self.send_header("Access-Control-Allow-Origin", "*")
                         self.end_headers()
                         if self.command != "HEAD":
-                            with ap.open("rb") as fh:
-                                while True:
-                                    chunk = fh.read(65536)
-                                    if not chunk:
-                                        break
-                                    self.wfile.write(chunk)
+                            self.wfile.write(data)
                     except (BrokenPipeError, ConnectionResetError):
                         pass
                 else:

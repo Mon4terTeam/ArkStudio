@@ -29,6 +29,7 @@ interface HomeStats {
   enemyTotal: number | null;
   enemyCustom: number | null;
   autochessPhase: "idle" | "lobby" | "remote_lobby" | "running";
+  cooperatePhase: "idle" | "lobby" | "remote_lobby" | "running";
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
@@ -46,6 +47,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
     enemyTotal: null,
     enemyCustom: null,
     autochessPhase: "idle",
+    cooperatePhase: "idle",
   });
 
   useEffect(() => {
@@ -56,7 +58,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
       editorApi.fetchOperators({ limit: 1 }),
       editorApi.fetchEnemies(),
       editorApi.fetchAutoChessStatus(),
-    ]).then(([projRes, wikiRes, opRes, enRes, acRes]) => {
+      editorApi.fetchCooperateStatus(),
+    ]).then(([projRes, wikiRes, opRes, enRes, acRes, coopRes]) => {
       if (cancelled) return;
       const allProjects =
         projRes.status === "fulfilled" ? [...(projRes.value.projects || [])] : [];
@@ -75,6 +78,12 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
         else if (acRes.value.phase === "lobby") autochessPhase = "lobby";
         else if (acRes.value.phase === "remote_lobby") autochessPhase = "remote_lobby";
       }
+      let cooperatePhase: HomeStats["cooperatePhase"] = "idle";
+      if (coopRes.status === "fulfilled") {
+        if (coopRes.value.running) cooperatePhase = "running";
+        else if (coopRes.value.phase === "lobby") cooperatePhase = "lobby";
+        else if (coopRes.value.phase === "remote_lobby") cooperatePhase = "remote_lobby";
+      }
 
       setStats({
         projects,
@@ -85,6 +94,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
         enemyTotal,
         enemyCustom,
         autochessPhase,
+        cooperatePhase,
       });
     });
     return () => {
@@ -192,30 +202,50 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
                   </div>
                   <div>
                     <h2 className="text-sm font-semibold text-slate-100">特殊玩法</h2>
-                    <div className="text-[11px] text-slate-400">卫戍协议 · 集成战略</div>
+                    <div className="text-[11px] text-slate-400">卫戍协议 · 双人协作 · 集成战略</div>
                   </div>
                 </div>
-                {stats.autochessPhase === "running" && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    对局运行中
-                  </span>
-                )}
-                {stats.autochessPhase === "lobby" && (
-                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/40 text-sky-300 text-[11px] flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-                    联机房间等待中
-                  </span>
-                )}
-                {stats.autochessPhase === "remote_lobby" && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    等待开局
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {stats.autochessPhase === "running" && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      卫戍运行中
+                    </span>
+                  )}
+                  {stats.autochessPhase === "lobby" && (
+                    <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/40 text-sky-300 text-[11px] flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                      卫戍房间等待中
+                    </span>
+                  )}
+                  {stats.autochessPhase === "remote_lobby" && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      卫戍等待开局
+                    </span>
+                  )}
+                  {stats.cooperatePhase === "running" && (
+                    <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-200 text-[11px] flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                      协作运行中
+                    </span>
+                  )}
+                  {stats.cooperatePhase === "lobby" && (
+                    <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-200 text-[11px] flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                      协作房间等待中
+                    </span>
+                  )}
+                  {stats.cooperatePhase === "remote_lobby" && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      协作等待开局
+                    </span>
+                  )}
+                </div>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                游玩《卫戍协议·规程》单人与联机对局，支持版本切换、盟约禁用、扩展包与自定义规则。
+                游玩《卫戍协议·规程》与双人协作联机对局，支持官方/自定义地图、扩展包与自定义规则。
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1c283d]">
@@ -225,16 +255,26 @@ export const HomePage: React.FC<HomePageProps> = ({ setupReady }) => {
                 className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3 text-purple-400" />
-                <span>集成战略 · 黑流树海（规划中）</span>
+                <span>集成战略（规划中）</span>
               </button>
-              <button
-                type="button"
-                onClick={() => navigate("modes", "autochess")}
-                className="h-8 px-3.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>卫戍协议·规程</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("modes", "cooperate")}
+                  className="h-8 px-3 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>双人协作</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("modes", "autochess")}
+                  className="h-8 px-3.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>卫戍协议</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
