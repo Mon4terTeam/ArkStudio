@@ -2760,6 +2760,7 @@ class AutoChessCatalog:
             return self
         new_garrisons = dict(self.garrisons)
         new_char_chesses = dict(self.char_chesses)
+        new_bonds = dict(self.bonds)
         new_diy_overrides: dict[str, dict[str, Any]] = {k: dict(v) for k, v in self.diy_char_overrides.items()}
 
         raw_gdefs = catalog_overrides.get("garrison_defs")
@@ -2771,11 +2772,30 @@ class AutoChessCatalog:
                 gid_s = str(gid).strip()
                 if not gid_s:
                     continue
-                ev_type = str(raw.get("event_type") or raw.get("eventType") or "SERVER_PREP_FIN").strip()
-                eff_type = str(raw.get("effect_type") or raw.get("effectType") or "").strip() or None
-                rune_key = str(raw.get("battle_rune_key") or raw.get("battleRuneKey") or "").strip() or None
-                desc = str(raw.get("description") or raw.get("garrisonDesc") or "")
-                bb_num, bb_str = _normalize_blackboard(raw.get("blackboard"))
+                existing = new_garrisons.get(gid_s)
+                ev_type = str(
+                    raw.get("event_type") or raw.get("eventType")
+                    or (existing.event_type if existing is not None else "SERVER_PREP_FIN")
+                ).strip()
+                eff_type = str(
+                    raw.get("effect_type") or raw.get("effectType")
+                    or (existing.effect_type or "" if existing is not None else "")
+                ).strip() or None
+                rune_key = str(
+                    raw.get("battle_rune_key") or raw.get("battleRuneKey")
+                    or (existing.battle_rune_key or "" if existing is not None else "")
+                ).strip() or None
+                if "description" in raw or "garrisonDesc" in raw or "garrison_desc" in raw:
+                    desc = str(raw.get("description") or raw.get("garrisonDesc") or raw.get("garrison_desc") or "")
+                elif existing is not None:
+                    desc = existing.description
+                else:
+                    desc = ""
+                bb_num = dict(existing.blackboard) if existing is not None else {}
+                bb_str = dict(existing.blackboard_str) if existing is not None else {}
+                add_num, add_str = _normalize_blackboard(raw.get("blackboard"))
+                bb_num.update(add_num)
+                bb_str.update(add_str)
                 if isinstance(raw.get("blackboard_str"), Mapping):
                     for k, v in raw["blackboard_str"].items():
                         bb_str[str(k)] = str(v)
@@ -2788,6 +2808,8 @@ class AutoChessCatalog:
                         for m in re.findall(r"【([^】]+)】", desc)
                         if m in bond_name_map
                     )
+                    if not inf_bonds and existing is not None:
+                        inf_bonds = existing.inferred_bonds
                 new_garrisons[gid_s] = GarrisonSpec(
                     garrison_id=gid_s,
                     event_type=ev_type,
@@ -2797,7 +2819,7 @@ class AutoChessCatalog:
                     blackboard=bb_num,
                     blackboard_str=bb_str,
                     inferred_bonds=inf_bonds,
-                    works_in_deck=bool(raw.get("works_in_deck", False)),
+                    works_in_deck=bool(raw.get("works_in_deck", existing.works_in_deck if existing is not None else False)),
                 )
 
         raw_diy_ov = catalog_overrides.get("diy_char_overrides")
@@ -2813,16 +2835,35 @@ class AutoChessCatalog:
             for ch_id, raw in raw_ch_ov.items():
                 if not isinstance(raw, Mapping):
                     continue
-                base_cc = new_char_chesses.get(str(ch_id))
+                ch_id_s = str(ch_id)
+                base_cc = new_char_chesses.get(ch_id_s)
                 if base_cc is None:
                     continue
                 patch: dict[str, Any] = {}
                 if "bond_ids" in raw and isinstance(raw["bond_ids"], (list, tuple)):
-                    patch["bond_ids"] = tuple(str(x) for x in raw["bond_ids"] if str(x).strip())
+                    new_bids = tuple(str(x) for x in raw["bond_ids"] if str(x).strip())
+                    old_bids = set(base_cc.bond_ids)
+                    new_bids_set = set(new_bids)
+                    for added_bid in new_bids_set - old_bids:
+                        bspec = new_bonds.get(added_bid)
+                        if bspec is not None and ch_id_s not in bspec.chess_id_list:
+                            new_bonds[added_bid] = replace(
+                                bspec, chess_id_list=bspec.chess_id_list + (ch_id_s,)
+                            )
+                    for removed_bid in old_bids - new_bids_set:
+                        bspec = new_bonds.get(removed_bid)
+                        if bspec is not None and ch_id_s in bspec.chess_id_list:
+                            new_bonds[removed_bid] = replace(
+                                bspec,
+                                chess_id_list=tuple(c for c in bspec.chess_id_list if c != ch_id_s),
+                            )
+                    patch["bond_ids"] = new_bids
                 if "garrison_ids" in raw and isinstance(raw["garrison_ids"], (list, tuple)):
                     patch["garrison_ids"] = tuple(str(x) for x in raw["garrison_ids"] if str(x).strip())
+                if "desc" in raw and isinstance(raw["desc"], str):
+                    patch["desc"] = raw["desc"]
                 if patch:
-                    new_char_chesses[str(ch_id)] = replace(base_cc, **patch)
+                    new_char_chesses[ch_id_s] = replace(base_cc, **patch)
 
         return AutoChessCatalog(
             version_id=self.version_id,
@@ -2834,7 +2875,7 @@ class AutoChessCatalog:
             modes=self.modes,
             stages=self.stages,
             bosses=self.bosses,
-            bonds=self.bonds,
+            bonds=new_bonds,
             char_chesses=new_char_chesses,
             char_shop_chesses=self.char_shop_chesses,
             chess_normal_id_lookup=self.chess_normal_id_lookup,

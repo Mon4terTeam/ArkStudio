@@ -696,11 +696,13 @@ class AutoChessContributionHandler:
         ("garrison_defs", "自定义特质"),
         ("char_chess_garrisons", "棋子特质绑定"),
         ("char_chess_bonds", "棋子盟约绑定"),
+        ("char_chess_descs", "棋子文案覆写"),
         ("diy_char_garrisons", "自选干员特质"),
         ("diy_char_bonds", "自选干员盟约"),
         ("bond_overrides", "盟约配置"),
         ("band_overrides", "策略配置"),
         ("effect_info_overrides", "效果文案"),
+        ("effect_desc_param_overrides", "效果阶段参数"),
     )
 
     _CATALOG_SECTIONS: tuple[tuple[str, str], ...] = (
@@ -728,6 +730,7 @@ class AutoChessContributionHandler:
                 "bond_overrides",
                 "band_overrides",
                 "effect_info_overrides",
+                "effect_desc_param_overrides",
             )
         ):
             client = payload
@@ -756,25 +759,41 @@ class AutoChessContributionHandler:
             for gid, raw in gdefs.items():
                 if not isinstance(raw, Mapping):
                     continue
-                desc = str(raw.get("garrisonDesc") or raw.get("description") or "")
-                cli_g[str(gid)] = {
-                    "garrisonDesc": desc,
-                    "description": str(raw.get("description") or desc),
-                    "eventType": str(raw.get("eventType") or raw.get("event_type") or "SERVER_PREP_FIN"),
-                    "eventTypeDesc": str(raw.get("eventTypeDesc") or raw.get("event_type_desc") or "持续叠加"),
-                    "eventTypeIcon": str(raw.get("eventTypeIcon") or raw.get("event_type_icon") or "icon_bond"),
-                    "eventTypeSmallIcon": str(
-                        raw.get("eventTypeSmallIcon") or raw.get("event_type_small_icon") or "s_icon_bond"
-                    ),
-                    "effectType": str(raw.get("effectType") or raw.get("effect_type") or ""),
-                    "charLevel": int(raw.get("charLevel", raw.get("char_level", 0)) or 0),
-                    **(
-                        {"battleRuneKey": str(raw.get("battleRuneKey") or raw.get("battle_rune_key"))}
-                        if (raw.get("battleRuneKey") or raw.get("battle_rune_key"))
-                        else {}
-                    ),
-                    "blackboard": copy.deepcopy(dict(raw.get("blackboard") or {})),
-                }
+                entry: dict[str, Any] = {}
+                if "garrisonDesc" in raw or "garrison_desc" in raw or "description" in raw:
+                    desc = str(
+                        raw.get("garrisonDesc")
+                        if "garrisonDesc" in raw
+                        else (raw.get("garrison_desc") if "garrison_desc" in raw else raw.get("description", ""))
+                    )
+                    entry["garrisonDesc"] = desc
+                    entry["description"] = str(raw.get("description") if "description" in raw else desc)
+                if "eventType" in raw or "event_type" in raw:
+                    entry["eventType"] = str(raw.get("eventType") or raw.get("event_type") or "")
+                if "eventTypeDesc" in raw or "event_type_desc" in raw:
+                    entry["eventTypeDesc"] = str(raw.get("eventTypeDesc") or raw.get("event_type_desc") or "")
+                if "eventTypeIcon" in raw or "event_type_icon" in raw:
+                    entry["eventTypeIcon"] = str(raw.get("eventTypeIcon") or raw.get("event_type_icon") or "")
+                if "eventTypeSmallIcon" in raw or "event_type_small_icon" in raw:
+                    entry["eventTypeSmallIcon"] = str(
+                        raw.get("eventTypeSmallIcon") or raw.get("event_type_small_icon") or ""
+                    )
+                if "effectType" in raw or "effect_type" in raw:
+                    entry["effectType"] = str(raw.get("effectType") or raw.get("effect_type") or "")
+                if "charLevel" in raw or "char_level" in raw:
+                    entry["charLevel"] = int(raw.get("charLevel", raw.get("char_level", 0)) or 0)
+                if raw.get("battleRuneKey") or raw.get("battle_rune_key"):
+                    entry["battleRuneKey"] = str(raw.get("battleRuneKey") or raw.get("battle_rune_key"))
+                bb_merged: dict[str, Any] = {}
+                if isinstance(raw.get("blackboard"), Mapping):
+                    bb_merged.update(copy.deepcopy(dict(raw["blackboard"])))
+                if isinstance(raw.get("blackboard_str"), Mapping):
+                    for bk, bv in raw["blackboard_str"].items():
+                        bb_merged[str(bk)] = str(bv)
+                if bb_merged:
+                    entry["blackboard"] = bb_merged
+                if entry:
+                    cli_g[str(gid)] = entry
             if cli_g:
                 projected["garrison_defs"] = cli_g
 
@@ -805,6 +824,7 @@ class AutoChessContributionHandler:
         if isinstance(ch_ov, Mapping) and ch_ov:
             cli_ch_g: dict[str, list[str]] = {}
             cli_ch_b: dict[str, list[str]] = {}
+            cli_ch_d: dict[str, str] = {}
             for chess_id, raw in ch_ov.items():
                 if not isinstance(raw, Mapping):
                     continue
@@ -812,10 +832,14 @@ class AutoChessContributionHandler:
                     cli_ch_g[str(chess_id)] = [str(x) for x in raw["garrison_ids"] if str(x).strip()]
                 if "bond_ids" in raw and isinstance(raw.get("bond_ids"), list):
                     cli_ch_b[str(chess_id)] = [str(x) for x in raw["bond_ids"] if str(x).strip()]
+                if "desc" in raw and isinstance(raw.get("desc"), str):
+                    cli_ch_d[str(chess_id)] = raw["desc"]
             if cli_ch_g:
                 projected["char_chess_garrisons"] = cli_ch_g
             if cli_ch_b:
                 projected["char_chess_bonds"] = cli_ch_b
+            if cli_ch_d:
+                projected["char_chess_descs"] = cli_ch_d
 
         return projected
 

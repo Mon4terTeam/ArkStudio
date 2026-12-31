@@ -42,10 +42,12 @@ _ALLOWED_CLIENT_OVERRIDE_SECTIONS: frozenset[str] = frozenset(
         "garrison_defs",
         "char_chess_garrisons",
         "char_chess_bonds",
+        "char_chess_descs",
         "diy_char_bonds",
         "char_chess_upgrade_num",
         "bond_overrides",
         "effect_info_overrides",
+        "effect_desc_param_overrides",
         "band_overrides",
         "diy_char_garrisons",
         "custom_enemy_difficulty_effects",
@@ -372,7 +374,7 @@ local function __ac_apply_to_actdata(vdata, gdata)
     return
   end
   local ok_res, res = pcall(function()
-    local applied = {{ effect_buffs = 0, garrisons = 0, garrison_defs = 0, char_chess_garrisons = 0, char_chess_bonds = 0, diy_char_bonds = 0, bonds = 0, bands = 0, effect_infos = 0, custom_diff_effects = 0, wave_score_counts = 0, boss_bloods = 0, wave_score_hook = __ac_wave_score_hook_active }}
+    local applied = {{ effect_buffs = 0, garrisons = 0, garrison_defs = 0, char_chess_garrisons = 0, char_chess_bonds = 0, char_chess_descs = 0, diy_char_bonds = 0, bonds = 0, bands = 0, effect_infos = 0, effect_desc_params = 0, custom_diff_effects = 0, wave_score_counts = 0, boss_bloods = 0, wave_score_hook = __ac_wave_score_hook_active }}
     if type(cfg.effect_buffs) == 'table' and vdata.effectBuffInfoDataDict ~= nil then
       for eff_id, kv in pairs(cfg.effect_buffs) do
         local ok_e, buff_list = vdata.effectBuffInfoDataDict:TryGetValue(eff_id)
@@ -467,18 +469,58 @@ local function __ac_apply_to_actdata(vdata, gdata)
         if type(bids) == 'table' then
           local ok_c, cdata = vdata.charChessDataDict:TryGetValue(cid)
           if ok_c and cdata ~= nil then
-            if cdata.bondIds == nil then
+            local old_set = {{}}
+            if cdata.bondIds ~= nil then
+              for bi = 0, cdata.bondIds.Count - 1 do
+                old_set[tostring(cdata.bondIds[bi])] = true
+              end
+            else
               local ok_l, new_l = pcall(function() return CS.System.Collections.Generic.List(CS.System.String)() end)
               if ok_l and new_l ~= nil then cdata.bondIds = new_l end
             end
             if cdata.bondIds ~= nil then
+              local new_set = {{}}
               cdata.bondIds:Clear()
               for _, bid in ipairs(bids) do
-                cdata.bondIds:Add(tostring(bid))
+                local bs = tostring(bid)
+                cdata.bondIds:Add(bs)
+                new_set[bs] = true
               end
               applied.char_chess_bonds = applied.char_chess_bonds + 1
+              if vdata.bondInfoDict ~= nil then
+                for bs, _ in pairs(new_set) do
+                  if not old_set[bs] then
+                    local ok_b, bdata = vdata.bondInfoDict:TryGetValue(bs)
+                    if ok_b and bdata ~= nil and bdata.chessIdList ~= nil then
+                      local found = false
+                      for ci = 0, bdata.chessIdList.Count - 1 do
+                        if tostring(bdata.chessIdList[ci]) == cid then found = true; break end
+                      end
+                      if not found then bdata.chessIdList:Add(cid) end
+                    end
+                  end
+                end
+                for bs, _ in pairs(old_set) do
+                  if not new_set[bs] then
+                    local ok_b, bdata = vdata.bondInfoDict:TryGetValue(bs)
+                    if ok_b and bdata ~= nil and bdata.chessIdList ~= nil then
+                      pcall(function() bdata.chessIdList:Remove(cid) end)
+                    end
+                  end
+                end
+              end
             end
           end
+        end
+      end
+    end
+
+    if type(cfg.char_chess_descs) == 'table' and vdata.charChessDataDict ~= nil then
+      for cid, dtext in pairs(cfg.char_chess_descs) do
+        local ok_c, cdata = vdata.charChessDataDict:TryGetValue(cid)
+        if ok_c and cdata ~= nil and dtext ~= nil then
+          cdata.desc = tostring(dtext)
+          applied.char_chess_descs = applied.char_chess_descs + 1
         end
       end
     end
@@ -560,6 +602,21 @@ local function __ac_apply_to_actdata(vdata, gdata)
               eidata.effectDesc = cur .. suf
               applied.effect_infos = applied.effect_infos + 1
             end
+          end
+        end
+      end
+    end
+
+    if type(cfg.effect_desc_param_overrides) == 'table' and vdata.effectDescParamDataDict ~= nil then
+      for eid, kv in pairs(cfg.effect_desc_param_overrides) do
+        local ok_ep, epdata = vdata.effectDescParamDataDict:TryGetValue(eid)
+        if ok_ep and epdata ~= nil then
+          if type(kv.bondPhaseCountList) == 'table' and epdata.bondPhaseCountList ~= nil then
+            epdata.bondPhaseCountList:Clear()
+            for _, v in ipairs(kv.bondPhaseCountList) do
+              epdata.bondPhaseCountList:Add(math.floor(tonumber(v) or 0))
+            end
+            applied.effect_desc_params = applied.effect_desc_params + 1
           end
         end
       end
