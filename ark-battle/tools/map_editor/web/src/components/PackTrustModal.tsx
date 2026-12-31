@@ -35,15 +35,20 @@ function getPackBadges(pk: RemotePackSummary): PackBadge[] {
 
   const badges: PackBadge[] = [];
 
-  if (pk.origin === "implicit_unit" || pk.kind === "unit") {
+  if (pk.origin === "implicit_unit") {
     badges.push({
       label: "自选单位自动挂载",
       className: "bg-cyan-500/15 border border-cyan-500/35 text-cyan-200",
     });
   } else if (pk.origin === "dependency") {
     badges.push({
-      label: "自动依赖",
+      label: pk.kind === "unit" ? "地图 / 依赖单位" : "自动依赖",
       className: "bg-emerald-500/15 border border-emerald-500/35 text-emerald-200",
+    });
+  } else if (pk.kind === "unit") {
+    badges.push({
+      label: "自定义单位",
+      className: "bg-cyan-500/15 border border-cyan-500/35 text-cyan-200",
     });
   }
 
@@ -95,7 +100,7 @@ export const PackTrustModal: React.FC<PackTrustModalProps> = ({
   const showStandaloneCustomMapNotice = Boolean(challenge.hasCustomMap) && !hasExplicitCustomMapSummary;
 
   const title = challenge.isMidLobbyChange
-    ? "房主已更改扩展包或自定义内容，请重新确认"
+    ? "房间待同步的扩展内容已变动，请重新确认"
     : "安全警告：即将同步远程扩展内容";
 
   return (
@@ -135,7 +140,7 @@ export const PackTrustModal: React.FC<PackTrustModalProps> = ({
           <div className="p-3 rounded-lg bg-amber-950/40 border border-amber-500/45 text-amber-100 space-y-1.5 leading-relaxed">
             {challenge.isMidLobbyChange && (
               <div className="font-semibold text-amber-200">
-                房主已变更待同步内容，加载已暂停并等待重新确认。
+                房间待同步内容已变更，加载已暂停并等待重新确认。
               </div>
             )}
             <p className="text-[11px] text-amber-100/90">

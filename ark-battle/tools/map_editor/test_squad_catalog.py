@@ -493,10 +493,26 @@ class TestSquadCatalog(unittest.TestCase):
         proj = new_project(width=12, height=8, theme_id="act16side", name="explicit_check")
         launcher = PlaySessionLauncher(merged_manifests_dir=out_dir)
 
-        # Custom operator missing explicit manifest_path MUST fail (zero implicit auto-mounting)
+        # Registered custom operator WITHOUT explicit manifest_path resolves via implicit unit pack ID
+        # (and automatically pulls transitive mechanic dependency mech.disorder_ep)
+        res_implicit = launcher.launch(
+            project=proj,
+            squad=[{"id": "char_krst", "skill_slot": 2, "is_custom": True}],
+            compile_project_fn=compile_project,
+            mode="validate_dry_run",
+        )
+        self.assertTrue(res_implicit["ok"], f"Expected implicit unit resolution to succeed: {res_implicit}")
+        self.assertEqual([c["id"] for c in res_implicit["operators"]["custom"]], ["char_krst"])
+        mp_imp = Path(res_implicit["manifests"]["merged_path"])
+        doc_imp = json.loads(mp_imp.read_text(encoding="utf-8"))
+        self.assertEqual([o["id"] for o in doc_imp["operators"]], ["char_krst"])
+        self.assertEqual(doc_imp["operators"][0]["selected_skill_slot"], 2)
+        self.assertIn("disorder", [ce["key"] for ce in doc_imp.get("custom_elements") or []])
+
+        # Unregistered custom operator missing explicit manifest_path MUST still fail
         res_missing = launcher.launch(
             project=proj,
-            squad=[{"id": "char_krst", "skill_slot": 1, "is_custom": True}],
+            squad=[{"id": "char_unregistered_custom_xyz", "skill_slot": 1, "is_custom": True}],
             compile_project_fn=compile_project,
             mode="validate_dry_run",
         )

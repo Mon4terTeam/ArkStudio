@@ -1124,6 +1124,13 @@ class CooperateLanHost:
             req_uid = str(requested_uid or "").strip()
             req_tok = str(token or "").strip()
             cleaned_ops = normalize_squad(operators, allow_local_refs=False) if operators is not None else None
+            if cleaned_ops:
+                unknown_ops = self._pack_sync.validate_remote_unit_ids(cleaned_ops)
+                if unknown_ops:
+                    return {
+                        "ok": False,
+                        "error": f"房主未安装自定义干员：{', '.join(unknown_ops)}（请仅选择官方干员或房主已开放的自定义干员）",
+                    }
 
             if req_uid and req_tok:
                 for m in self._members:
@@ -1240,7 +1247,19 @@ class CooperateLanHost:
                         if nick is not None and nick.strip():
                             m.nick = nick.strip()
                         if operators is not None:
-                            m.operators = normalize_squad(operators, allow_local_refs=False)
+                            cleaned_hb_ops = normalize_squad(operators, allow_local_refs=False)
+                            unknown_ops = self._pack_sync.validate_remote_unit_ids(cleaned_hb_ops)
+                            if unknown_ops:
+                                m.nick = prev_nick
+                                m.operators = prev_ops
+                                m.ready = prev_ready
+                                return {
+                                    "ok": False,
+                                    "phase": self.phase,
+                                    "started": self._started,
+                                    "error": f"房主未安装自定义干员：{', '.join(unknown_ops)}（请仅选择官方干员或房主已开放的自定义干员）",
+                                }
+                            m.operators = cleaned_hb_ops
                         if ready is not None:
                             m.ready = bool(ready)
                         if operators is not None:

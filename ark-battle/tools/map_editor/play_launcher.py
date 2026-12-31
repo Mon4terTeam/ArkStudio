@@ -39,6 +39,10 @@ from arkbattle.packs import (  # noqa: E402
     PackRegistry,
 )
 from arkbattle.prepare import BattleSpec, prepare_battle_config  # noqa: E402
+from arkbattle.remote_packs import (  # noqa: E402
+    discover_custom_operator_units,
+    resolve_implicit_unit_pack_refs,
+)
 from arkbattle.sandbox import resolve_stage_spec  # noqa: E402
 from arkbattle.wine_runner import (  # noqa: E402
     PlayerLaunchSpec,
@@ -311,6 +315,10 @@ class PlaySessionLauncher:
         official_ops: list[dict[str, Any]] = []
         custom_ops: list[dict[str, Any]] = []
         squad_manifest_rels: list[str] = []
+        implicit_unit_pack_ids: list[str] = []
+        registered_units_by_id: dict[str, dict[str, Any]] = {
+            str(u["char_id"]): u for u in discover_custom_operator_units() if u.get("char_id")
+        }
         seen_op_ids: set[str] = set()
         selected_custom_skills: dict[str, int] = {}
 
@@ -332,41 +340,63 @@ class PlaySessionLauncher:
                 skill_slot = 1
 
             is_custom = bool(raw_slot.get("is_custom", False)) or bool(raw_slot.get("manifest_path"))
+            if not is_custom and op_id not in official_index:
+                if resolve_implicit_unit_pack_refs([op_id]):
+                    is_custom = True
+
             if is_custom:
                 mf_rel = str(raw_slot.get("manifest_path") or "").strip()
-                if not mf_rel:
-                    errors.append(f"自定义干员 {op_id} 缺少显式 manifest_path")
-                    continue
-                try:
-                    mf_abs = resolve_repo_manifest_path(mf_rel)
-                    mf_norm_rel = rel_to_repo(mf_abs)
-                except (FileNotFoundError, PermissionError, ValueError) as exc:
-                    errors.append(f"自定义干员 {op_id} 清单无效: {exc}")
-                    continue
-
-                meta = custom_by_key.get((op_id, mf_norm_rel)) or custom_by_id.get(op_id)
-                if meta is None:
-                    mf_doc = json.loads(mf_abs.read_text(encoding="utf-8"))
-                    mf_ops = list(mf_doc.get("operators") or []) + list(mf_doc.get("characters") or [])
-                    found = next((o for o in mf_ops if isinstance(o, Mapping) and o.get("id") == op_id), None)
-                    if found is None:
-                        errors.append(f"清单 {mf_norm_rel} 中未找到自定义干员 {op_id}")
+                if mf_rel:
+                    try:
+                        mf_abs = resolve_repo_manifest_path(mf_rel)
+                        mf_norm_rel = rel_to_repo(mf_abs)
+                    except (FileNotFoundError, PermissionError, ValueError) as exc:
+                        errors.append(f"自定义干员 {op_id} 清单无效: {exc}")
                         continue
-                    op_name = str(found.get("name") or op_id)
-                else:
-                    op_name = str(meta.get("name") or op_id)
 
-                if mf_norm_rel not in squad_manifest_rels:
-                    squad_manifest_rels.append(mf_norm_rel)
-                selected_custom_skills[op_id] = skill_slot
-                custom_ops.append(
-                    {
-                        "id": op_id,
-                        "name": op_name,
-                        "skill_slot": skill_slot,
-                        "manifest_path": mf_norm_rel,
-                    }
-                )
+                    meta = custom_by_key.get((op_id, mf_norm_rel)) or custom_by_id.get(op_id)
+                    if meta is None:
+                        mf_doc = json.loads(mf_abs.read_text(encoding="utf-8"))
+                        mf_ops = list(mf_doc.get("operators") or []) + list(mf_doc.get("characters") or [])
+                        found = next((o for o in mf_ops if isinstance(o, Mapping) and o.get("id") == op_id), None)
+                        if found is None:
+                            errors.append(f"清单 {mf_norm_rel} 中未找到自定义干员 {op_id}")
+                            continue
+                        op_name = str(found.get("name") or op_id)
+                    else:
+                        op_name = str(meta.get("name") or op_id)
+
+                    if mf_norm_rel not in squad_manifest_rels:
+                        squad_manifest_rels.append(mf_norm_rel)
+                    selected_custom_skills[op_id] = skill_slot
+                    custom_ops.append(
+                        {
+                            "id": op_id,
+                            "name": op_name,
+                            "skill_slot": skill_slot,
+                            "manifest_path": mf_norm_rel,
+                        }
+                    )
+                else:
+                    implicit_pids = resolve_implicit_unit_pack_refs([op_id])
+                    if not implicit_pids:
+                        errors.append(f"自定义干员 {op_id} 未在扩展包注册且缺少显式 manifest_path")
+                        continue
+                    unit_pid = implicit_pids[0]
+                    if unit_pid not in implicit_unit_pack_ids:
+                        implicit_unit_pack_ids.append(unit_pid)
+                    reg_meta = registered_units_by_id.get(op_id) or custom_by_id.get(op_id)
+                    op_name = str(reg_meta.get("name") or op_id) if isinstance(reg_meta, Mapping) else op_id
+                    selected_custom_skills[op_id] = skill_slot
+                    custom_ops.append(
+                        {
+                            "id": op_id,
+                            "name": op_name,
+                            "skill_slot": skill_slot,
+                            "pack_id": unit_pid,
+                            "manifest_path": None,
+                        }
+                    )
             else:
                 meta = official_index.get(op_id)
                 if meta is None:
@@ -518,7 +548,13 @@ class PlaySessionLauncher:
                 combined_manifest_rels.append(rel)
 
         assembled: AssembledLaunch | None = None
-        clean_pack_ids = [str(p).strip() for p in pack_ids if str(p or "").strip()]
+        clean_pack_ids: list[str] = []
+        seen_pack_ids: set[str] = set()
+        for raw_pid in (*pack_ids, *implicit_unit_pack_ids):
+            pid = str(raw_pid or "").strip()
+            if pid and pid not in seen_pack_ids:
+                seen_pack_ids.add(pid)
+                clean_pack_ids.append(pid)
         clean_ep_rules = dict(ep_rules) if isinstance(ep_rules, Mapping) and ep_rules else None
         if (combined_manifest_rels or clean_pack_ids or clean_ep_rules) and not errors:
             try:

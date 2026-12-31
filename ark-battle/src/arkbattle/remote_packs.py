@@ -555,6 +555,35 @@ def discover_custom_operator_units(registry: Any = None) -> list[dict[str, Any]]
     return out
 
 
+_OFFICIAL_CHAR_IDS_LOCK = threading.Lock()
+_OFFICIAL_CHAR_IDS_CACHE: frozenset[str] | None = None
+
+
+def load_official_character_ids() -> frozenset[str]:
+    """Return process-cached official ``character_table.json`` IDs (empty frozenset if unavailable)."""
+    global _OFFICIAL_CHAR_IDS_CACHE
+    with _OFFICIAL_CHAR_IDS_LOCK:
+        if _OFFICIAL_CHAR_IDS_CACHE is not None:
+            return _OFFICIAL_CHAR_IDS_CACHE
+        ids: set[str] = set()
+        try:
+            from arkbattle._runtime_bridge import resolve_client_data_file
+
+            ct_path = resolve_client_data_file("character_table.json")
+            if ct_path is not None and Path(ct_path).is_file():
+                raw = json.loads(Path(ct_path).read_text(encoding="utf-8"))
+                ch_map = raw.get("Characters") or raw.get("characters") or raw
+                if isinstance(ch_map, Mapping):
+                    for k in ch_map.keys():
+                        s = str(k or "").strip()
+                        if s:
+                            ids.add(s)
+        except Exception:
+            ids = set()
+        _OFFICIAL_CHAR_IDS_CACHE = frozenset(ids)
+        return _OFFICIAL_CHAR_IDS_CACHE
+
+
 def resolve_implicit_unit_pack_refs(
     operator_ids: Iterable[Any],
     registry: Any = None,
@@ -1550,6 +1579,53 @@ class RoomPackSyncHost:
             out.append(rec)
         return out
 
+    def validate_remote_unit_ids(self, unit_ids: Iterable[Any]) -> list[str]:
+        """Return sorted unknown operator IDs not present in official tables or this host's custom units.
+
+        Gracefully returns an empty list if official ``character_table.json`` is unavailable
+        (e.g. minimal headless test environments without client data).
+        """
+        if unit_ids is None:
+            return []
+        items: Iterable[Any] = [unit_ids] if isinstance(unit_ids, (str, bytes, Mapping)) else unit_ids
+        wanted: list[str] = []
+        seen: set[str] = set()
+        for item in items:
+            cid = ""
+            if isinstance(item, str):
+                cid = item.strip()
+            elif isinstance(item, Mapping):
+                cid = str(item.get("char_id") or item.get("id") or "").strip()
+            if cid and cid not in seen:
+                seen.add(cid)
+                wanted.append(cid)
+        if not wanted:
+            return []
+
+        official_ids = load_official_character_ids()
+        if not official_ids:
+            return []
+
+        allowed: set[str] = set(official_ids)
+        with self._lock:
+            for item in self._catalog_units:
+                if isinstance(item, Mapping):
+                    cid = str(item.get("char_id") or item.get("id") or "").strip()
+                    if cid:
+                        allowed.add(cid)
+            manifest_doc = self._pack_bundle.get("manifest_doc")
+            if isinstance(manifest_doc, Mapping):
+                for sec in ("operators", "characters"):
+                    raw_ops = manifest_doc.get(sec)
+                    if isinstance(raw_ops, list):
+                        for op in raw_ops:
+                            if isinstance(op, Mapping):
+                                cid = str(op.get("id") or "").strip()
+                                if cid:
+                                    allowed.add(cid)
+
+        return sorted(cid for cid in wanted if cid not in allowed)
+
     def compute_trust(
         self,
         *,
@@ -2160,6 +2236,7 @@ __all__ = [
     "extract_bundle_custom_operators",
     "format_remote_net_error",
     "inspect_remote_pack_trust",
+    "load_official_character_ids",
     "normalize_remote_base_url",
     "proxy_remote_pack_asset",
     "remote_get_json",

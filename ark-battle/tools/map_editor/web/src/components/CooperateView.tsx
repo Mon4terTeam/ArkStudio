@@ -260,7 +260,9 @@ function idsToSquadEntries(
 }
 
 function sideLabel(side: number): string {
-  return side === 0 ? "P1 · SIDE_A" : side === 1 ? "P2 · SIDE_B" : `P${side + 1}`;
+  if (side === 1) return "P1 · SIDE_A";
+  if (side === 2) return "P2 · SIDE_B";
+  return `P${side}`;
 }
 
 interface OperatorAvatarProps {
@@ -422,7 +424,18 @@ export const CooperateView: React.FC = () => {
     return out;
   }, [status?.remote?.room_config?.room_custom_operators, status?.room_config?.room_custom_operators, remoteInspect]);
 
-  // Unified operator list (official + local custom + host room_custom_operators)
+  const hasRemoteRoom = Boolean(
+    status?.phase === "remote_lobby" || status?.running || remoteInspect
+  );
+
+  const roomCustomOpIdSet = useMemo(
+    () => new Set(effectiveRoomCustomOps.map((op) => op.id)),
+    [effectiveRoomCustomOps]
+  );
+
+  // Unified operator list:
+  //   - Host: local custom + official
+  //   - Guest: ONLY Host's room_custom_operators + official (never mix Guest's unshared local custom ops)
   const unifiedOperators: UnifiedOperator[] = useMemo(() => {
     const byId = new Map<string, UnifiedOperator>();
     if (isJoinRole) {
@@ -430,10 +443,11 @@ export const CooperateView: React.FC = () => {
         const norm = normalizeRoomCustomOp(rop);
         byId.set(norm.id, norm);
       }
-    }
-    for (const op of customOps) {
-      if (!byId.has(op.id)) {
-        byId.set(op.id, normalizeCatalogOp(op));
+    } else {
+      for (const op of customOps) {
+        if (!byId.has(op.id)) {
+          byId.set(op.id, normalizeCatalogOp(op));
+        }
       }
     }
     for (const op of officialOps) {
@@ -775,18 +789,38 @@ export const CooperateView: React.FC = () => {
     [hostSquad]
   );
 
-  // Resolve pack dependencies live across manual selection + map + squad manifests/operators
+  // Include seated guest (P2) operators when Host lobby is open so Host's ExtensionPackPicker
+  // reflects mechanic dependencies automatically pulled in by P2's custom operators.
+  const seatedGuestOpIds = useMemo(() => {
+    if (status?.phase !== "lobby" || !status.lobby?.members) return [];
+    const out: string[] = [];
+    for (const m of status.lobby.members) {
+      if (m.is_host) continue;
+      for (const op of m.operators || []) {
+        const id = String(op?.id || "").trim();
+        if (id && !out.includes(id)) out.push(id);
+      }
+    }
+    return out;
+  }, [status?.phase, status?.lobby?.members]);
+
+  const allLobbyOpIds = useMemo(
+    () => Array.from(new Set([...hostSquadOpIds, ...seatedGuestOpIds])).sort(),
+    [hostSquadOpIds, seatedGuestOpIds]
+  );
+
+  // Resolve pack dependencies live across manual selection + map + host & seated guest squads
   const resolvePacksKey = JSON.stringify({
     p: implicitPackContext.allRootPackIds,
     m: implicitPackContext.allManifestPaths,
-    o: hostSquadOpIds,
+    o: allLobbyOpIds,
   });
   useEffect(() => {
     if (isJoinRole) return;
     if (
       implicitPackContext.allRootPackIds.length === 0 &&
       implicitPackContext.allManifestPaths.length === 0 &&
-      hostSquadOpIds.length === 0
+      allLobbyOpIds.length === 0
     ) {
       setPackMountPlan(null);
       return;
@@ -797,7 +831,7 @@ export const CooperateView: React.FC = () => {
         mode: "cooperate",
         pack_ids: implicitPackContext.allRootPackIds,
         manifest_paths: implicitPackContext.allManifestPaths,
-        operator_ids: hostSquadOpIds,
+        operator_ids: allLobbyOpIds,
       })
       .then((res) => {
         if (!cancelled) setPackMountPlan(res);
@@ -2720,11 +2754,20 @@ export const CooperateView: React.FC = () => {
                             : meta?.default_skill_index ?? 0;
                         const modules = meta?.modules || [];
                         const isCustom = Boolean(entry.is_custom || meta?.is_custom);
+                        const isUnavailableRemoteCustom =
+                          isJoinRole &&
+                          hasRemoteRoom &&
+                          isCustom &&
+                          !roomCustomOpIdSet.has(entry.id);
 
                         return (
                           <div
                             key={entry.id}
-                            className="p-2.5 rounded-lg bg-[#0b111c] border border-[#22324a] flex items-start gap-2.5"
+                            className={`p-2.5 rounded-lg border flex items-start gap-2.5 ${
+                              isUnavailableRemoteCustom
+                                ? "bg-amber-950/25 border-amber-500/55"
+                                : "bg-[#0b111c] border-[#22324a]"
+                            }`}
                           >
                             <OperatorAvatar
                               name={displayName}
@@ -2737,7 +2780,14 @@ export const CooperateView: React.FC = () => {
                                   <span className="text-xs font-semibold text-slate-100 truncate">
                                     {displayName}
                                   </span>
-                                  {meta?.is_room_custom ? (
+                                  {isUnavailableRemoteCustom ? (
+                                    <span
+                                      title="房主未安装此自定义干员，请先移出编队再加入或同步"
+                                      className="px-1 py-0.2 rounded bg-rose-500/20 border border-rose-500/40 text-rose-200 text-[9px] shrink-0"
+                                    >
+                                      房间未开放
+                                    </span>
+                                  ) : meta?.is_room_custom ? (
                                     <span className="px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-200 text-[9px] shrink-0">
                                       房间扩展
                                     </span>
@@ -2903,7 +2953,11 @@ export const CooperateView: React.FC = () => {
                     </div>
                   ) : visibleOperators.length === 0 ? (
                     <div className="py-8 text-center text-xs text-slate-500">
-                      没有匹配的干员
+                      {isJoinRole && opCustomOnly && !hasRemoteRoom
+                        ? "请先在左侧输入房间地址并点击「查询房间」或「加入房间」，以查看房主开放的自定义干员"
+                        : isJoinRole && opCustomOnly && effectiveRoomCustomOps.length === 0
+                          ? "当前房主未开放自定义干员"
+                          : "没有匹配的干员"}
                     </div>
                   ) : (
                     <>
@@ -3021,14 +3075,19 @@ export const CooperateView: React.FC = () => {
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                                     <span className="font-semibold text-sky-100">{pk.name}</span>
-                                    {(pk.origin === "implicit_unit" || pk.kind === "unit") && (
+                                    {pk.origin === "implicit_unit" && (
                                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-cyan-200 leading-none">
                                         自选单位自动挂载
                                       </span>
                                     )}
                                     {pk.origin === "dependency" && (
                                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 leading-none">
-                                        自动依赖
+                                        {pk.kind === "unit" ? "地图 / 依赖单位" : "自动依赖"}
+                                      </span>
+                                    )}
+                                    {!pk.origin && pk.kind === "unit" && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-cyan-200 leading-none">
+                                        自定义单位
                                       </span>
                                     )}
                                   </div>

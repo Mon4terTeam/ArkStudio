@@ -1005,6 +1005,13 @@ class AutoChessLanLobby:
 
             req_uid = requested_uid.strip()
             req_tok = str(token or "").strip()
+            if diy_selections:
+                unknown_diy = self._pack_sync.validate_remote_unit_ids(diy_selections)
+                if unknown_diy:
+                    return {
+                        "ok": False,
+                        "error": f"房主未安装自定义干员：{', '.join(unknown_diy)}（请仅选择官方干员或房主已开放的自定义干员）",
+                    }
             if req_uid and req_tok:
                 for idx, m in enumerate(self._members):
                     if m.uid == req_uid and not m.is_host and secrets.compare_digest(m.token, req_tok):
@@ -1015,6 +1022,13 @@ class AutoChessLanLobby:
                         if band_id.strip():
                             m.band_id = band_id.strip()
                         if diy_selections is not None:
+                            unknown_diy = self._pack_sync.validate_remote_unit_ids(diy_selections)
+                            if unknown_diy:
+                                return {
+                                    "ok": False,
+                                    "phase": self.phase,
+                                    "error": f"房主未安装自定义干员：{', '.join(unknown_diy)}（请仅选择官方干员或房主已开放的自定义干员）",
+                                }
                             m.diy_selections = list(diy_selections)
                         if squad_overrides is not None:
                             m.squad_overrides = dict(squad_overrides)
@@ -1106,6 +1120,13 @@ class AutoChessLanLobby:
                         if band_id is not None and band_id.strip():
                             m.band_id = band_id.strip()
                         if diy_selections is not None:
+                            unknown_diy = self._pack_sync.validate_remote_unit_ids(diy_selections)
+                            if unknown_diy:
+                                return {
+                                    "ok": False,
+                                    "phase": self.phase,
+                                    "error": f"房主未安装自定义干员：{', '.join(unknown_diy)}（请仅选择官方干员或房主已开放的自定义干员）",
+                                }
                             m.diy_selections = list(diy_selections)
                         if squad_overrides is not None:
                             m.squad_overrides = dict(squad_overrides)

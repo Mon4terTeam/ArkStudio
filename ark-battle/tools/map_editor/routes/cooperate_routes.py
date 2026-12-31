@@ -1381,6 +1381,9 @@ class CooperateWebManager:
             rem = self._remote
             if self._role != "join" or rem is None or rem.get("state") != "waiting":
                 return self.status()
+            prev_nick = rem.get("nick")
+            prev_ops = copy.deepcopy(rem.get("operators") or [])
+            prev_ready = rem.get("ready")
             payload: dict[str, Any] = {
                 "uid": rem["uid"],
                 "token": rem["token"],
@@ -1400,10 +1403,18 @@ class CooperateWebManager:
                 rem["ready"] = bool(body["ready"])
             base_url = str(rem["base_url"])
 
+        resp: dict[str, Any] | None = None
         try:
-            self._remote_sync.post_json(f"{base_url}/lobby/heartbeat", payload, timeout=4.0)
+            resp = self._remote_sync.post_json(f"{base_url}/lobby/heartbeat", payload, timeout=4.0)
         except Exception:
-            pass
+            resp = None
+        if isinstance(resp, Mapping) and resp.get("ok") is False:
+            with self._lock:
+                if self._remote is not None:
+                    self._remote["nick"] = prev_nick
+                    self._remote["operators"] = prev_ops
+                    self._remote["ready"] = prev_ready
+            raise ValueError(self._remote_sync.translate_error(resp.get("error")))
         return self.status()
 
     def confirm_remote_packs(self, body: Mapping[str, Any]) -> dict[str, Any]:
