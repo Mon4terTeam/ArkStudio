@@ -235,6 +235,8 @@ interface ArkPursuitSpec {
   respectTargetFree?: boolean;
   /** Prefer targets with higher `tauntLevel` first during ally/enemy target selection (default `false`). */
   respectTaunt?: boolean;
+  /** Prefer unblocked hostile enemies over enemies already blocked by another unit in `"nearest_enemy"` mode (default `false`). */
+  preferUnblocked?: boolean;
   /** Optional 30Hz deterministic easing curve (default `"linear"`). */
   easing?: ArkEasingType;
   /** Optional duration in seconds (`> 0`) for exact step-indexed eased glide from start position to target. */

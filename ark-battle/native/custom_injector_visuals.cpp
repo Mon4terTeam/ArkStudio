@@ -718,7 +718,13 @@ Object* CustomInjector::SynthesizeExternalEnemyPrototype(Runtime& rt, std::strin
     const bool want_ranged =
         ((def.apply_way == 2 || def.base_attack.ability_class == "RangedAttack") &&
          !def.base_attack.projectile_key.empty());
-    if (want_ranged) {
+    const bool want_melee_attack =
+        !want_ranged &&
+        (def.base_attack.ability_class == "MeleeAttack" ||
+         def.base_attack.range_radius > 0.0f ||
+         def.range_radius > 0.0f ||
+         !def.base_attack.range_id.empty());
+    if (want_ranged || want_melee_attack) {
         Object* atk_go = NewGameObjectInactive(rt, "Attack");
         SetGameObjectLayer(rt, atk_go, enemy_layer);
         SetTransformParent(rt, atk_go, body_tf, false);
@@ -728,7 +734,7 @@ Object* CustomInjector::SynthesizeExternalEnemyPrototype(Runtime& rt, std::strin
         } else {
             const float r = (def.base_attack.range_radius > 0.0f)
                                 ? def.base_attack.range_radius
-                                : (def.range_radius > 0.0f ? def.range_radius : 2.0f);
+                                : (def.range_radius > 0.0f ? def.range_radius : (want_ranged ? 2.0f : 1.0f));
             AddCircleCollider2D(rt, atk_go, /*is_trigger=*/true, r);
             AddComponentByName(rt, atk_go, "Torappu.Battle.CircleRange, Assembly-CSharp");
         }
@@ -744,7 +750,11 @@ Object* CustomInjector::SynthesizeExternalEnemyPrototype(Runtime& rt, std::strin
         }
         attack_trig = AddComponentByName(rt, atk_go, "Torappu.Battle.SelectorTrigger, Assembly-CSharp");
         SafeSetField(rt, attack_trig, "_minTargetNum", 1);
-        attack_ab = AddComponentByName(rt, atk_go, "Torappu.Battle.Abilities.RangedAttack, Assembly-CSharp");
+        attack_ab = AddComponentByName(
+            rt, atk_go,
+            want_ranged
+                ? "Torappu.Battle.Abilities.RangedAttack, Assembly-CSharp"
+                : "Torappu.Battle.Abilities.MeleeAttack, Assembly-CSharp");
         SafeSetRef(rt, attack_ab, "_selector", sel);
         SafeSetField(rt, attack_ab, "_waitForAttackEvent", def.base_attack.wait_for_attack_event.value_or(true));
         SafeSetEnum(rt, attack_ab, "_resetCdStrategy", 1);
@@ -753,12 +763,16 @@ Object* CustomInjector::SynthesizeExternalEnemyPrototype(Runtime& rt, std::strin
         SafeSetStr(rt, attack_ab, "_animKey", eff_anim);
         SafeSetStr(rt, attack_ab, "_endAnimKey", "Idle");
         SafeSetField(rt, attack_ab, "_faceToTarget", true);
+        SafeSetField(rt, attack_ab, "_maxAnimScale", 1.1f);
+        SafeSetField(rt, attack_ab, "_affectedBySlowDown", true);
         SafeSetField(rt, attack_ab, "_atkScale", eff_scale);
         SafeSetStr(rt, attack_ab, "_atkScaleKey", resolve_enemy_atk_scale_key(def.base_attack));
         SafeSetEnum(rt, attack_ab, "_attackType", 1);
         SafeSetEnum(rt, attack_ab, "_damageType", eff_dmg_type);
-        SafeSetStr(rt, attack_ab, "_projectileKey", def.base_attack.projectile_key);
-        SafeSetRef(rt, attack_ab, "_extraProjectileKeys", BuildStringArray(rt, {}));
+        if (want_ranged) {
+            SafeSetStr(rt, attack_ab, "_projectileKey", def.base_attack.projectile_key);
+            SafeSetRef(rt, attack_ab, "_extraProjectileKeys", BuildStringArray(rt, {}));
+        }
         SetGameObjectActive(rt, atk_go, true);
     }
 

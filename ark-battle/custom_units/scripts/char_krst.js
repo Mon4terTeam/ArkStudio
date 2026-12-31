@@ -443,9 +443,10 @@ ark.on("skillStart", (owner, skillId) => {
       ark.setUnitPursuit(escort.uid, {
         mode: "nearest_enemy",
         speedScale: 1.15,
-        stopDist: 0.35,
+        stopDist: 0.65,
         onTargetLost: "hold",
-        respectPassable: false,
+        respectPassable: true,
+        preferUnblocked: true,
       });
       ark.watchBlock(escort.uid);
       ark.incMetric("escort_spawned");

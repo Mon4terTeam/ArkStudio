@@ -148,6 +148,7 @@ struct PursuitSpec {
     bool fallback_to_route_on_lost = false;
     bool respect_target_free = true;
     bool respect_taunt = false;
+    bool prefer_unblocked = false;
     ScriptEasingType easing = ScriptEasingType::Linear;
     double duration_sec = 0.0;
     double min_speed_scale = 0.0;

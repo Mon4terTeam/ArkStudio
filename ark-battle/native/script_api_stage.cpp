@@ -327,6 +327,7 @@ JSValue ScriptApi::SetUnitPursuit(JSContext* ctx, JSValueConst /*this_val*/, int
         }
         spec.respect_target_free = JsReadBoolProp(ctx, spec_v, "respectTargetFree", true);
         spec.respect_taunt = JsReadBoolProp(ctx, spec_v, "respectTaunt", false);
+        spec.prefer_unblocked = JsReadBoolProp(ctx, spec_v, "preferUnblocked", false);
         {
             ScopedJsValue ease_v(ctx, JS_GetPropertyStr(ctx, spec_v, "easing"));
             if (JS_IsString(ease_v.val)) {

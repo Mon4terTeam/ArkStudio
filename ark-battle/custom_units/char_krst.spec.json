@@ -595,6 +595,7 @@
         },
         "apply_way": "MELEE",
         "motion": "WALK",
+        "range_radius": 1.1,
         "level_type": "ELITE",
         "life_point_reduce": 0,
         "side_type_index": "ALLY",
@@ -616,7 +617,10 @@
         "mass_level": 3
       },
       "base_attack": {
-        "damage_type": "PHYSICAL"
+        "ability_class": "MeleeAttack",
+        "damage_type": "PHYSICAL",
+        "target_side": "ENEMY",
+        "target_motion": "ALL"
       }
     }
   ],

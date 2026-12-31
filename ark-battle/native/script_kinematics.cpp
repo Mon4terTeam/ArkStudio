@@ -941,18 +941,233 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
 
     Object* bc = GetBattleController(rt);
     Object* um = bc ? rt.Call(bc, "get_unitManager") : nullptr;
+    Object* map = bc ? rt.Call(bc, "get_map") : nullptr;
+
+    std::int32_t mw = 0;
+    std::int32_t mh = 0;
+    const bool has_map_bounds = ReadMapSize(rt, map, mw, mh);
+
+    // Precompute deterministic single-source Grid BFS when `respect_passable` is active
+    // so target selection & steering respect walls/highground/holes without wall-phasing.
+    std::int32_t motion_mode = 0;
+    if (spec.respect_passable && rt.HasField(rt.GetObjectClass(enemy), "<pathMotionMode>k__BackingField")) {
+        motion_mode = rt.GetField<std::int32_t>(enemy, "<pathMotionMode>k__BackingField");
+    }
+    const auto* check_pass_method =
+        (spec.respect_passable && has_map_bounds) ? rt.FindBoundMethod(native::MethodId::MapCheckPassable) : nullptr;
+    const auto* get_tile_method =
+        (spec.respect_passable && has_map_bounds) ? rt.FindBoundMethod(native::MethodId::MapGetTile) : nullptr;
+
+    auto query_tile_passable = [&](std::int32_t r, std::int32_t c) -> bool {
+        if (!has_map_bounds || check_pass_method == nullptr) return true;
+        if (r < 0 || r >= mh || c < 0 || c >= mw) return false;
+        native::GridPosition gp{r, c};
+        std::array<void*, 2> pa{&motion_mode, &gp};
+        if (!UnboxOr<bool>(rt, rt.Call(map, check_pass_method, pa), false)) {
+            return false;
+        }
+        // For ground motion (MotionMode.WALK == 0), vanilla `Map.CheckPassable` still returns true
+        // for `tile_hole` / hole-like tiles (so pushed enemies can enter pits) and obstacle-like tiles.
+        // Pathfinding must treat holes & obstacles as non-walkable so ground units never suicide into pits.
+        if (motion_mode == 0 && get_tile_method != nullptr) {
+            std::int32_t rr = r;
+            std::int32_t cc = c;
+            std::array<void*, 2> ta{&rr, &cc};
+            if (Object* tile = rt.Call(map, get_tile_method, ta)) {
+                if (UnboxOr<bool>(rt, rt.Call(tile, "get_isHoleLike"), false)) return false;
+                if (UnboxOr<bool>(rt, rt.Call(tile, "get_isObstacleLike"), false)) return false;
+                const auto mask = UnboxOr<std::int32_t>(rt, rt.Call(tile, "get_TileTypesMask"), 0);
+                if ((mask & 2) != 0) return false;  // TileTypesMask.HOLE == 2
+            }
+        }
+        return true;
+    };
+
+    const bool use_bfs = (spec.respect_passable && has_map_bounds && check_pass_method != nullptr &&
+                          mw > 0 && mh > 0 && static_cast<std::int64_t>(mw) * static_cast<std::int64_t>(mh) <= 4096);
+    std::vector<std::uint8_t> passable_grid;
+    std::vector<std::int32_t> bfs_dist;
+    std::vector<std::int32_t> bfs_first;
+    std::vector<std::int32_t> bfs_second;
+    std::int32_t start_r = 0;
+    std::int32_t start_c = 0;
+
+    auto is_tile_passable = [&](std::int32_t r, std::int32_t c) -> bool {
+        if (!use_bfs || r < 0 || r >= mh || c < 0 || c >= mw) return false;
+        return passable_grid[static_cast<std::size_t>(r * mw + c)] != 0;
+    };
+
+    auto is_pos_passable = [&](double px, double py) -> bool {
+        if (!has_map_bounds || check_pass_method == nullptr) return true;
+        const std::int32_t r = TileCoordFromPos(py);
+        const std::int32_t c = TileCoordFromPos(px);
+        if (r < 0 || r >= mh || c < 0 || c >= mw) return false;
+        if (use_bfs) return passable_grid[static_cast<std::size_t>(r * mw + c)] != 0;
+        return query_tile_passable(r, c);
+    };
+
+    auto has_corner_safe_los = [&](double x0, double y0, double x1, double y1) -> bool {
+        if (!use_bfs) return true;
+        const double ldx = x1 - x0;
+        const double ldy = y1 - y0;
+        const double ldist = std::sqrt(ldx * ldx + ldy * ldy);
+        const int steps = std::max(2, static_cast<int>(std::ceil(ldist / 0.15)));
+        std::int32_t prev_r = std::clamp(TileCoordFromPos(y0), 0, mh - 1);
+        std::int32_t prev_c = std::clamp(TileCoordFromPos(x0), 0, mw - 1);
+        // 0.18-tile clearance margin prevents diagonal LOS shortcuts from visually scraping wall corners
+        // while still permitting full LOS down 1-tile-wide corridors (half-width = 0.50).
+        constexpr double kCornerPad = 0.18;
+        for (int s = 1; s <= steps; ++s) {
+            const double frac = static_cast<double>(s) / static_cast<double>(steps);
+            const double sx = x0 + ldx * frac;
+            const double sy = y0 + ldy * frac;
+            const std::int32_t sr = TileCoordFromPos(sy);
+            const std::int32_t sc = TileCoordFromPos(sx);
+            if (!is_tile_passable(sr, sc)) return false;
+            if (sr != prev_r && sc != prev_c) {
+                if (!is_tile_passable(prev_r, sc) || !is_tile_passable(sr, prev_c)) return false;
+            }
+            if (!is_tile_passable(TileCoordFromPos(sy + kCornerPad), TileCoordFromPos(sx + kCornerPad)) ||
+                !is_tile_passable(TileCoordFromPos(sy + kCornerPad), TileCoordFromPos(sx - kCornerPad)) ||
+                !is_tile_passable(TileCoordFromPos(sy - kCornerPad), TileCoordFromPos(sx + kCornerPad)) ||
+                !is_tile_passable(TileCoordFromPos(sy - kCornerPad), TileCoordFromPos(sx - kCornerPad))) {
+                return false;
+            }
+            prev_r = sr;
+            prev_c = sc;
+        }
+        return true;
+    };
+
+    if (use_bfs) {
+        const std::size_t total_tiles = static_cast<std::size_t>(mw) * static_cast<std::size_t>(mh);
+        passable_grid.assign(total_tiles, 0);
+        for (std::int32_t r = 0; r < mh; ++r) {
+            for (std::int32_t c = 0; c < mw; ++c) {
+                if (query_tile_passable(r, c)) {
+                    passable_grid[static_cast<std::size_t>(r * mw + c)] = 1;
+                }
+            }
+        }
+        start_r = std::clamp(TileCoordFromPos(cur_pos.y), 0, mh - 1);
+        start_c = std::clamp(TileCoordFromPos(cur_pos.x), 0, mw - 1);
+        const std::int32_t start_idx = start_r * mw + start_c;
+
+        bfs_dist.assign(total_tiles, -1);
+        bfs_first.assign(total_tiles, -1);
+        bfs_second.assign(total_tiles, -1);
+        std::vector<std::int32_t> queue;
+        queue.reserve(total_tiles);
+
+        bfs_dist[static_cast<std::size_t>(start_idx)] = 0;
+        bfs_first[static_cast<std::size_t>(start_idx)] = start_idx;
+        bfs_second[static_cast<std::size_t>(start_idx)] = start_idx;
+        queue.push_back(start_idx);
+
+        static constexpr std::int32_t kDirs[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+        std::size_t q_head = 0;
+        while (q_head < queue.size()) {
+            const std::int32_t u = queue[q_head++];
+            const std::int32_t ur = u / mw;
+            const std::int32_t uc = u % mw;
+            const std::int32_t du = bfs_dist[static_cast<std::size_t>(u)];
+            for (int d = 0; d < 4; ++d) {
+                const std::int32_t nr = ur + kDirs[d][0];
+                const std::int32_t nc = uc + kDirs[d][1];
+                if (!is_tile_passable(nr, nc)) continue;
+                const std::int32_t v = nr * mw + nc;
+                if (bfs_dist[static_cast<std::size_t>(v)] >= 0) continue;
+                bfs_dist[static_cast<std::size_t>(v)] = du + 1;
+                if (du == 0) {
+                    bfs_first[static_cast<std::size_t>(v)] = v;
+                    bfs_second[static_cast<std::size_t>(v)] = v;
+                } else if (du == 1) {
+                    bfs_first[static_cast<std::size_t>(v)] = u;
+                    bfs_second[static_cast<std::size_t>(v)] = v;
+                } else {
+                    bfs_first[static_cast<std::size_t>(v)] = bfs_first[static_cast<std::size_t>(u)];
+                    bfs_second[static_cast<std::size_t>(v)] = bfs_second[static_cast<std::size_t>(u)];
+                }
+                queue.push_back(v);
+            }
+        }
+    }
+
+    struct ReachResult {
+        bool reachable = false;
+        bool exact_tile_passable = false;
+        std::int32_t goal_idx = -1;
+        std::int32_t tile_steps = std::numeric_limits<std::int32_t>::max();
+    };
+
+    auto resolve_reach = [&](double px, double py) -> ReachResult {
+        ReachResult res{};
+        if (!use_bfs) {
+            res.reachable = true;
+            res.exact_tile_passable = true;
+            res.tile_steps = 0;
+            return res;
+        }
+        const std::int32_t tr = std::clamp(TileCoordFromPos(py), 0, mh - 1);
+        const std::int32_t tc = std::clamp(TileCoordFromPos(px), 0, mw - 1);
+        const std::int32_t tidx = tr * mw + tc;
+        if (is_tile_passable(tr, tc) && bfs_dist[static_cast<std::size_t>(tidx)] >= 0) {
+            res.reachable = true;
+            res.exact_tile_passable = true;
+            res.goal_idx = tidx;
+            res.tile_steps = bfs_dist[static_cast<std::size_t>(tidx)];
+            return res;
+        }
+        // Target sits on an impassable tile (e.g. flying enemy over a wall):
+        // find the closest reachable passable tile within 1-tile neighborhood so the unit
+        // stops cleanly at the edge without trying to phase through walls.
+        double best_euclid2 = std::numeric_limits<double>::infinity();
+        std::int32_t best_steps = std::numeric_limits<std::int32_t>::max();
+        std::int32_t best_idx = -1;
+        for (std::int32_t dr = -1; dr <= 1; ++dr) {
+            for (std::int32_t dc = -1; dc <= 1; ++dc) {
+                if (dr == 0 && dc == 0) continue;
+                const std::int32_t nr = tr + dr;
+                const std::int32_t nc = tc + dc;
+                if (!is_tile_passable(nr, nc)) continue;
+                const std::int32_t nidx = nr * mw + nc;
+                const std::int32_t stp = bfs_dist[static_cast<std::size_t>(nidx)];
+                if (stp < 0) continue;
+                const double edx = static_cast<double>(nc) - px;
+                const double edy = static_cast<double>(nr) - py;
+                const double e2 = edx * edx + edy * edy;
+                if (best_idx < 0 || e2 < best_euclid2 - 1e-6 ||
+                    (std::abs(e2 - best_euclid2) <= 1e-6 && stp < best_steps)) {
+                    best_euclid2 = e2;
+                    best_steps = stp;
+                    best_idx = nidx;
+                }
+            }
+        }
+        if (best_idx >= 0) {
+            res.reachable = true;
+            res.exact_tile_passable = false;
+            res.goal_idx = best_idx;
+            res.tile_steps = best_steps;
+        }
+        return res;
+    };
+
+    ReachResult target_reach{};
 
     if (spec.mode == PursuitSpec::Mode::Point) {
         tx = spec.target_x;
         ty = spec.target_y;
-        has_target = true;
+        target_reach = resolve_reach(tx, ty);
+        has_target = !use_bfs || target_reach.reachable;
     } else if (spec.mode == PursuitSpec::Mode::TargetUid) {
         if (Object* tgt = FindLiveEntityByUid(*impl_, rt, spec.target_uid)) {
             if (IsEntityAlive(rt, tgt)) {
                 const auto p = UnboxOr<native::Vector2>(rt, rt.Call(tgt, "get_mapPosition"), {});
                 tx = static_cast<double>(p.x);
                 ty = static_cast<double>(p.y);
-                has_target = true;
+                target_reach = resolve_reach(tx, ty);
+                has_target = !use_bfs || target_reach.reachable;
             }
         }
     } else if (um) {
@@ -961,6 +1176,8 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
         if (list) {
             const auto cnt = UnboxOr<std::int32_t>(rt, rt.Call(list, "get_count"), 0);
             Object* best = nullptr;
+            ReachResult best_reach{};
+            bool best_blocked_by_other = true;
             std::int32_t best_taunt = std::numeric_limits<std::int32_t>::min();
             double best_score = (spec.mode == PursuitSpec::Mode::HighestAtkAlly)
                                     ? -std::numeric_limits<double>::infinity()
@@ -987,6 +1204,20 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
                     continue;
                 }
 
+                const auto cpos = UnboxOr<native::Vector2>(rt, rt.Call(cand, "get_mapPosition"), {});
+                const ReachResult creach = resolve_reach(static_cast<double>(cpos.x), static_cast<double>(cpos.y));
+                if (use_bfs && !creach.reachable) {
+                    continue;  // Never walk headfirst into walls for an unreachable target
+                }
+
+                bool blocked_by_other = false;
+                if (want_enemy_list && spec.prefer_unblocked) {
+                    if (Object* blk = rt.Call(cand, "get_blocker")) {
+                        const std::uint32_t buid = ReadUid(rt, blk);
+                        blocked_by_other = (buid != 0 && buid != euid);
+                    }
+                }
+
                 std::int32_t taunt = 0;
                 if (spec.respect_taunt) {
                     taunt = UnboxOr<std::int32_t>(rt, rt.Call(cand, "get_tauntLevel"), 0);
@@ -1006,10 +1237,16 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
                     score = UnboxOr<FP>(rt, rt.Call(cand, "get_atk"), FP::Zero()).AsDouble();
                     score_better = (score > best_score + 1e-6) || (std::abs(score - best_score) <= 1e-6 && cuid < best_uid);
                 } else {
-                    const auto p = UnboxOr<native::Vector2>(rt, rt.Call(cand, "get_mapPosition"), {});
-                    const double ddx = static_cast<double>(p.x) - static_cast<double>(cur_pos.x);
-                    const double ddy = static_cast<double>(p.y) - static_cast<double>(cur_pos.y);
-                    score = ddx * ddx + ddy * ddy;
+                    const double ddx = static_cast<double>(cpos.x) - static_cast<double>(cur_pos.x);
+                    const double ddy = static_cast<double>(cpos.y) - static_cast<double>(cur_pos.y);
+                    const double euclid = std::sqrt(ddx * ddx + ddy * ddy);
+                    if (use_bfs && creach.tile_steps > 0) {
+                        // Combine true walkable BFS steps with Euclidean tie-break so units pick
+                        // the target that is actually nearest along walkable tiles.
+                        score = static_cast<double>(creach.tile_steps) + euclid * 0.01;
+                    } else {
+                        score = euclid;
+                    }
                     score_better = (score < best_score - 1e-6) || (std::abs(score - best_score) <= 1e-6 && cuid < best_uid);
                 }
 
@@ -1018,11 +1255,15 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
                     better = true;
                 } else if (spec.respect_taunt && taunt != best_taunt) {
                     better = (taunt > best_taunt);
+                } else if (want_enemy_list && spec.prefer_unblocked && blocked_by_other != best_blocked_by_other) {
+                    better = !blocked_by_other;
                 } else {
                     better = score_better;
                 }
                 if (better) {
                     best = cand;
+                    best_reach = creach;
+                    best_blocked_by_other = blocked_by_other;
                     best_taunt = taunt;
                     best_score = score;
                     best_uid = cuid;
@@ -1032,6 +1273,7 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
                 const auto p = UnboxOr<native::Vector2>(rt, rt.Call(best, "get_mapPosition"), {});
                 tx = static_cast<double>(p.x);
                 ty = static_cast<double>(p.y);
+                target_reach = best_reach;
                 has_target = true;
             }
         }
@@ -1039,7 +1281,7 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
 
     if (!has_target) {
         if (spec.fallback_to_route_on_lost) return false;
-        out_hanging = false;
+        out_hanging = true;
         out_delta = native::Vector2{0.0f, 0.0f};
         return true;
     }
@@ -1054,6 +1296,70 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
             spec.started = true;
             spec.elapsed_ticks = total_ticks;
         }
+        if (dist > 1e-4) {
+            native::Vector2 face_v{static_cast<float>(dx / dist), static_cast<float>(dy / dist)};
+            std::array<void*, 1> fa{&face_v};
+            rt.Call(enemy, rt.FindBoundMethod(native::MethodId::EnemyFaceToCalculateDirection), fa);
+        }
+        out_hanging = true;
+        out_delta = native::Vector2{0.0f, 0.0f};
+        return true;
+    }
+
+    // Determine immediate steering point (direct when corner-safe LOS is clear; otherwise BFS next tile).
+    double steer_x = tx;
+    double steer_y = ty;
+    double steer_stop = spec.stop_dist;
+    if (use_bfs && target_reach.goal_idx >= 0) {
+        const std::int32_t gr = target_reach.goal_idx / mw;
+        const std::int32_t gc = target_reach.goal_idx % mw;
+        if (!target_reach.exact_tile_passable) {
+            // Target is over an impassable tile (e.g. flyer over a wall): stop cleanly at the
+            // center of the closest adjacent reachable tile and face the target.
+            const double gdx = static_cast<double>(gc) - static_cast<double>(cur_pos.x);
+            const double gdy = static_cast<double>(gr) - static_cast<double>(cur_pos.y);
+            if (std::sqrt(gdx * gdx + gdy * gdy) <= 0.12) {
+                if (dist > 1e-4) {
+                    native::Vector2 face_v{static_cast<float>(dx / dist), static_cast<float>(dy / dist)};
+                    std::array<void*, 1> fa{&face_v};
+                    rt.Call(enemy, rt.FindBoundMethod(native::MethodId::EnemyFaceToCalculateDirection), fa);
+                }
+                out_hanging = true;
+                out_delta = native::Vector2{0.0f, 0.0f};
+                return true;
+            }
+        }
+        const double final_x = target_reach.exact_tile_passable ? tx : static_cast<double>(gc);
+        const double final_y = target_reach.exact_tile_passable ? ty : static_cast<double>(gr);
+        const double final_stop = target_reach.exact_tile_passable ? spec.stop_dist : 0.05;
+
+        if (has_corner_safe_los(static_cast<double>(cur_pos.x), static_cast<double>(cur_pos.y), final_x, final_y)) {
+            steer_x = final_x;
+            steer_y = final_y;
+            steer_stop = final_stop;
+        } else {
+            const std::int32_t step1 = bfs_first[static_cast<std::size_t>(target_reach.goal_idx)];
+            const std::int32_t step2 = bfs_second[static_cast<std::size_t>(target_reach.goal_idx)];
+            std::int32_t chosen = step1;
+            if (step2 >= 0 && step2 != step1) {
+                const double s2x = static_cast<double>(step2 % mw);
+                const double s2y = static_cast<double>(step2 / mw);
+                if (has_corner_safe_los(static_cast<double>(cur_pos.x), static_cast<double>(cur_pos.y), s2x, s2y)) {
+                    chosen = step2;
+                }
+            }
+            if (chosen >= 0) {
+                steer_x = static_cast<double>(chosen % mw);
+                steer_y = static_cast<double>(chosen / mw);
+                steer_stop = 0.0;
+            }
+        }
+    }
+
+    const double sdx = steer_x - static_cast<double>(cur_pos.x);
+    const double sdy = steer_y - static_cast<double>(cur_pos.y);
+    const double sdist = std::sqrt(sdx * sdx + sdy * sdy);
+    if (sdist <= std::max(1e-5, steer_stop)) {
         if (dist > 1e-4) {
             native::Vector2 face_v{static_cast<float>(dx / dist), static_cast<float>(dy / dist)};
             std::array<void*, 1> fa{&face_v};
@@ -1105,9 +1411,9 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
                 return true;
             }
             const double max_step = nominal_speed * static_cast<double>(delta_time);
-            const double step = std::min(max_step, dist - spec.stop_dist);
-            vx = (dx / dist) * step;
-            vy = (dy / dist) * step;
+            const double step = std::min(max_step, sdist - steer_stop);
+            vx = (sdx / sdist) * step;
+            vy = (sdy / sdist) * step;
             nx = static_cast<double>(cur_pos.x) + vx;
             ny = static_cast<double>(cur_pos.y) + vy;
         }
@@ -1133,65 +1439,67 @@ bool ScriptEngine::OnEnemyMoveByRoute(Object* enemy, float delta_time,
             eff_speed = static_cast<double>(base_speed) * (min_sc + (max_sc - min_sc) * s);
         }
         const double max_step = eff_speed * static_cast<double>(delta_time);
-        const double step = std::min(max_step, dist - spec.stop_dist);
-        vx = (dx / dist) * step;
-        vy = (dy / dist) * step;
+        const double step = std::min(max_step, sdist - steer_stop);
+        vx = (sdx / sdist) * step;
+        vy = (sdy / sdist) * step;
         nx = static_cast<double>(cur_pos.x) + vx;
         ny = static_cast<double>(cur_pos.y) + vy;
     }
 
-    Object* map = bc ? rt.Call(bc, "get_map") : nullptr;
-    std::int32_t mw = 0;
-    std::int32_t mh = 0;
-    if (ReadMapSize(rt, map, mw, mh)) {
+    if (has_map_bounds) {
         nx = std::clamp(nx, -0.45, static_cast<double>(mw) - 0.55);
         ny = std::clamp(ny, -0.45, static_cast<double>(mh) - 0.55);
 
-        if (spec.respect_passable) {
-            std::int32_t motion_mode = 0;
-            if (rt.HasField(rt.GetObjectClass(enemy), "<pathMotionMode>k__BackingField")) {
-                motion_mode = rt.GetField<std::int32_t>(enemy, "<pathMotionMode>k__BackingField");
-            }
-            const auto* check_pass = rt.FindBoundMethod(native::MethodId::MapCheckPassable);
-            const auto is_passable_pos = [&](double px, double py) -> bool {
-                native::GridPosition gp{TileCoordFromPos(py), TileCoordFromPos(px)};
-                std::array<void*, 2> pa{&motion_mode, &gp};
-                return UnboxOr<bool>(rt, rt.Call(map, check_pass, pa), false);
-            };
-            if (!is_passable_pos(nx, ny)) {
-                const double cur_d2 = dx * dx + dy * dy;
-                bool found_slide = false;
-                double best_x = static_cast<double>(cur_pos.x);
-                double best_y = static_cast<double>(cur_pos.y);
-                double best_d2 = cur_d2 - 1e-6;
+        if (spec.respect_passable && !is_pos_passable(nx, ny)) {
+            const double cur_d2 = sdx * sdx + sdy * sdy;
+            bool found_slide = false;
+            double best_x = static_cast<double>(cur_pos.x);
+            double best_y = static_cast<double>(cur_pos.y);
+            double best_d2 = cur_d2 - 1e-6;
 
-                if (std::abs(vx) > 1e-5 && is_passable_pos(nx, static_cast<double>(cur_pos.y))) {
-                    const double ddx = tx - nx;
-                    const double ddy = ty - static_cast<double>(cur_pos.y);
-                    const double d2 = ddx * ddx + ddy * ddy;
-                    if (d2 < best_d2) {
-                        best_d2 = d2;
-                        best_x = nx;
-                        best_y = static_cast<double>(cur_pos.y);
-                        found_slide = true;
-                    }
+            if (std::abs(vx) > 1e-5 && is_pos_passable(nx, static_cast<double>(cur_pos.y))) {
+                const double ddx = steer_x - nx;
+                const double ddy = steer_y - static_cast<double>(cur_pos.y);
+                const double d2 = ddx * ddx + ddy * ddy;
+                if (d2 < best_d2) {
+                    best_d2 = d2;
+                    best_x = nx;
+                    best_y = static_cast<double>(cur_pos.y);
+                    found_slide = true;
                 }
-                if (std::abs(vy) > 1e-5 && is_passable_pos(static_cast<double>(cur_pos.x), ny)) {
-                    const double ddx = tx - static_cast<double>(cur_pos.x);
-                    const double ddy = ty - ny;
-                    const double d2 = ddx * ddx + ddy * ddy;
-                    if (d2 < best_d2) {
-                        best_d2 = d2;
-                        best_x = static_cast<double>(cur_pos.x);
-                        best_y = ny;
-                        found_slide = true;
-                    }
+            }
+            if (std::abs(vy) > 1e-5 && is_pos_passable(static_cast<double>(cur_pos.x), ny)) {
+                const double ddx = steer_x - static_cast<double>(cur_pos.x);
+                const double ddy = steer_y - ny;
+                const double d2 = ddx * ddx + ddy * ddy;
+                if (d2 < best_d2) {
+                    best_d2 = d2;
+                    best_x = static_cast<double>(cur_pos.x);
+                    best_y = ny;
+                    found_slide = true;
                 }
-                if (!found_slide) {
+            }
+            if (!found_slide) {
+                // Hard safety invariant: never step onto an impassable tile if already on passable ground.
+                if (use_bfs && is_tile_passable(start_r, start_c)) {
+                    const double cdx = static_cast<double>(start_c) - static_cast<double>(cur_pos.x);
+                    const double cdy = static_cast<double>(start_r) - static_cast<double>(cur_pos.y);
+                    const double cdist = std::sqrt(cdx * cdx + cdy * cdy);
+                    if (cdist > 0.02) {
+                        const double step = std::min(nominal_speed * static_cast<double>(delta_time), cdist);
+                        nx = static_cast<double>(cur_pos.x) + (cdx / cdist) * step;
+                        ny = static_cast<double>(cur_pos.y) + (cdy / cdist) * step;
+                    } else {
+                        out_hanging = true;
+                        out_delta = native::Vector2{0.0f, 0.0f};
+                        return true;
+                    }
+                } else {
                     out_hanging = true;
                     out_delta = native::Vector2{0.0f, 0.0f};
                     return true;
                 }
+            } else {
                 nx = best_x;
                 ny = best_y;
             }
