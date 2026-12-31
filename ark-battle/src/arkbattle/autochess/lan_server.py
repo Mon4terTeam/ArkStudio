@@ -51,7 +51,11 @@ from arkbattle.autochess.launcher import (
     resolve_remote_pre_lua,
     validate_remote_client_overrides,
 )
-from arkbattle.autochess.server import AutoChessServerConfig, AutoChessServerThread
+from arkbattle.autochess.server import (
+    DEFAULT_PLAYER_AVATAR_IDS,
+    AutoChessServerConfig,
+    AutoChessServerThread,
+)
 from arkbattle.remote_packs import (
     MAX_ASSET_COUNT,
     MAX_JSON_RESP_BYTES,
@@ -142,6 +146,8 @@ class AutoChessLanHost:
         player_uids: Sequence[str] | None = None,
         nick_names: Sequence[str] | None = None,
         band_ids: Sequence[str] | None = None,
+        avatar_types: Sequence[str] | None = None,
+        avatar_ids: Sequence[str] | None = None,
         banned_bond_ids: Sequence[str] | None = None,
         diy_selections: Any = None,
         squad_overrides: dict[str, dict[str, Any]] | None = None,
@@ -277,6 +283,29 @@ class AutoChessLanHost:
         else:
             bands = tuple("band_amiya" for _ in range(p_cnt))
 
+        if avatar_types:
+            av_types = tuple(str(t).strip() or "ICON" for t in avatar_types)
+            if len(av_types) < p_cnt:
+                av_types = av_types + tuple("ICON" for _ in range(p_cnt - len(av_types)))
+        else:
+            av_types = tuple("ICON" for _ in range(p_cnt))
+
+        if avatar_ids:
+            av_ids = tuple(
+                str(a).strip() or DEFAULT_PLAYER_AVATAR_IDS[i % len(DEFAULT_PLAYER_AVATAR_IDS)]
+                for i, a in enumerate(avatar_ids)
+            )
+            if len(av_ids) < p_cnt:
+                av_ids = av_ids + tuple(
+                    DEFAULT_PLAYER_AVATAR_IDS[i % len(DEFAULT_PLAYER_AVATAR_IDS)]
+                    for i in range(len(av_ids), p_cnt)
+                )
+        else:
+            av_ids = tuple(
+                DEFAULT_PLAYER_AVATAR_IDS[i % len(DEFAULT_PLAYER_AVATAR_IDS)]
+                for i in range(p_cnt)
+            )
+
         eff_server_token = (
             secrets.token_hex(12)
             if (not server_token or server_token == "lan_token")
@@ -295,6 +324,10 @@ class AutoChessLanHost:
             player_uids=uids,
             nick_name=nicks[0],
             nick_names=nicks,
+            avatar_type=av_types[0],
+            avatar_id=av_ids[0],
+            avatar_types=av_types,
+            avatar_ids=av_ids,
             scene_id=scene_id or f"lan_ac_{int(time.time())}",
             server_token=eff_server_token,
             skin_id=skin_id,
@@ -446,12 +479,24 @@ class AutoChessLanHost:
                 if (self.config.nick_names and idx < len(self.config.nick_names))
                 else f"Doctor #{idx + 1}"
             )
+            av_type = (
+                self.config.avatar_types[idx]
+                if (self.config.avatar_types and idx < len(self.config.avatar_types))
+                else self.config.avatar_type
+            )
+            av_id = (
+                self.config.avatar_ids[idx]
+                if (self.config.avatar_ids and idx < len(self.config.avatar_ids))
+                else DEFAULT_PLAYER_AVATAR_IDS[idx % len(DEFAULT_PLAYER_AVATAR_IDS)]
+            )
             players_info.append(
                 {
                     "index": idx,
                     "wire_index": idx + 1,
                     "uid": p.uid,
                     "nick_name": nick,
+                    "avatar_type": av_type,
+                    "avatar_id": av_id,
                     "band_id": p.band_id,
                     "online": idx in ctrl._online_uid_indices,
                     "loading_ready": idx in ctrl._loading_ready,
@@ -676,8 +721,16 @@ class LobbyMember:
     token: str
     joined_at: float
     last_seen: float
+    avatar_type: str = "ICON"
+    avatar_id: str = ""
     diy_selections: list[dict[str, Any]] = field(default_factory=list)
     squad_overrides: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def resolved_avatar_id(self, seat_idx: int) -> str:
+        clean = str(self.avatar_id or "").strip()
+        if clean:
+            return clean
+        return DEFAULT_PLAYER_AVATAR_IDS[seat_idx % len(DEFAULT_PLAYER_AVATAR_IDS)]
 
 
 class AutoChessLanLobby:
@@ -709,6 +762,8 @@ class AutoChessLanLobby:
         include_host_seat: bool = True,
         host_nick_name: str = "房主",
         host_uid: str = "100001",
+        host_avatar_type: str = "ICON",
+        host_avatar_id: str = "",
         host_diy_selections: list[dict[str, Any]] | None = None,
         host_squad_overrides: dict[str, dict[str, Any]] | None = None,
         room_config: Mapping[str, Any] | None = None,
@@ -749,6 +804,8 @@ class AutoChessLanLobby:
                     token="host",
                     joined_at=self.created_at,
                     last_seen=self.created_at,
+                    avatar_type=str(host_avatar_type or "ICON").strip() or "ICON",
+                    avatar_id=str(host_avatar_id or "").strip() or DEFAULT_PLAYER_AVATAR_IDS[0],
                     diy_selections=list(host_diy_selections or ()),
                     squad_overrides=dict(host_squad_overrides or {}),
                 )
@@ -919,6 +976,8 @@ class AutoChessLanLobby:
         *,
         host_nick_name: str | None = None,
         host_band_id: str | None = None,
+        host_avatar_type: str | None = None,
+        host_avatar_id: str | None = None,
         host_diy_selections: list[dict[str, Any]] | None = None,
         host_squad_overrides: dict[str, dict[str, Any]] | None = None,
     ) -> None:
@@ -934,6 +993,10 @@ class AutoChessLanLobby:
                         m.nick_name = host_nick_name.strip()
                     if host_band_id is not None and host_band_id.strip():
                         m.band_id = host_band_id.strip()
+                    if host_avatar_type is not None and host_avatar_type.strip():
+                        m.avatar_type = host_avatar_type.strip()
+                    if host_avatar_id is not None and host_avatar_id.strip():
+                        m.avatar_id = host_avatar_id.strip()
                     if host_diy_selections is not None:
                         m.diy_selections = list(host_diy_selections)
                     if host_squad_overrides is not None:
@@ -992,6 +1055,8 @@ class AutoChessLanLobby:
         *,
         nick_name: str = "",
         band_id: str = "",
+        avatar_type: str = "",
+        avatar_id: str = "",
         requested_uid: str = "",
         token: str = "",
         remote_ip: str = "",
@@ -1021,6 +1086,10 @@ class AutoChessLanLobby:
                             m.nick_name = nick_name.strip()
                         if band_id.strip():
                             m.band_id = band_id.strip()
+                        if avatar_type.strip():
+                            m.avatar_type = avatar_type.strip()
+                        if avatar_id.strip():
+                            m.avatar_id = avatar_id.strip()
                         if diy_selections is not None:
                             unknown_diy = self._pack_sync.validate_remote_unit_ids(diy_selections)
                             if unknown_diy:
@@ -1063,6 +1132,11 @@ class AutoChessLanLobby:
             seat_idx = len(self._members)
             clean_nick = nick_name.strip() or f"队友 {seat_idx + 1}"
             clean_band = band_id.strip() or self.default_band_id
+            clean_av_type = avatar_type.strip() or "ICON"
+            clean_av_id = (
+                avatar_id.strip()
+                or DEFAULT_PLAYER_AVATAR_IDS[seat_idx % len(DEFAULT_PLAYER_AVATAR_IDS)]
+            )
             now = time.time()
             member = LobbyMember(
                 uid=uid,
@@ -1073,6 +1147,8 @@ class AutoChessLanLobby:
                 token=secrets.token_hex(12),
                 joined_at=now,
                 last_seen=now,
+                avatar_type=clean_av_type,
+                avatar_id=clean_av_id,
                 diy_selections=list(diy_selections or ()),
                 squad_overrides=dict(squad_overrides or {}),
             )
@@ -1100,6 +1176,8 @@ class AutoChessLanLobby:
         token: str = "",
         nick_name: str | None = None,
         band_id: str | None = None,
+        avatar_type: str | None = None,
+        avatar_id: str | None = None,
         diy_selections: list[dict[str, Any]] | None = None,
         squad_overrides: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
@@ -1119,6 +1197,10 @@ class AutoChessLanLobby:
                             m.nick_name = nick_name.strip()
                         if band_id is not None and band_id.strip():
                             m.band_id = band_id.strip()
+                        if avatar_type is not None and avatar_type.strip():
+                            m.avatar_type = avatar_type.strip()
+                        if avatar_id is not None and avatar_id.strip():
+                            m.avatar_id = avatar_id.strip()
                         if diy_selections is not None:
                             unknown_diy = self._pack_sync.validate_remote_unit_ids(diy_selections)
                             if unknown_diy:
@@ -1212,6 +1294,8 @@ class AutoChessLanLobby:
                         "wire_index": idx + 1,
                         "uid": m.uid,
                         "nick_name": m.nick_name,
+                        "avatar_type": m.avatar_type,
+                        "avatar_id": m.resolved_avatar_id(idx),
                         "band_id": m.band_id,
                         "diy_count": len(m.diy_selections),
                         "diy_selections": copy.deepcopy(m.diy_selections),
@@ -1365,6 +1449,8 @@ class AutoChessLanLobby:
                     res = lobby_ref.join_member(
                         nick_name=str(body.get("nick_name") or ""),
                         band_id=str(body.get("band_id") or ""),
+                        avatar_type=str(body.get("avatar_type") or ""),
+                        avatar_id=str(body.get("avatar_id") or ""),
                         requested_uid=str(body.get("uid") or ""),
                         token=str(body.get("token") or ""),
                         remote_ip=client_ip,
@@ -1382,6 +1468,8 @@ class AutoChessLanLobby:
                         token=str(body.get("token") or ""),
                         nick_name=str(body["nick_name"]) if "nick_name" in body else None,
                         band_id=str(body["band_id"]) if "band_id" in body else None,
+                        avatar_type=str(body["avatar_type"]) if "avatar_type" in body else None,
+                        avatar_id=str(body["avatar_id"]) if "avatar_id" in body else None,
                         diy_selections=diy_list,
                         squad_overrides=sq_map,
                     )

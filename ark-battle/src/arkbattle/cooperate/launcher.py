@@ -67,6 +67,14 @@ class CooperatePlayerDescriptor:
     nick: str
     side: int  # 1 = Player 1, 2 = Player 2
     operators: list[str | dict[str, Any]] = field(default_factory=list)
+    avatar_type: str = "ICON"
+    avatar_id: str = ""
+
+    def resolved_avatar_id(self) -> str:
+        clean = str(self.avatar_id or "").strip()
+        if clean:
+            return clean
+        return "avatar_def_02" if int(self.side) == 2 else "avatar_def_01"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -74,6 +82,8 @@ class CooperatePlayerDescriptor:
             "nick": str(self.nick),
             "side": int(self.side),
             "operators": copy.deepcopy(self.operators),
+            "avatar_type": str(self.avatar_type or "ICON").strip() or "ICON",
+            "avatar_id": self.resolved_avatar_id(),
         }
 
     @classmethod
@@ -84,6 +94,8 @@ class CooperatePlayerDescriptor:
             nick=str(data.get("nick") or f"Player {side}"),
             side=side,
             operators=[copy.deepcopy(op) for op in (data.get("operators") or ())],
+            avatar_type=str(data.get("avatar_type") or "ICON").strip() or "ICON",
+            avatar_id=str(data.get("avatar_id") or "").strip(),
         )
 
 
@@ -376,6 +388,10 @@ def build_cooperate_battle_spec(
             "partner_uid": partner.uid,
             "player_nick": me.nick,
             "partner_nick": partner.nick,
+            "player_avatar_type": str(me.avatar_type or "ICON").strip() or "ICON",
+            "player_avatar_id": me.resolved_avatar_id(),
+            "partner_avatar_type": str(partner.avatar_type or "ICON").strip() or "ICON",
+            "partner_avatar_id": partner.resolved_avatar_id(),
             "player_side": int(me.side),
             "partner_operators": copy.deepcopy(partner.operators),
             "sync_timestamp": int(descriptor.sync_timestamp),

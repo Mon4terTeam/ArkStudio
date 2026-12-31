@@ -773,6 +773,24 @@ BattleConfiguration ReadSandboxBattleConfiguration(const Json& root, const std::
             }
             dst.player_side = side;
         }
+        dst.player_avatar_id = (dst.player_side == 2) ? "avatar_def_02" : "avatar_def_01";
+        dst.partner_avatar_id = (dst.player_side == 2) ? "avatar_def_01" : "avatar_def_02";
+        if (StrictJson::HasNonNull(coop, "player_avatar_type")) {
+            auto v = StrictJson::TextValue(StrictJson::Get(coop, "player_avatar_type"), "cooperate.player_avatar_type", true);
+            if (!v.empty()) dst.player_avatar_type = std::move(v);
+        }
+        if (StrictJson::HasNonNull(coop, "player_avatar_id")) {
+            auto v = StrictJson::TextValue(StrictJson::Get(coop, "player_avatar_id"), "cooperate.player_avatar_id", true);
+            if (!v.empty()) dst.player_avatar_id = std::move(v);
+        }
+        if (StrictJson::HasNonNull(coop, "partner_avatar_type")) {
+            auto v = StrictJson::TextValue(StrictJson::Get(coop, "partner_avatar_type"), "cooperate.partner_avatar_type", true);
+            if (!v.empty()) dst.partner_avatar_type = std::move(v);
+        }
+        if (StrictJson::HasNonNull(coop, "partner_avatar_id")) {
+            auto v = StrictJson::TextValue(StrictJson::Get(coop, "partner_avatar_id"), "cooperate.partner_avatar_id", true);
+            if (!v.empty()) dst.partner_avatar_id = std::move(v);
+        }
         if (StrictJson::HasNonNull(coop, "partner_operators")) {
             for (const auto& row : StrictJson::Array(coop, "partner_operators")) {
                 dst.partner_operators.push_back(ReadSandboxOperator(row));

@@ -1164,6 +1164,8 @@ class AutoChessWebManager:
         stage_id = str(room_cfg["stage_id"])
         band_id = str(body.get("band_id") or "band_amiya").strip()
         nick_name = str(body.get("nick_name") or "房主").strip() or "房主"
+        avatar_type = str(body.get("avatar_type") or "ICON").strip() or "ICON"
+        avatar_id = str(body.get("avatar_id") or "").strip()
         dedicated_only = bool(body.get("dedicated_only", False))
         lan_http_port = int(body.get("lan_http_port", 19101) or 0)
         advertise_host = str(body.get("advertise_host") or "").strip() or None
@@ -1185,6 +1187,8 @@ class AutoChessWebManager:
                     band_id=band_id,
                     include_host_seat=not dedicated_only,
                     host_nick_name=nick_name,
+                    host_avatar_type=avatar_type,
+                    host_avatar_id=avatar_id,
                     host_diy_selections=host_diy,
                     host_squad_overrides=host_sq,
                     room_config=room_cfg,
@@ -1993,6 +1997,8 @@ class AutoChessWebManager:
         lan_http_port = int(body.get("lan_http_port", 19101) or 0)
 
         player_uids: tuple[str, ...] | None = None
+        avatar_types: tuple[str, ...] | None = None
+        avatar_ids: tuple[str, ...] | None = None
         diy_for_lan: Any = diy_selections
         squad_by_player: dict[int, dict[str, dict[str, Any]]] | None = None
         if active_lobby is not None:
@@ -2002,6 +2008,8 @@ class AutoChessWebManager:
             player_count = len(members)
             player_uids = tuple(m.uid for m in members)
             nick_names = tuple(m.nick_name for m in members)
+            avatar_types = tuple(m.avatar_type for m in members)
+            avatar_ids = tuple(m.resolved_avatar_id(i) for i, m in enumerate(members))
             band_ids = tuple(
                 m.band_id if m.band_id in catalog.bands else band_id
                 for m in members
@@ -2126,6 +2134,8 @@ class AutoChessWebManager:
                         player_uids=player_uids,
                         nick_names=nick_names,
                         band_ids=band_ids,
+                        avatar_types=avatar_types,
+                        avatar_ids=avatar_ids,
                         banned_bond_ids=banned_bond_ids,
                         diy_selections=diy_for_lan,
                         squad_overrides=squad_overrides,
@@ -2279,7 +2289,10 @@ class AutoChessWebManager:
 def _ensure_manager(state: Any) -> AutoChessWebManager:
     mgr = getattr(state, "autochess_manager", None)
     if mgr is None:
-        mgr = AutoChessWebManager()
+        env_slot = os.environ.get("ARK_AUTOCHESS_SLOT", "").strip()
+        port = int(getattr(state, "port", 8766) or 8766)
+        slot = env_slot or ("ac_play" if port == 8766 else f"ac_play_{port}")
+        mgr = AutoChessWebManager(slot=slot)
         state.autochess_manager = mgr
     return mgr
 

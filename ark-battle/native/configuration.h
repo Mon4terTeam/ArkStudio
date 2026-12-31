@@ -186,6 +186,10 @@ struct SandboxCooperateConfig {
     std::string partner_uid = "100002";
     std::string player_nick = "Player 1";
     std::string partner_nick = "Player 2";
+    std::string player_avatar_type = "ICON";
+    std::string player_avatar_id = "avatar_def_01";
+    std::string partner_avatar_type = "ICON";
+    std::string partner_avatar_id = "avatar_def_02";
     std::int32_t player_side = 1;  // 1 = SIDE_A, 2 = SIDE_B
     std::vector<OperatorInput> partner_operators;
     std::int64_t sync_timestamp = 1798588800;

@@ -277,6 +277,14 @@ class OutboundPacket:
     broadcast: bool | None = None
 
 
+DEFAULT_PLAYER_AVATAR_IDS: tuple[str, ...] = (
+    "avatar_def_01",
+    "avatar_def_02",
+    "avatar_def_03",
+    "avatar_def_04",
+)
+
+
 @dataclass
 class AutoChessServerConfig:
     version_id: str | None = None
@@ -291,6 +299,10 @@ class AutoChessServerConfig:
     band_ids: tuple[str, ...] | None = None
     nick_name: str = "Doctor"
     nick_names: tuple[str, ...] | None = None
+    avatar_type: str = "ICON"
+    avatar_id: str = "avatar_def_01"
+    avatar_types: tuple[str, ...] | None = None
+    avatar_ids: tuple[str, ...] | None = None
     scene_id: str = "local_ac_scene_1"
     server_token: str = "local_token"
     skin_id: str = "ac_n_initial"
@@ -655,11 +667,21 @@ class AutoChessMatchController:
                 nick = f"{self.config.nick_name} #{idx + 1}"
             else:
                 nick = self.config.nick_name
+            if self.config.avatar_types and idx < len(self.config.avatar_types) and self.config.avatar_types[idx]:
+                av_type = str(self.config.avatar_types[idx]).strip() or "ICON"
+            else:
+                av_type = str(self.config.avatar_type or "ICON").strip() or "ICON"
+            if self.config.avatar_ids and idx < len(self.config.avatar_ids) and self.config.avatar_ids[idx]:
+                av_id = str(self.config.avatar_ids[idx]).strip()
+            elif len(self.match.players) > 1:
+                av_id = DEFAULT_PLAYER_AVATAR_IDS[idx % len(DEFAULT_PLAYER_AVATAR_IDS)]
+            else:
+                av_id = str(self.config.avatar_id or "avatar_def_01").strip() or "avatar_def_01"
             card = AutoChessBattlePlayerCardInfo(
                 nick_name=nick,
                 nick_number=f"{idx + 1:04d}",
-                avatar_type="ICON",
-                avatar_id="avatar_def_01",
+                avatar_type=av_type,
+                avatar_id=av_id,
                 secretary="char_002_amiya",
                 secretary_skin_id="char_002_amiya#1",
                 secretary_skin_sp=False,

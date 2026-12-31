@@ -164,6 +164,16 @@ def _normalize_cooperate_config(raw: Mapping[str, Any]) -> dict[str, Any]:
         "player_nick": str(coop_raw.get("player_nick") or "Player 1"),
         "partner_nick": str(coop_raw.get("partner_nick") or "Player 2"),
         "player_side": int(coop_raw["player_side"]) if coop_raw.get("player_side") is not None else 1,
+        "player_avatar_type": str(coop_raw.get("player_avatar_type") or "ICON").strip() or "ICON",
+        "player_avatar_id": (
+            str(coop_raw.get("player_avatar_id") or "").strip()
+            or ("avatar_def_02" if int(coop_raw.get("player_side") or 1) == 2 else "avatar_def_01")
+        ),
+        "partner_avatar_type": str(coop_raw.get("partner_avatar_type") or "ICON").strip() or "ICON",
+        "partner_avatar_id": (
+            str(coop_raw.get("partner_avatar_id") or "").strip()
+            or ("avatar_def_01" if int(coop_raw.get("player_side") or 1) == 2 else "avatar_def_02")
+        ),
         "partner_operators": list(coop_raw.get("partner_operators") or []),
         "sync_timestamp": (
             int(coop_raw["sync_timestamp"])

@@ -420,6 +420,8 @@ def build_remote_cooperate_descriptor(
                 nick=str(p.get("nick") or f"Player {side}"),
                 side=side,
                 operators=normalize_squad(p.get("operators"), allow_local_refs=False),
+                avatar_type=str(p.get("avatar_type") or "ICON").strip() or "ICON",
+                avatar_id=str(p.get("avatar_id") or "").strip(),
             )
         )
 
@@ -479,6 +481,8 @@ class CooperateLobbyMember:
     side: int  # 1 = P1, 2 = P2
     nick: str
     operators: list[str | dict[str, Any]] = field(default_factory=list)
+    avatar_type: str = "ICON"
+    avatar_id: str = ""
     is_host: bool = False
     ready: bool = False
     remote_ip: str = ""
@@ -486,12 +490,20 @@ class CooperateLobbyMember:
     joined_at: float = 0.0
     last_seen: float = 0.0
 
+    def resolved_avatar_id(self) -> str:
+        clean = str(self.avatar_id or "").strip()
+        if clean:
+            return clean
+        return "avatar_def_02" if int(self.side) == 2 else "avatar_def_01"
+
     def to_public_dict(self) -> dict[str, Any]:
         return {
             "uid": str(self.uid),
             "side": int(self.side),
             "nick": str(self.nick),
             "nick_name": str(self.nick),
+            "avatar_type": str(self.avatar_type or "ICON").strip() or "ICON",
+            "avatar_id": self.resolved_avatar_id(),
             "operators": copy.deepcopy(self.operators),
             "operator_count": len(self.operators),
             "is_host": bool(self.is_host),
@@ -1417,12 +1429,16 @@ class CooperateLanHost:
                         nick=p1.nick,
                         side=1,
                         operators=copy.deepcopy(p1.operators),
+                        avatar_type=p1.avatar_type,
+                        avatar_id=p1.resolved_avatar_id(),
                     ),
                     CooperatePlayerDescriptor(
                         uid=p2.uid,
                         nick=p2.nick,
                         side=2,
                         operators=copy.deepcopy(p2.operators),
+                        avatar_type=p2.avatar_type,
+                        avatar_id=p2.resolved_avatar_id(),
                     ),
                 ],
                 pre_lua=self._combined_pre_lua,

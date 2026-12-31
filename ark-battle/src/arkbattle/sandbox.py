@@ -104,9 +104,44 @@ COOPERATE_PRELOAD_EFFECTS = (
 )
 
 
+PLAYER_AVATAR_PRELOAD_ASSETS: tuple[tuple[str, str, bool], ...] = (
+    ("ui/playeravatar/player_avatar_item", "Player avatar view prefab", False),
+    ("arts/ui/playeravatar/pic_hub", "Player avatar SpriteHub", False),
+    (
+        "arts/ui/playeravatar/avatar_def_01",
+        "Player avatar spritepack (covers all official static avatars)",
+        False,
+    ),
+    (
+        "ui/[uc]namecardv2/prefabs/name_card_short_bg_image",
+        "Player short namecard background",
+        True,
+    ),
+)
+
+
+def _collect_player_avatar_resources(
+    planner: Any,
+    *,
+    avatar_ids: tuple[str, ...] | list[str] = (),
+) -> None:
+    """Preload player avatar prefab, SpriteHub, and default avatar spritepack."""
+    for logical, reason, optional in PLAYER_AVATAR_PRELOAD_ASSETS:
+        planner.add(logical, reason, optional=optional)
+    for raw_id in avatar_ids:
+        aid = str(raw_id or "").strip()
+        if not aid or aid.startswith("avatar_def_"):
+            continue
+        try:
+            planner.hub("arts/ui/playeravatar/pic_hub", aid, f"Player avatar[{aid}]")
+        except Exception:
+            pass
+
+
 def _collect_cooperate_resources(planner: Any, cfg: Mapping[str, Any], stage: Mapping[str, Any]) -> None:
     """Plan minimal official AB closure for 2-player real-time Cooperate (`CooperateGameMode`)."""
-    del cfg, stage
+    del stage
+    coop = cfg.get("cooperate") if isinstance(cfg.get("cooperate"), Mapping) else {}
 
     # 1. Required runtime tables
     planner.service_table("gamedata/excel/activity_table", "Cooperate requires ActivityDB")
@@ -124,6 +159,15 @@ def _collect_cooperate_resources(planner: Any, cfg: Mapping[str, Any], stage: Ma
         ("ui/cooperate/battle/panels/act_multi_v3_battle_state_loading", "Cooperate loading battle state panel"),
     ):
         planner.add(logical, reason, optional=False)
+
+    # Player avatars & namecards (shared by settlement/UI)
+    _collect_player_avatar_resources(
+        planner,
+        avatar_ids=[
+            str(coop.get("player_avatar_id") or ""),
+            str(coop.get("partner_avatar_id") or ""),
+        ],
+    )
 
     # Optional default battle emoticon theme
     planner.add(
@@ -187,6 +231,14 @@ def _collect_autochess_resources(planner: Any, cfg: Mapping[str, Any], stage: Ma
         ("audio/sound_beta_2/persistse/autochess/autochess_b_ui_shop_buy_closure", "AutoChess persist SE 1"),
     ):
         planner.add(logical, reason, optional=False)
+
+    # 1b. Player avatar prefab, SpriteHub, spritepack, namecard & basic emoticon theme
+    _collect_player_avatar_resources(planner)
+    planner.add(
+        "ui/emoticon/theme/[uc]emoticon_autochess_basic/res_holder",
+        "AutoChess default battle emoticon theme",
+        optional=True,
+    )
 
     # 2. Preload AutoChess battle effects from battle_misc_table.AUTOCHESS.effectConfig.preloadEffects
     for eff in AUTOCHESS_PRELOAD_EFFECTS:

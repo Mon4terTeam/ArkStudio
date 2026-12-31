@@ -1268,17 +1268,19 @@ end)
             } else {
                 Call(players_list, "Clear");
             }
-            const auto make_team_player = [&](std::string_view uid, std::string_view nick, std::int8_t pos) {
+            const auto make_team_player = [&](std::string_view uid, std::string_view nick,
+                                              std::string_view avatar_type, std::string_view avatar_id,
+                                              std::int8_t pos) {
                 auto* p = New(Type("Torappu.Multiplayer.Servers", "TeamProtocol+STPlayerStatus"));
                 SetText(p, "uid", uid);
                 runtime->SetField(p, "pos", pos);
                 SetText(p, "nickName", nick);
-                SetText(p, "avatarType", "DEFAULT");
-                SetText(p, "avatarId", "");
-                SetText(p, "secretary", "");
-                SetText(p, "secretarySkinId", "");
+                SetText(p, "avatarType", avatar_type.empty() ? "ICON" : avatar_type);
+                SetText(p, "avatarId", avatar_id.empty() ? "avatar_def_01" : avatar_id);
+                SetText(p, "secretary", "char_002_amiya");
+                SetText(p, "secretarySkinId", "char_002_amiya#1");
                 runtime->SetField(p, "secretarySkinSp", false);
-                SetText(p, "nameCardSkinId", "");
+                SetText(p, "nameCardSkinId", "nc_rhodes_default");
                 runtime->SetField(p, "nameCardSkinTmpl", std::int32_t{0});
                 EmptyCollection(p, "title");
                 runtime->SetField(p, "level", std::int32_t{120});
@@ -1287,8 +1289,12 @@ end)
             };
             const std::int8_t my_pos = (coop.player_side == 2) ? std::int8_t{1} : std::int8_t{0};
             const std::int8_t partner_pos = (coop.player_side == 2) ? std::int8_t{0} : std::int8_t{1};
-            Call(players_list, "Add", {make_team_player(coop.player_uid, coop.player_nick, my_pos)});
-            Call(players_list, "Add", {make_team_player(coop.partner_uid, coop.partner_nick, partner_pos)});
+            Call(players_list, "Add",
+                 {make_team_player(coop.player_uid, coop.player_nick,
+                                   coop.player_avatar_type, coop.player_avatar_id, my_pos)});
+            Call(players_list, "Add",
+                 {make_team_player(coop.partner_uid, coop.partner_nick,
+                                   coop.partner_avatar_type, coop.partner_avatar_id, partner_pos)});
             runtime->SetField(team_info, "teamStatus", runtime->Unbox(status_box), runtime->ValueSize(status_cls));
         }
 
@@ -1542,7 +1548,15 @@ end)
             return sd;
         };
 
-        const auto make_player_info = [&](std::string_view uid, std::string_view nick) {
+        const auto parse_avatar_type = [&](std::string_view name) -> std::int32_t {
+            if (name == "ASSISTANT") return Enum("Torappu", "PlayerAvatarType", "ASSISTANT");
+            if (name == "DEFAULT") return Enum("Torappu", "PlayerAvatarType", "DEFAULT");
+            if (name == "NONE") return Enum("Torappu", "PlayerAvatarType", "NONE");
+            return Enum("Torappu", "PlayerAvatarType", "ICON");
+        };
+
+        const auto make_player_info = [&](std::string_view uid, std::string_view nick,
+                                          std::string_view avatar_type, std::string_view avatar_id) {
             auto* info = New(Type("Torappu.Multiplayer", "MultiplayerInputPlayerInfo"));
             runtime->SetField(info, "isMentor", false);
             EmptyCollection(info, "titleList");
@@ -1550,12 +1564,13 @@ end)
             SetText(info, "uid", uid);
             runtime->SetField(info, "level", std::int32_t{120});
             auto* avatar = New(Type("Torappu", "AvatarInfo"));
-            SetText(avatar, "id", "");
+            runtime->SetField(avatar, "type", parse_avatar_type(avatar_type));
+            SetText(avatar, "id", avatar_id.empty() ? "avatar_def_01" : avatar_id);
             SetReference(info, "avatarInfo", avatar);
-            SetText(info, "secretary", "");
-            SetText(info, "secretarySkinId", "");
+            SetText(info, "secretary", "char_002_amiya");
+            SetText(info, "secretarySkinId", "char_002_amiya#1");
             runtime->SetField(info, "secretarySkinSp", false);
-            SetText(info, "nameCardSkinId", "");
+            SetText(info, "nameCardSkinId", "nc_rhodes_default");
             runtime->SetField(info, "nameCardSkinTmpl", std::int32_t{0});
             return info;
         };
@@ -1567,8 +1582,12 @@ end)
                           Enum("Torappu.Battle.GameMode",
                                "GameModeFactory+CooperateGameMode+SubGameModeType", "NORMAL"));
         auto* infos = NewField(mp, "playerInfos");
-        Call(infos, "Add", {make_player_info(coop.player_uid, coop.player_nick)});
-        Call(infos, "Add", {make_player_info(coop.partner_uid, coop.partner_nick)});
+        Call(infos, "Add",
+             {make_player_info(coop.player_uid, coop.player_nick,
+                               coop.player_avatar_type, coop.player_avatar_id)});
+        Call(infos, "Add",
+             {make_player_info(coop.partner_uid, coop.partner_nick,
+                               coop.partner_avatar_type, coop.partner_avatar_id)});
         SetReference(mp, "playerInfos", infos);
         runtime->SetField(mp, "isMatch", false);
         runtime->SetField(mp, "isInversed", false);
