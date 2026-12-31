@@ -250,11 +250,14 @@ local function __ac_clone_bb(tmpl_bb)
 end
 
 _G.__ark_ac_wave_score_cfg = nil
+_G.__ark_ac_wave_score_debug = {{}}
 local __ac_wave_score_hook_active = false
 if type(__ac_ov_cfg) == 'table' and type(__ac_ov_cfg.wave_score_overrides) == 'table' then
   local ws = __ac_ov_cfg.wave_score_overrides
   _G.__ark_ac_wave_score_cfg = ws
-  local need_scale = (tonumber(ws.global_scale) or 1.0) ~= 1.0 or (type(ws.round_scales) == 'table' and next(ws.round_scales) ~= nil)
+  local has_round_scores = type(ws.round_scores) == 'table' and next(ws.round_scores) ~= nil
+  local has_round_scales = type(ws.round_scales) == 'table' and next(ws.round_scales) ~= nil
+  local need_scale = has_round_scores or has_round_scales or (tonumber(ws.global_scale) or 1.0) ~= 1.0
   if need_scale then
     if _G.__ark_ac_wave_score_hooked then
       __ac_wave_score_hook_active = true
@@ -263,25 +266,92 @@ if type(__ac_ov_cfg) == 'table' and type(__ac_ov_cfg.wave_score_overrides) == 't
         local gen_cls = CS.Torappu.Battle.AutoChess.AutoChessLevelEnemyManager.RandomEnemyGenerater
         pcall(function() xlua.private_accessible(gen_cls) end)
         local util = require('xlua.util')
+        local function __iter_len(col)
+          if col == nil then return 0 end
+          local ok_c, c = pcall(function() return col.Count end)
+          if ok_c and type(c) == 'number' then return c end
+          local ok_l, l = pcall(function() return col.Length end)
+          if ok_l and type(l) == 'number' then return l end
+          return 0
+        end
         util.hotfix_ex(gen_cls, '_DoReplaceLevelDataClient', function(self, levelData, round)
           _G.__ark_ac_gen_round = round
+          _G.__ark_ac_gen_scale = 1.0
+          _G.__ark_ac_gen_measuring = false
+          local wcfg = _G.__ark_ac_wave_score_cfg
+          local rkey = tostring(round)
+          if type(wcfg) == 'table' then
+            local target_score = (type(wcfg.round_scores) == 'table') and tonumber(wcfg.round_scores[rkey]) or nil
+            if target_score ~= nil then
+              if target_score <= 0 then
+                _G.__ark_ac_gen_scale = 0.0001
+                _G.__ark_ac_wave_score_debug[rkey] = {{ round = round, target = target_score, base = 0, scale = 0.0001 }}
+              elseif levelData ~= nil and levelData.waves ~= nil then
+                _G.__ark_ac_gen_measuring = true
+                local base_total = 0.0
+                local slot_cnt = 0
+                local ok_m, _ = pcall(function()
+                  local wn = __iter_len(levelData.waves)
+                  for wi = 0, wn - 1 do
+                    local wv = levelData.waves[wi]
+                    if wv ~= nil and wv.fragments ~= nil then
+                      local fn = __iter_len(wv.fragments)
+                      for fi = 0, fn - 1 do
+                        local frag = wv.fragments[fi]
+                        if frag ~= nil and frag.actions ~= nil then
+                          local an = __iter_len(frag.actions)
+                          for ai = 0, an - 1 do
+                            local act = frag.actions[ai]
+                            if act ~= nil and act.key ~= nil and (act.count or 0) > 0 then
+                              local at_s = tostring(act.actionType or '')
+                              if at_s == 'SPAWN' or at_s == '0' or string.sub(at_s, 1, 6) == 'SPAWN:' then
+                                local ok_t, is_tmpl = pcall(function() return self:_IsTemplateEnemy(act.key) end)
+                                if ok_t and is_tmpl then
+                                  local ok_b, bval = pcall(function() return self:_CalculateActionBattleEffectiveness(levelData, act) end)
+                                  if ok_b and type(bval) == 'number' and bval > 0 then
+                                    base_total = base_total + bval
+                                    slot_cnt = slot_cnt + 1
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end)
+                _G.__ark_ac_gen_measuring = false
+                if ok_m and base_total > 0 then
+                  local sc = target_score / base_total
+                  _G.__ark_ac_gen_scale = sc
+                  _G.__ark_ac_wave_score_debug[rkey] = {{ round = round, slots = slot_cnt, base = base_total, target = target_score, scale = sc }}
+                else
+                  _G.__ark_ac_wave_score_debug[rkey] = {{ round = round, slots = slot_cnt, base = base_total, target = target_score, scale = 1.0, ok_m = ok_m }}
+                end
+              end
+            else
+              local rs = (type(wcfg.round_scales) == 'table') and tonumber(wcfg.round_scales[rkey]) or nil
+              _G.__ark_ac_gen_scale = rs or tonumber(wcfg.global_scale) or 1.0
+              _G.__ark_ac_wave_score_debug[rkey] = {{ round = round, scale = _G.__ark_ac_gen_scale }}
+            end
+          end
           local ok_call, err_call = pcall(function()
             self:_DoReplaceLevelDataClient(levelData, round)
           end)
           _G.__ark_ac_gen_round = nil
+          _G.__ark_ac_gen_scale = nil
+          _G.__ark_ac_gen_measuring = false
           if not ok_call then
             error(err_call)
           end
         end)
         util.hotfix_ex(gen_cls, '_CalculateActionBattleEffectiveness', function(self, levelData, actionData)
           local base = self:_CalculateActionBattleEffectiveness(levelData, actionData)
-          local r = _G.__ark_ac_gen_round
-          local wcfg = _G.__ark_ac_wave_score_cfg
-          local scale = 1.0
-          if type(wcfg) == 'table' then
-            local rs = (r ~= nil and type(wcfg.round_scales) == 'table') and wcfg.round_scales[tostring(r)] or nil
-            scale = tonumber(rs) or tonumber(wcfg.global_scale) or 1.0
+          if _G.__ark_ac_gen_measuring then
+            return base
           end
+          local scale = tonumber(_G.__ark_ac_gen_scale) or 1.0
           return base * scale
         end)
       end)
@@ -888,12 +958,16 @@ def build_sandbox_client_overrides(catalog: AutoChessCatalog) -> dict[str, Any]:
             out["custom_enemy_difficulty_effects"] = custom_diff
 
     if (
-        sb.wave_score_scale != 1.0
+        sb.round_wave_scores
+        or sb.wave_score_scale != 1.0
         or sb.round_wave_score_scales
         or sb.min_replaced_enemy_count is not None
         or sb.max_replaced_enemy_count is not None
     ):
         out["wave_score_overrides"] = {
+            "round_scores": {
+                str(k): float(v) for k, v in sorted(sb.round_wave_scores.items())
+            },
             "global_scale": float(sb.wave_score_scale),
             "round_scales": {
                 str(k): float(v) for k, v in sorted(sb.round_wave_score_scales.items())

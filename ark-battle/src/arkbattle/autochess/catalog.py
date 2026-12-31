@@ -514,6 +514,7 @@ class SandboxOverrides:
     boss_hp_overrides: dict[str, int] = field(default_factory=dict)
     # 敌方波次难度与规模
     round_difficulty_curve: dict[int, dict[str, float]] = field(default_factory=dict)
+    round_wave_scores: dict[int, float] = field(default_factory=dict)
     wave_score_scale: float = 1.0
     round_wave_score_scales: dict[int, float] = field(default_factory=dict)
     min_replaced_enemy_count: int | None = None
@@ -1286,6 +1287,19 @@ def _load_server_balance(
                 "mspd": _safe_float(rv.get("mspd"), 0.0, -0.8, 3.0, f"round_difficulty_curve.{r_num}.mspd"),
             }
 
+    raw_round_scores = sb_raw.get("round_wave_scores")
+    parsed_round_scores: dict[int, float] = {}
+    if raw_round_scores is not None:
+        if not isinstance(raw_round_scores, Mapping):
+            raise ValueError("规则参数「round_wave_scores」必须是 JSON 对象")
+        for rk, rv in raw_round_scores.items():
+            r_num = _safe_int(rk, 0, -1_000_000, 1_000_000, "round_wave_scores")
+            if r_num < 1 or r_num > 15:
+                raise ValueError(f"规则参数「round_wave_scores」回合编号必须在 1~15 之间，收到：{rk}")
+            val_f = _safe_float_opt(rv, 0.0, 50_000_000.0, f"round_wave_scores.{r_num}")
+            if val_f is not None:
+                parsed_round_scores[r_num] = val_f
+
     wave_score_scale = _safe_float(sb_raw.get("wave_score_scale"), 1.0, 0.1, 20.0, "wave_score_scale")
 
     raw_round_ws = sb_raw.get("round_wave_score_scales")
@@ -1329,6 +1343,7 @@ def _load_server_balance(
         hidden_boss_hp_override=hidden_boss_hp_ov,
         boss_hp_overrides=parsed_boss_hp_overrides,
         round_difficulty_curve=parsed_diff_curve,
+        round_wave_scores=parsed_round_scores,
         wave_score_scale=wave_score_scale,
         round_wave_score_scales=parsed_round_ws,
         min_replaced_enemy_count=min_rep_cnt,

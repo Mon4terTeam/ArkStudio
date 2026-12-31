@@ -142,21 +142,21 @@ BUILTIN_STAGE_PREVIEWS: dict[str, dict[str, Any]] = {
 }
 
 BUILTIN_ROUND_WAVE_SLOTS: dict[str, dict[str, Any]] = {
-    "1": {"is_boss": False, "slots": 2, "total_template_units": 4, "fixed_groups": 1},
-    "2": {"is_boss": False, "slots": 4, "total_template_units": 15, "fixed_groups": 0},
-    "3": {"is_boss": False, "slots": 4, "total_template_units": 22, "fixed_groups": 0},
-    "4": {"is_boss": False, "slots": 9, "total_template_units": 19, "fixed_groups": 0},
-    "5": {"is_boss": False, "slots": 12, "total_template_units": 32, "fixed_groups": 0},
-    "6": {"is_boss": False, "slots": 12, "total_template_units": 39, "fixed_groups": 0},
-    "7": {"is_boss": False, "slots": 15, "total_template_units": 43, "fixed_groups": 0},
-    "8": {"is_boss": False, "slots": 16, "total_template_units": 35, "fixed_groups": 0},
-    "9": {"is_boss": False, "slots": 17, "total_template_units": 37, "fixed_groups": 0},
-    "10": {"is_boss": False, "slots": 17, "total_template_units": 41, "fixed_groups": 0},
-    "11": {"is_boss": False, "slots": 21, "total_template_units": 46, "fixed_groups": 0},
-    "12": {"is_boss": False, "slots": 28, "total_template_units": 70, "fixed_groups": 0},
-    "13": {"is_boss": False, "slots": 25, "total_template_units": 69, "fixed_groups": 0},
-    "14": {"is_boss": True, "slots": 0, "total_template_units": 0, "fixed_groups": 0},
-    "15": {"is_boss": True, "slots": 0, "total_template_units": 0, "fixed_groups": 0},
+    "1": {"is_boss": False, "slots": 2, "total_template_units": 4, "fixed_groups": 1, "default_score": 20840, "avg_slot_score": 10420},
+    "2": {"is_boss": False, "slots": 4, "total_template_units": 15, "fixed_groups": 0, "default_score": 73920, "avg_slot_score": 18480},
+    "3": {"is_boss": False, "slots": 4, "total_template_units": 22, "fixed_groups": 0, "default_score": 139330, "avg_slot_score": 34833},
+    "4": {"is_boss": False, "slots": 9, "total_template_units": 19, "fixed_groups": 0, "default_score": 148930, "avg_slot_score": 16548},
+    "5": {"is_boss": False, "slots": 12, "total_template_units": 32, "fixed_groups": 0, "default_score": 235420, "avg_slot_score": 19618},
+    "6": {"is_boss": False, "slots": 12, "total_template_units": 39, "fixed_groups": 0, "default_score": 295750, "avg_slot_score": 24646},
+    "7": {"is_boss": False, "slots": 15, "total_template_units": 43, "fixed_groups": 0, "default_score": 377260, "avg_slot_score": 25151},
+    "8": {"is_boss": False, "slots": 16, "total_template_units": 35, "fixed_groups": 0, "default_score": 353880, "avg_slot_score": 22118},
+    "9": {"is_boss": False, "slots": 17, "total_template_units": 37, "fixed_groups": 0, "default_score": 326060, "avg_slot_score": 19180},
+    "10": {"is_boss": False, "slots": 17, "total_template_units": 41, "fixed_groups": 0, "default_score": 405310, "avg_slot_score": 23842},
+    "11": {"is_boss": False, "slots": 21, "total_template_units": 46, "fixed_groups": 0, "default_score": 498550, "avg_slot_score": 23740},
+    "12": {"is_boss": False, "slots": 28, "total_template_units": 70, "fixed_groups": 0, "default_score": 791510, "avg_slot_score": 28268},
+    "13": {"is_boss": False, "slots": 25, "total_template_units": 69, "fixed_groups": 0, "default_score": 908910, "avg_slot_score": 36356},
+    "14": {"is_boss": True, "slots": 16, "total_template_units": 40, "fixed_groups": 1, "default_score": 229240, "avg_slot_score": 14328},
+    "15": {"is_boss": True, "slots": 16, "total_template_units": 40, "fixed_groups": 1, "default_score": 229240, "avg_slot_score": 14328},
 }
 
 
@@ -1337,39 +1337,38 @@ class AutoChessWebManager:
             route_prefix="/api/autochess/remote-asset",
         )
         has_cat_ov = isinstance(cat_ov, Mapping) and bool(cat_ov)
-        if has_cat_ov or host_custom_units:
+        try:
             try:
-                try:
-                    cat = self.get_catalog(version_id=ver_id)
-                except Exception:
-                    cat = self.get_catalog(version_id=None)
-                if has_cat_ov:
-                    cat = cat.with_overrides(cat_ov)
-                base_candidates = [dict(c) for c in cat.get_diy_candidates()]
-                if host_custom_units:
-                    by_cid: dict[str, dict[str, Any]] = {
-                        str(c["char_id"]): c for c in base_candidates if c.get("char_id")
-                    }
-                    for hu in host_custom_units:
-                        by_cid[hu["char_id"]] = hu
-                    merged_cands = list(by_cid.values())
-                    merged_cands.sort(
-                        key=lambda x: (
-                            not bool(x.get("is_custom_unit")),
-                            bool(x.get("is_system_custom")),
-                            x["bond_ids"][0] if x.get("bond_ids") else "zzz",
-                            str(x.get("name") or ""),
-                        )
-                    )
-                    diy_candidates_overlay = merged_cands
-                else:
-                    diy_candidates_overlay = base_candidates
+                cat = self.get_catalog(version_id=ver_id)
             except Exception:
-                diy_candidates_overlay = None
+                cat = self.get_catalog(version_id=None)
+            if has_cat_ov:
+                cat = cat.with_overrides(cat_ov)
+            # Strip Guest's own local custom units so Guest can ONLY pick official units or
+            # custom units advertised by this remote Host.
+            base_candidates = [
+                dict(c) for c in cat.get_diy_candidates() if not c.get("is_custom_unit")
+            ]
+            by_cid: dict[str, dict[str, Any]] = {
+                str(c["char_id"]): c for c in base_candidates if c.get("char_id")
+            }
+            for hu in host_custom_units:
+                by_cid[hu["char_id"]] = hu
+            merged_cands = list(by_cid.values())
+            merged_cands.sort(
+                key=lambda x: (
+                    not bool(x.get("is_custom_unit")),
+                    bool(x.get("is_system_custom")),
+                    x["bond_ids"][0] if x.get("bond_ids") else "zzz",
+                    str(x.get("name") or ""),
+                )
+            )
+            diy_candidates_overlay = merged_cands
+        except Exception:
+            diy_candidates_overlay = None
 
         room_cfg_out = copy.deepcopy(dict(room_cfg))
-        if host_custom_units:
-            room_cfg_out["host_custom_units"] = host_custom_units
+        room_cfg_out["host_custom_units"] = host_custom_units
 
         return {
             "ok": True,
@@ -1805,6 +1804,10 @@ class AutoChessWebManager:
             rem = self._remote
             if rem is None or rem.get("state") != "waiting":
                 return self.status()
+            prev_diy = copy.deepcopy(rem.get("diy_selections") or [])
+            prev_sq = copy.deepcopy(rem.get("squad_overrides") or {})
+            prev_nick = rem.get("nick_name")
+            prev_band = rem.get("band_id")
             cleaned_diy = self._clean_diy_list(body.get("diy_selections"))
             cleaned_sq = self._clean_squad_overrides(body.get("squad_overrides"))
             rem["diy_selections"] = copy.deepcopy(cleaned_diy)
@@ -1822,10 +1825,19 @@ class AutoChessWebManager:
                 payload["band_id"] = str(body["band_id"]).strip()
                 rem["band_id"] = payload["band_id"]
             base_url = str(rem["base_url"])
+        resp: dict[str, Any] | None = None
         try:
-            self._remote_sync.post_json(f"{base_url}/lobby/heartbeat", payload, timeout=4.0)
+            resp = self._remote_sync.post_json(f"{base_url}/lobby/heartbeat", payload, timeout=4.0)
         except Exception:
-            pass
+            resp = None
+        if isinstance(resp, Mapping) and resp.get("ok") is False:
+            with self._lock:
+                if self._remote is not None:
+                    self._remote["diy_selections"] = prev_diy
+                    self._remote["squad_overrides"] = prev_sq
+                    self._remote["nick_name"] = prev_nick
+                    self._remote["band_id"] = prev_band
+            raise ValueError(self._remote_sync.translate_error(resp.get("error")))
         return self.status()
 
     def leave_remote(self) -> dict[str, Any]:

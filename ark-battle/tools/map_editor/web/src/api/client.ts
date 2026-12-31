@@ -840,6 +840,8 @@ export interface AutoChessRoundWaveSlotInfo {
   slots: number;
   total_template_units: number;
   fixed_groups: number;
+  default_score?: number;
+  avg_slot_score?: number;
 }
 
 export interface AutoChessCatalogResponse {

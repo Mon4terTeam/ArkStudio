@@ -3,7 +3,7 @@ import {
   AlertTriangle,
   Ban,
   Check,
-  ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Code2,
   Coins,
@@ -22,6 +22,7 @@ import {
   Shield,
   Sliders,
   Square,
+  Table2,
   Users,
   Wifi,
   Wrench,
@@ -49,6 +50,7 @@ import {
 } from "../api/client";
 import { AutoChessMapPreview } from "./AutoChessMapPreview";
 import { ExtensionPackPicker, type ConcurrentEpScope } from "./ExtensionPackPicker";
+import { InteractiveCurveChart, type CurvePoint } from "./InteractiveCurveChart";
 import { PackTrustModal } from "./PackTrustModal";
 import { usePlatformRouter } from "../shell/router";
 import { useSessionStore } from "../store/sessionStore";
@@ -90,6 +92,165 @@ const REMOTE_NICK_STORAGE_KEY = "arkstudio.autochess.remote_nick";
 
 const DEFAULT_FALLBACK_ROUND_GOLD = [4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 12, 12, 12, 12, 12];
 const ROUND_NUMBERS_15 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+
+const DEFAULT_FALLBACK_WAVE_SCORES: Record<string, number> = {
+  "1": 20840,
+  "2": 73920,
+  "3": 139330,
+  "4": 148930,
+  "5": 235420,
+  "6": 295750,
+  "7": 377260,
+  "8": 353880,
+  "9": 326060,
+  "10": 405310,
+  "11": 498550,
+  "12": 791510,
+  "13": 908910,
+  "14": 229240,
+  "15": 229240,
+};
+
+type DifficultyMetricKey = "hp" | "atk" | "aspd" | "mspd";
+
+interface DiffMetricMeta {
+  key: DifficultyMetricKey;
+  label: string;
+  shortLabel: string;
+  accent: string;
+  activeBtnClass: string;
+  activeInputClass: string;
+  step: number;
+  min: number;
+  max: number;
+  eps: number;
+  toDisplay: (e: AutoChessRoundDifficultyEntry) => number;
+  fromDisplay: (v: number) => Partial<AutoChessRoundDifficultyEntry>;
+  formatValue: (v: number) => string;
+  formatTick: (v: number) => string;
+  formatDelta: (d: number) => string;
+}
+
+const DIFF_METRICS: readonly DiffMetricMeta[] = [
+  {
+    key: "hp",
+    label: "生命倍率",
+    shortLabel: "生命",
+    accent: "#fb7185",
+    activeBtnClass: "bg-rose-500/20 border-rose-400/65 text-rose-100",
+    activeInputClass: "border-rose-400/75 ring-1 ring-rose-400/35",
+    step: 0.05,
+    min: 0.1,
+    max: 50,
+    eps: 1e-4,
+    toDisplay: (e) => cleanFloat(e.hp, 4),
+    fromDisplay: (v) => ({ hp: cleanFloat(Math.max(0.1, Math.min(50, v)), 4) }),
+    formatValue: (v) => `${cleanFloat(v, 2)}×`,
+    formatTick: (v) => `${cleanFloat(v, 2)}×`,
+    formatDelta: (d) => `${d > 0 ? "+" : ""}${cleanFloat(d, 2)}×`,
+  },
+  {
+    key: "atk",
+    label: "攻击倍率",
+    shortLabel: "攻击",
+    accent: "#fbbf24",
+    activeBtnClass: "bg-amber-500/20 border-amber-400/65 text-amber-100",
+    activeInputClass: "border-amber-400/75 ring-1 ring-amber-400/35",
+    step: 0.05,
+    min: 0.1,
+    max: 20,
+    eps: 1e-4,
+    toDisplay: (e) => cleanFloat(e.atk, 4),
+    fromDisplay: (v) => ({ atk: cleanFloat(Math.max(0.1, Math.min(20, v)), 4) }),
+    formatValue: (v) => `${cleanFloat(v, 2)}×`,
+    formatTick: (v) => `${cleanFloat(v, 2)}×`,
+    formatDelta: (d) => `${d > 0 ? "+" : ""}${cleanFloat(d, 2)}×`,
+  },
+  {
+    key: "aspd",
+    label: "攻速加成",
+    shortLabel: "攻速",
+    accent: "#38bdf8",
+    activeBtnClass: "bg-sky-500/20 border-sky-400/65 text-sky-100",
+    activeInputClass: "border-sky-400/75 ring-1 ring-sky-400/35",
+    step: 1,
+    min: -80,
+    max: 300,
+    eps: 1e-3,
+    toDisplay: (e) => cleanFloat(e.aspd, 2),
+    fromDisplay: (v) => ({ aspd: cleanFloat(Math.max(-80, Math.min(300, v)), 2) }),
+    formatValue: (v) => (v > 0 ? `+${cleanFloat(v, 2)}` : `${cleanFloat(v, 2)}`),
+    formatTick: (v) => (v > 0 ? `+${cleanFloat(v, 1)}` : `${cleanFloat(v, 1)}`),
+    formatDelta: (d) => `${d > 0 ? "+" : ""}${cleanFloat(d, 2)}`,
+  },
+  {
+    key: "mspd",
+    label: "移速加成",
+    shortLabel: "移速%",
+    accent: "#34d399",
+    activeBtnClass: "bg-emerald-500/20 border-emerald-400/65 text-emerald-100",
+    activeInputClass: "border-emerald-400/75 ring-1 ring-emerald-400/35",
+    step: 1,
+    min: -80,
+    max: 300,
+    eps: 1e-2,
+    toDisplay: (e) => cleanFloat(e.mspd * 100, 2),
+    fromDisplay: (v) => ({ mspd: cleanFloat(Math.max(-80, Math.min(300, v)) / 100, 4) }),
+    formatValue: (v) => (v > 0 ? `+${cleanFloat(v, 2)}%` : `${cleanFloat(v, 2)}%`),
+    formatTick: (v) => (v > 0 ? `+${cleanFloat(v, 1)}%` : `${cleanFloat(v, 1)}%`),
+    formatDelta: (d) => `${d > 0 ? "+" : ""}${cleanFloat(d, 2)}%`,
+  },
+];
+
+const DIFF_METRIC_MAP: Record<DifficultyMetricKey, DiffMetricMeta> = {
+  hp: DIFF_METRICS[0],
+  atk: DIFF_METRICS[1],
+  aspd: DIFF_METRICS[2],
+  mspd: DIFF_METRICS[3],
+};
+
+function isDiffEntryEqual(
+  a: AutoChessRoundDifficultyEntry,
+  b: AutoChessRoundDifficultyEntry
+): boolean {
+  return (
+    Math.abs(a.hp - b.hp) <= 1e-4 &&
+    Math.abs(a.atk - b.atk) <= 1e-4 &&
+    Math.abs(a.aspd - b.aspd) <= 1e-3 &&
+    Math.abs(a.mspd - b.mspd) <= 1e-4
+  );
+}
+
+function formatWaveScoreExact(score: number): string {
+  return Math.max(0, Math.round(score)).toLocaleString("en-US");
+}
+
+function formatWaveScoreAxis(score: number): string {
+  const v = Math.round(score);
+  if (v === 0) return "0";
+  if (Math.abs(v) >= 1_000_000) {
+    return `${cleanFloat(v / 1_000_000, 2)}M`;
+  }
+  if (Math.abs(v) >= 1_000) {
+    return `${cleanFloat(v / 1_000, 1)}k`;
+  }
+  return String(v);
+}
+
+function getCatalogDefaultWaveScores(cat: AutoChessCatalogResponse | null): Record<string, number> {
+  const out: Record<string, number> = {};
+  const src = cat?.default_round_wave_slots;
+  for (const r of ROUND_NUMBERS_15) {
+    const rk = String(r);
+    const raw = src?.[rk]?.default_score;
+    if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
+      out[rk] = Math.round(raw);
+    } else {
+      out[rk] = DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+    }
+  }
+  return out;
+}
 
 function cleanFloat(n: number, digits = 4): number {
   const f = 10 ** digits;
@@ -155,9 +316,9 @@ function getCatalogDefaultDifficultyCurve(
       const mspd = Number(entry.mspd);
       out[key] = {
         hp: Number.isFinite(hp) ? cleanFloat(Math.max(0.05, Math.min(100, hp)), 4) : 1,
-        atk: Number.isFinite(atk) ? cleanFloat(Math.max(0.05, Math.min(100, atk)), 4) : 1,
-        aspd: Number.isFinite(aspd) ? cleanFloat(Math.max(-90, Math.min(500, aspd)), 2) : 0,
-        mspd: Number.isFinite(mspd) ? cleanFloat(Math.max(-0.9, Math.min(5, mspd)), 4) : 0,
+        atk: Number.isFinite(atk) ? cleanFloat(Math.max(0.05, Math.min(50, atk)), 4) : 1,
+        aspd: Number.isFinite(aspd) ? cleanFloat(Math.max(-100, Math.min(300, aspd)), 2) : 0,
+        mspd: Number.isFinite(mspd) ? cleanFloat(Math.max(-0.8, Math.min(3, mspd)), 4) : 0,
       };
     } else {
       out[key] = { hp: 1, atk: 1, aspd: 0, mspd: 0 };
@@ -194,8 +355,7 @@ interface CustomRulesConfig {
   // 每波次敌人难度曲线 (R1..R15)
   round_difficulty_curve: Record<string, AutoChessRoundDifficultyEntry> | null;
   // 每波次隐藏分 / 槽位容量 (R1..R15)
-  wave_score_scale: number;
-  round_wave_score_scales: Record<string, number> | null;
+  round_wave_scores: Record<string, number> | null;
   min_replaced_enemy_count: number | null;
   max_replaced_enemy_count: number | null;
 }
@@ -223,13 +383,15 @@ const DEFAULT_CUSTOM_RULES: CustomRulesConfig = {
   hidden_boss_hp_override: null,
   boss_hp_overrides: null,
   round_difficulty_curve: null,
-  wave_score_scale: 1,
-  round_wave_score_scales: null,
+  round_wave_scores: null,
   min_replaced_enemy_count: null,
   max_replaced_enemy_count: null,
 };
 
-function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRulesConfig {
+function normalizeCustomRules(
+  raw?: Record<string, unknown> | null,
+  defaultWaveScores: Record<string, number> = DEFAULT_FALLBACK_WAVE_SCORES
+): CustomRulesConfig {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_CUSTOM_RULES };
   const parseOptInt = (v: unknown, min: number, max: number): number | null => {
     if (v === null || v === undefined || v === "") return null;
@@ -277,7 +439,7 @@ function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRules
     const entries: [number, AutoChessRoundDifficultyEntry][] = [];
     for (const [k, v] of Object.entries(raw.round_difficulty_curve as Record<string, unknown>)) {
       const r = parseInt(k, 10);
-      if (!Number.isFinite(r) || r < 1 || r > 30) continue;
+      if (!Number.isFinite(r) || r < 1 || r > 15) continue;
       if (!v || typeof v !== "object" || Array.isArray(v)) continue;
       const obj = v as Record<string, unknown>;
       const hpRaw = Number(obj.hp);
@@ -288,9 +450,9 @@ function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRules
         r,
         {
           hp: Number.isFinite(hpRaw) ? cleanFloat(Math.max(0.05, Math.min(100, hpRaw)), 4) : 1,
-          atk: Number.isFinite(atkRaw) ? cleanFloat(Math.max(0.05, Math.min(100, atkRaw)), 4) : 1,
-          aspd: Number.isFinite(aspdRaw) ? cleanFloat(Math.max(-90, Math.min(500, aspdRaw)), 2) : 0,
-          mspd: Number.isFinite(mspdRaw) ? cleanFloat(Math.max(-0.9, Math.min(5, mspdRaw)), 4) : 0,
+          atk: Number.isFinite(atkRaw) ? cleanFloat(Math.max(0.05, Math.min(50, atkRaw)), 4) : 1,
+          aspd: Number.isFinite(aspdRaw) ? cleanFloat(Math.max(-100, Math.min(300, aspdRaw)), 2) : 0,
+          mspd: Number.isFinite(mspdRaw) ? cleanFloat(Math.max(-0.8, Math.min(3, mspdRaw)), 4) : 0,
         },
       ]);
     }
@@ -303,31 +465,58 @@ function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRules
     }
   }
 
-  let roundWaveScoreScales: Record<string, number> | null = null;
+  // Direct round_wave_scores (0..50000000), with transparent migration from legacy wave_score_scale / round_wave_score_scales
+  const scoreMap = new Map<number, number>();
+  const legacyGlobalScaleRaw = Number(raw.wave_score_scale ?? 1);
+  const legacyGlobalScale =
+    Number.isFinite(legacyGlobalScaleRaw) && Math.abs(legacyGlobalScaleRaw - 1) > 1e-6
+      ? Math.max(0.1, Math.min(20, legacyGlobalScaleRaw))
+      : null;
+  const legacyRoundScales: Record<string, number> = {};
   if (
     raw.round_wave_score_scales &&
     typeof raw.round_wave_score_scales === "object" &&
     !Array.isArray(raw.round_wave_score_scales)
   ) {
-    const entries: [number, number][] = [];
     for (const [k, v] of Object.entries(raw.round_wave_score_scales as Record<string, unknown>)) {
       const r = parseInt(k, 10);
-      if (!Number.isFinite(r) || r < 1 || r > 30) continue;
-      const val = parseOptFloat(v, 0.1, 20, 4);
-      if (val !== null) entries.push([r, val]);
+      if (!Number.isFinite(r) || r < 1 || r > 15) continue;
+      const sc = parseOptFloat(v, 0.1, 20, 4);
+      if (sc !== null) legacyRoundScales[String(r)] = sc;
     }
-    if (entries.length > 0) {
-      entries.sort((a, b) => a[0] - b[0]);
-      roundWaveScoreScales = {};
-      for (const [r, val] of entries) {
-        roundWaveScoreScales[String(r)] = val;
+  }
+  if (legacyGlobalScale !== null || Object.keys(legacyRoundScales).length > 0) {
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const sc = legacyRoundScales[rk] ?? legacyGlobalScale;
+      if (sc !== null && Math.abs(sc - 1) > 1e-6) {
+        const base = defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+        scoreMap.set(r, Math.max(0, Math.min(50_000_000, Math.round(base * sc))));
       }
+    }
+  }
+  if (
+    raw.round_wave_scores &&
+    typeof raw.round_wave_scores === "object" &&
+    !Array.isArray(raw.round_wave_scores)
+  ) {
+    for (const [k, v] of Object.entries(raw.round_wave_scores as Record<string, unknown>)) {
+      const r = parseInt(k, 10);
+      if (!Number.isFinite(r) || r < 1 || r > 15) continue;
+      const val = parseOptInt(v, 0, 50_000_000);
+      if (val !== null) scoreMap.set(r, val);
+    }
+  }
+  let roundWaveScores: Record<string, number> | null = null;
+  if (scoreMap.size > 0) {
+    roundWaveScores = {};
+    for (const [r, val] of Array.from(scoreMap.entries()).sort((a, b) => a[0] - b[0])) {
+      roundWaveScores[String(r)] = val;
     }
   }
 
   const multRaw = Number(raw.bond_layer_multiplier ?? 1);
   const bossRaw = Number(raw.boss_hp_scale ?? 1);
-  const waveScaleRaw = Number(raw.wave_score_scale ?? 1);
   return {
     enabled: Boolean(raw.enabled),
     bonus_gold: Math.max(-50, Math.min(500, Math.round(Number(raw.bonus_gold ?? 0) || 0))),
@@ -353,17 +542,17 @@ function normalizeCustomRules(raw?: Record<string, unknown> | null): CustomRules
     hidden_boss_hp_override: parseOptInt(raw.hidden_boss_hp_override, 1, 2147483647),
     boss_hp_overrides: bossHpOverrides,
     round_difficulty_curve: roundDifficultyCurve,
-    wave_score_scale: Number.isFinite(waveScaleRaw)
-      ? cleanFloat(Math.max(0.1, Math.min(20, waveScaleRaw)), 4)
-      : 1,
-    round_wave_score_scales: roundWaveScoreScales,
-    min_replaced_enemy_count: parseOptInt(raw.min_replaced_enemy_count, 1, 50),
-    max_replaced_enemy_count: parseOptInt(raw.max_replaced_enemy_count, 1, 50),
+    round_wave_scores: roundWaveScores,
+    min_replaced_enemy_count: parseOptInt(raw.min_replaced_enemy_count, 1, 20),
+    max_replaced_enemy_count: parseOptInt(raw.max_replaced_enemy_count, 1, 30),
   };
 }
 
-function summarizeCustomRules(raw?: Record<string, unknown> | null): string[] {
-  const c = normalizeCustomRules(raw);
+function summarizeCustomRules(
+  raw?: Record<string, unknown> | null,
+  defaultWaveScores: Record<string, number> = DEFAULT_FALLBACK_WAVE_SCORES
+): string[] {
+  const c = normalizeCustomRules(raw, defaultWaveScores);
   if (!c.enabled) return [];
   const tags: string[] = [];
   if (c.round_gold_curve && c.round_gold_curve.length > 0) {
@@ -398,9 +587,8 @@ function summarizeCustomRules(raw?: Record<string, unknown> | null): string[] {
   if (c.round_difficulty_curve && Object.keys(c.round_difficulty_curve).length > 0) {
     tags.push("自定义波次难度曲线");
   }
-  if (c.wave_score_scale !== 1) tags.push(`波次隐藏分 ×${c.wave_score_scale}`);
-  if (c.round_wave_score_scales && Object.keys(c.round_wave_score_scales).length > 0) {
-    tags.push(`分波次隐藏分 (${Object.keys(c.round_wave_score_scales).length}波)`);
+  if (c.round_wave_scores && Object.keys(c.round_wave_scores).length > 0) {
+    tags.push(`波次隐藏分 (${Object.keys(c.round_wave_scores).length}波)`);
   }
   if (c.min_replaced_enemy_count !== null && c.max_replaced_enemy_count !== null) {
     tags.push(`单槽出怪 ${c.min_replaced_enemy_count}~${c.max_replaced_enemy_count}`);
@@ -439,9 +627,8 @@ function serializeCustomRulesObject(c: CustomRulesConfig): Record<string, unknow
   if (c.round_difficulty_curve && Object.keys(c.round_difficulty_curve).length > 0) {
     out.round_difficulty_curve = c.round_difficulty_curve;
   }
-  if (c.wave_score_scale !== 1) out.wave_score_scale = c.wave_score_scale;
-  if (c.round_wave_score_scales && Object.keys(c.round_wave_score_scales).length > 0) {
-    out.round_wave_score_scales = c.round_wave_score_scales;
+  if (c.round_wave_scores && Object.keys(c.round_wave_scores).length > 0) {
+    out.round_wave_scores = c.round_wave_scores;
   }
   if (c.min_replaced_enemy_count !== null) out.min_replaced_enemy_count = c.min_replaced_enemy_count;
   if (c.max_replaced_enemy_count !== null) out.max_replaced_enemy_count = c.max_replaced_enemy_count;
@@ -475,8 +662,7 @@ function hasCustomRuleOverrides(c: CustomRulesConfig): boolean {
     c.hidden_boss_hp_override !== null ||
     (c.boss_hp_overrides !== null && Object.keys(c.boss_hp_overrides).length > 0) ||
     (c.round_difficulty_curve !== null && Object.keys(c.round_difficulty_curve).length > 0) ||
-    c.wave_score_scale !== DEFAULT_CUSTOM_RULES.wave_score_scale ||
-    (c.round_wave_score_scales !== null && Object.keys(c.round_wave_score_scales).length > 0) ||
+    (c.round_wave_scores !== null && Object.keys(c.round_wave_scores).length > 0) ||
     c.min_replaced_enemy_count !== null ||
     c.max_replaced_enemy_count !== null
   );
@@ -492,6 +678,8 @@ interface NumericRuleInputProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+  resetKey?: string | number;
   onCommit: (val: number | null) => void;
 }
 
@@ -505,17 +693,23 @@ const NumericRuleInput: React.FC<NumericRuleInputProps> = ({
   placeholder,
   disabled = false,
   className,
+  inputRef,
+  resetKey,
   onCommit,
 }) => {
   const [draft, setDraft] = useState<string>(value === null ? "" : String(value));
   const [focused, setFocused] = useState(false);
   const dirtyRef = useRef(false);
+  const prevResetKeyRef = useRef<string | number | undefined>(resetKey);
 
   useEffect(() => {
-    if (!focused) {
+    const resetChanged = prevResetKeyRef.current !== resetKey;
+    prevResetKeyRef.current = resetKey;
+    if (resetChanged || !focused) {
       setDraft(value === null ? "" : String(value));
+      if (resetChanged) dirtyRef.current = false;
     }
-  }, [value, focused]);
+  }, [value, focused, resetKey]);
 
   const clamp = (n: number) => {
     const rounded = integer ? Math.round(n) : n;
@@ -573,6 +767,7 @@ const NumericRuleInput: React.FC<NumericRuleInputProps> = ({
 
   return (
     <input
+      ref={inputRef}
       type="text"
       inputMode={integer ? "numeric" : "decimal"}
       disabled={disabled}
@@ -584,6 +779,11 @@ const NumericRuleInput: React.FC<NumericRuleInputProps> = ({
       }}
       onChange={handleChange}
       onBlur={handleBlur}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.currentTarget.blur();
+        }
+      }}
       className={
         className ??
         "w-full h-7 px-2 rounded bg-[#0c111b] border border-[#2a3952] text-slate-100 text-[11px] disabled:opacity-45"
@@ -679,13 +879,26 @@ export const AutoChessView: React.FC = () => {
   const [rulesJsonText, setRulesJsonText] = useState(() => serializeCustomRulesJson(DEFAULT_CUSTOM_RULES));
   const [rulesJsonDirty, setRulesJsonDirty] = useState(false);
   const [rulesJsonError, setRulesJsonError] = useState<string | null>(null);
-  const [showDifficultySection, setShowDifficultySection] = useState(false);
-  const [showWaveScoreSection, setShowWaveScoreSection] = useState(false);
+  const [activeDiffMetric, setActiveDiffMetric] = useState<DifficultyMetricKey>("hp");
+  const [selectedDiffRound, setSelectedDiffRound] = useState<number>(1);
+  const [showDiffTable, setShowDiffTable] = useState(false);
+  const [selectedWaveRound, setSelectedWaveRound] = useState<number>(1);
+  const [showWaveTable, setShowWaveTable] = useState(false);
+  const [remoteDiffMetric, setRemoteDiffMetric] = useState<DifficultyMetricKey>("hp");
+  const [remoteDiffRound, setRemoteDiffRound] = useState<number>(1);
+  const [remoteWaveRound, setRemoteWaveRound] = useState<number>(1);
   const [showRemoteRulesJson, setShowRemoteRulesJson] = useState(false);
+
+  const diffHpInputRef = useRef<HTMLInputElement | null>(null);
+  const diffAtkInputRef = useRef<HTMLInputElement | null>(null);
+  const diffAspdInputRef = useRef<HTMLInputElement | null>(null);
+  const diffMspdInputRef = useRef<HTMLInputElement | null>(null);
+  const waveScoreInputRef = useRef<HTMLInputElement | null>(null);
+  const defaultWaveScoresRef = useRef<Record<string, number>>(DEFAULT_FALLBACK_WAVE_SCORES);
 
   const patchCustomRules = useCallback((patch: Partial<CustomRulesConfig>) => {
     setCustomRules((prev) => {
-      const next = normalizeCustomRules({ ...prev, ...patch });
+      const next = normalizeCustomRules({ ...prev, ...patch }, defaultWaveScoresRef.current);
       setRulesJsonText(serializeCustomRulesJson(next));
       setRulesJsonDirty(false);
       setRulesJsonError(null);
@@ -695,7 +908,10 @@ export const AutoChessView: React.FC = () => {
 
   const editCustomRule = useCallback((patch: Partial<CustomRulesConfig>) => {
     setCustomRules((prev) => {
-      const next = normalizeCustomRules({ ...prev, ...patch, enabled: true });
+      const next = normalizeCustomRules(
+        { ...prev, ...patch, enabled: true },
+        defaultWaveScoresRef.current
+      );
       setRulesJsonText(serializeCustomRulesJson(next));
       setRulesJsonDirty(false);
       setRulesJsonError(null);
@@ -714,7 +930,10 @@ export const AutoChessView: React.FC = () => {
         if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
           return { ok: false, error: "必须是 JSON 对象" };
         }
-        const next = normalizeCustomRules(parsed as Record<string, unknown>);
+        const next = normalizeCustomRules(
+          parsed as Record<string, unknown>,
+          defaultWaveScoresRef.current
+        );
         if (autoEnableIfNonDefault && !wasEnabled && !next.enabled && hasCustomRuleOverrides(next)) {
           next.enabled = true;
         }
@@ -852,7 +1071,7 @@ export const AutoChessView: React.FC = () => {
           setConcurrentEpScope(rc.ep_rules.scope);
         }
         if (rc?.sandbox_overrides) {
-          const nr = normalizeCustomRules(rc.sandbox_overrides);
+          const nr = normalizeCustomRules(rc.sandbox_overrides, defaultWaveScoresRef.current);
           setCustomRules(nr);
           setRulesJsonText(serializeCustomRulesJson(nr));
           setRulesJsonDirty(false);
@@ -1166,10 +1385,13 @@ export const AutoChessView: React.FC = () => {
     [catalog?.preset_operators, isBondListBanned]
   );
 
-  const activeDiyCandidates = useMemo(
-    () => (isJoinRole && remoteDiyOverlay ? remoteDiyOverlay : (catalog?.diy_candidates ?? [])),
-    [isJoinRole, remoteDiyOverlay, catalog?.diy_candidates]
-  );
+  const activeDiyCandidates = useMemo(() => {
+    if (isJoinRole) {
+      if (remoteDiyOverlay) return remoteDiyOverlay;
+      return (catalog?.diy_candidates ?? []).filter((c) => !c.is_custom_unit);
+    }
+    return catalog?.diy_candidates ?? [];
+  }, [isJoinRole, remoteDiyOverlay, catalog?.diy_candidates]);
 
   const diyCandidateMap = useMemo(() => {
     const m = new Map<string, AutoChessDiyCandidateItem>();
@@ -1383,7 +1605,7 @@ export const AutoChessView: React.FC = () => {
   };
 
   const applyPreset = (preset: AutoChessPresetItem) => {
-    const nextRules = normalizeCustomRules(preset.sandbox_overrides);
+    const nextRules = normalizeCustomRules(preset.sandbox_overrides, defaultWaveScoresRef.current);
     setCustomRules(nextRules);
     setRulesJsonText(serializeCustomRulesJson(nextRules));
     setRulesJsonDirty(false);
@@ -1470,6 +1692,8 @@ export const AutoChessView: React.FC = () => {
 
   const defaultRoundGold = useMemo(() => getCatalogDefaultRoundGold(catalog), [catalog]);
   const defaultDifficultyCurve = useMemo(() => getCatalogDefaultDifficultyCurve(catalog), [catalog]);
+  const defaultWaveScores = useMemo(() => getCatalogDefaultWaveScores(catalog), [catalog]);
+  defaultWaveScoresRef.current = defaultWaveScores;
   const visibleRulePresets = useMemo(
     () => (catalog?.presets ?? []).filter((p) => p.id !== "unlimited_stack"),
     [catalog?.presets]
@@ -1593,22 +1817,44 @@ export const AutoChessView: React.FC = () => {
   }, [hiddenBossId, hiddenBosses, getBossBaseHp, customRules, isMultiMode]);
 
   const remoteCustomRules = useMemo(
-    () => normalizeCustomRules(effectiveRemoteConfig?.sandbox_overrides),
-    [effectiveRemoteConfig?.sandbox_overrides]
+    () => normalizeCustomRules(effectiveRemoteConfig?.sandbox_overrides, defaultWaveScores),
+    [effectiveRemoteConfig?.sandbox_overrides, defaultWaveScores]
   );
 
   const localCustomRuleTags = useMemo(
-    () => summarizeCustomRules(customRules as unknown as Record<string, unknown>),
-    [customRules]
+    () => summarizeCustomRules(customRules as unknown as Record<string, unknown>, defaultWaveScores),
+    [customRules, defaultWaveScores]
   );
 
   const remoteCustomRuleTags = useMemo(
-    () => summarizeCustomRules(effectiveRemoteConfig?.sandbox_overrides),
-    [effectiveRemoteConfig?.sandbox_overrides]
+    () => summarizeCustomRules(effectiveRemoteConfig?.sandbox_overrides, defaultWaveScores),
+    [effectiveRemoteConfig?.sandbox_overrides, defaultWaveScores]
   );
 
   const effectiveCustomRulesEnabled = isJoinRole ? remoteCustomRules.enabled : customRules.enabled;
   const effectiveCustomRuleTags = isJoinRole ? remoteCustomRuleTags : localCustomRuleTags;
+
+  const focusInputSoon = (ref: React.RefObject<HTMLInputElement | null>) => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const el = ref.current;
+        if (el) {
+          el.focus();
+          el.select();
+        }
+      });
+    });
+  };
+
+  const focusDiffInput = (metric: DifficultyMetricKey) => {
+    const map: Record<DifficultyMetricKey, React.RefObject<HTMLInputElement | null>> = {
+      hp: diffHpInputRef,
+      atk: diffAtkInputRef,
+      aspd: diffAspdInputRef,
+      mspd: diffMspdInputRef,
+    };
+    focusInputSoon(map[metric]);
+  };
 
   const updateRoundGoldCell = (idx: number, val: number) => {
     const base =
@@ -1622,54 +1868,236 @@ export const AutoChessView: React.FC = () => {
     editCustomRule({ round_gold_curve: base, round_gold_override: null });
   };
 
+  const commitDifficultyCurve = (next: Record<string, AutoChessRoundDifficultyEntry>) => {
+    const allDefault = ROUND_NUMBERS_15.every((r) => {
+      const rk = String(r);
+      const def = defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      const cur = next[rk] ?? def;
+      return isDiffEntryEqual(cur, def);
+    });
+    if (allDefault) {
+      patchCustomRules({ round_difficulty_curve: null });
+      return;
+    }
+    editCustomRule({ round_difficulty_curve: next });
+  };
+
   const updateDifficultyCell = (round: number, patch: Partial<AutoChessRoundDifficultyEntry>) => {
     const next: Record<string, AutoChessRoundDifficultyEntry> = {};
     for (const r of ROUND_NUMBERS_15) {
       const rk = String(r);
-      const src = customRules.round_difficulty_curve?.[rk] ??
+      const src =
+        customRules.round_difficulty_curve?.[rk] ??
         defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
       next[rk] = { ...src };
     }
     const key = String(round);
     next[key] = { ...next[key], ...patch };
-    editCustomRule({ round_difficulty_curve: next });
+    commitDifficultyCurve(next);
   };
 
-  const loadDefaultDifficultyCurve = () => {
+  const resetDifficultyMetric = (metric: DifficultyMetricKey) => {
+    if (!customRules.round_difficulty_curve) return;
     const next: Record<string, AutoChessRoundDifficultyEntry> = {};
     for (const r of ROUND_NUMBERS_15) {
       const rk = String(r);
-      next[rk] = { ...(defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 }) };
+      const def = defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      const src = customRules.round_difficulty_curve[rk] ?? def;
+      next[rk] = { ...src, [metric]: def[metric] };
     }
-    editCustomRule({ round_difficulty_curve: next });
-    showToast("已载入当前版本默认难度曲线", "info");
+    commitDifficultyCurve(next);
   };
 
-  const scaleDifficultyCurve = (field: "hp" | "atk", factor: number) => {
-    const next: Record<string, AutoChessRoundDifficultyEntry> = {};
-    for (const r of ROUND_NUMBERS_15) {
-      const rk = String(r);
-      const src = customRules.round_difficulty_curve?.[rk] ??
-        defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
-      next[rk] = {
-        ...src,
-        [field]: cleanFloat(Math.max(0.05, Math.min(100, src[field] * factor)), 2),
-      };
-    }
-    editCustomRule({ round_difficulty_curve: next });
+  const resetDifficultyRound = (round: number) => {
+    const def = defaultDifficultyCurve[String(round)] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+    updateDifficultyCell(round, def);
   };
 
-  const updateRoundWaveScoreScale = (round: number, val: number | null) => {
+  const updateWaveScore = (round: number, val: number | null) => {
     const rk = String(round);
-    const next: Record<string, number> = { ...(customRules.round_wave_score_scales ?? {}) };
+    const def = defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+    const next: Record<string, number> = { ...(customRules.round_wave_scores ?? {}) };
     if (val === null) {
       delete next[rk];
-      patchCustomRules({ round_wave_score_scales: Object.keys(next).length > 0 ? next : null });
+      patchCustomRules({ round_wave_scores: Object.keys(next).length > 0 ? next : null });
       return;
     }
-    next[rk] = cleanFloat(Math.max(0.1, Math.min(20, val)), 4);
-    editCustomRule({ round_wave_score_scales: next });
+    const clamped = Math.max(0, Math.min(50_000_000, Math.round(val)));
+    if (clamped === def) {
+      delete next[rk];
+      patchCustomRules({ round_wave_scores: Object.keys(next).length > 0 ? next : null });
+      return;
+    }
+    next[rk] = clamped;
+    editCustomRule({ round_wave_scores: next });
   };
+
+  const activeDiffMeta = DIFF_METRIC_MAP[activeDiffMetric];
+
+  const diffModifiedCounts = useMemo(() => {
+    const counts: Record<DifficultyMetricKey, number> = { hp: 0, atk: 0, aspd: 0, mspd: 0 };
+    if (!customRules.round_difficulty_curve) return counts;
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const def = defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      const cur = customRules.round_difficulty_curve[rk] ?? def;
+      for (const m of DIFF_METRICS) {
+        if (Math.abs(m.toDisplay(cur) - m.toDisplay(def)) > m.eps) {
+          counts[m.key] += 1;
+        }
+      }
+    }
+    return counts;
+  }, [customRules.round_difficulty_curve, defaultDifficultyCurve]);
+
+  const diffTotalModifiedRounds = useMemo(() => {
+    if (!customRules.round_difficulty_curve) return 0;
+    let total = 0;
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const def = defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      const cur = customRules.round_difficulty_curve[rk] ?? def;
+      if (!isDiffEntryEqual(cur, def)) total += 1;
+    }
+    return total;
+  }, [customRules.round_difficulty_curve, defaultDifficultyCurve]);
+
+  const diffChartPoints = useMemo<CurvePoint[]>(() => {
+    return ROUND_NUMBERS_15.map((r) => {
+      const rk = String(r);
+      const def = defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      const cur = customRules.round_difficulty_curve?.[rk] ?? def;
+      const otherInfo = DIFF_METRICS.filter((m) => m.key !== activeDiffMetric)
+        .map((m) => `${m.shortLabel} ${m.formatValue(m.toDisplay(cur))}`)
+        .join(" · ");
+      return {
+        key: rk,
+        label: `R${r}`,
+        value: activeDiffMeta.toDisplay(cur),
+        defaultValue: activeDiffMeta.toDisplay(def),
+        badge: r === 14 ? "领袖" : r === 15 ? "隐秘" : undefined,
+        subInfo: otherInfo,
+      };
+    });
+  }, [customRules.round_difficulty_curve, defaultDifficultyCurve, activeDiffMetric, activeDiffMeta]);
+
+  const waveModifiedCount = useMemo(() => {
+    if (!customRules.round_wave_scores) return 0;
+    let count = 0;
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const def = defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+      const cur = customRules.round_wave_scores[rk];
+      if (cur !== undefined && cur !== def) count += 1;
+    }
+    return count;
+  }, [customRules.round_wave_scores, defaultWaveScores]);
+
+  const waveHasAnyCustom =
+    waveModifiedCount > 0 ||
+    customRules.min_replaced_enemy_count !== null ||
+    customRules.max_replaced_enemy_count !== null;
+
+  const waveChartStep = useMemo(() => {
+    let peak = 0;
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const def = defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+      const cur = customRules.round_wave_scores?.[rk] ?? def;
+      if (def > peak) peak = def;
+      if (cur > peak) peak = cur;
+    }
+    if (peak > 5_000_000) return 50000;
+    if (peak > 2_000_000) return 10000;
+    return 5000;
+  }, [customRules.round_wave_scores, defaultWaveScores]);
+
+  const waveChartPoints = useMemo<CurvePoint[]>(() => {
+    return ROUND_NUMBERS_15.map((r) => {
+      const rk = String(r);
+      const def = defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+      const cur = customRules.round_wave_scores?.[rk] ?? def;
+      const slotInfo = catalog?.default_round_wave_slots?.[rk];
+      const slots = slotInfo?.slots ?? 0;
+      const avg = slots > 0 ? Math.round(cur / slots) : null;
+      const parts: string[] = [];
+      if (r >= 14) parts.push("领袖波次小怪");
+      if (slots > 0 && avg !== null) {
+        parts.push(`${slots} 槽位 · 均分 ${formatWaveScoreExact(avg)} / 槽`);
+      }
+      return {
+        key: rk,
+        label: `R${r}`,
+        value: cur,
+        defaultValue: def,
+        badge: r === 14 ? "领袖" : r === 15 ? "隐秘" : undefined,
+        subInfo: parts.length > 0 ? parts.join(" · ") : undefined,
+      };
+    });
+  }, [customRules.round_wave_scores, defaultWaveScores, catalog?.default_round_wave_slots]);
+
+  const remoteDiffMeta = DIFF_METRIC_MAP[remoteDiffMetric];
+
+  const remoteDiffModifiedCounts = useMemo(() => {
+    const counts: Record<DifficultyMetricKey, number> = { hp: 0, atk: 0, aspd: 0, mspd: 0 };
+    if (!remoteCustomRules.round_difficulty_curve) return counts;
+    for (const r of ROUND_NUMBERS_15) {
+      const rk = String(r);
+      const def = defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      const cur = remoteCustomRules.round_difficulty_curve[rk] ?? def;
+      for (const m of DIFF_METRICS) {
+        if (Math.abs(m.toDisplay(cur) - m.toDisplay(def)) > m.eps) {
+          counts[m.key] += 1;
+        }
+      }
+    }
+    return counts;
+  }, [remoteCustomRules.round_difficulty_curve, defaultDifficultyCurve]);
+
+  const remoteDiffChartPoints = useMemo<CurvePoint[]>(() => {
+    if (!remoteCustomRules.round_difficulty_curve) return [];
+    return ROUND_NUMBERS_15.map((r) => {
+      const rk = String(r);
+      const def = defaultDifficultyCurve[rk] ?? { hp: 1, atk: 1, aspd: 0, mspd: 0 };
+      const cur = remoteCustomRules.round_difficulty_curve?.[rk] ?? def;
+      const otherInfo = DIFF_METRICS.filter((m) => m.key !== remoteDiffMetric)
+        .map((m) => `${m.shortLabel} ${m.formatValue(m.toDisplay(cur))}`)
+        .join(" · ");
+      return {
+        key: rk,
+        label: `R${r}`,
+        value: remoteDiffMeta.toDisplay(cur),
+        defaultValue: remoteDiffMeta.toDisplay(def),
+        badge: r === 14 ? "领袖" : r === 15 ? "隐秘" : undefined,
+        subInfo: otherInfo,
+      };
+    });
+  }, [remoteCustomRules.round_difficulty_curve, defaultDifficultyCurve, remoteDiffMetric, remoteDiffMeta]);
+
+  const remoteWaveChartPoints = useMemo<CurvePoint[]>(() => {
+    if (!remoteCustomRules.round_wave_scores) return [];
+    return ROUND_NUMBERS_15.map((r) => {
+      const rk = String(r);
+      const def = defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+      const cur = remoteCustomRules.round_wave_scores?.[rk] ?? def;
+      const slotInfo = catalog?.default_round_wave_slots?.[rk];
+      const slots = slotInfo?.slots ?? 0;
+      const avg = slots > 0 ? Math.round(cur / slots) : null;
+      const parts: string[] = [];
+      if (r >= 14) parts.push("领袖波次小怪");
+      if (slots > 0 && avg !== null) {
+        parts.push(`${slots} 槽位 · 均分 ${formatWaveScoreExact(avg)} / 槽`);
+      }
+      return {
+        key: rk,
+        label: `R${r}`,
+        value: cur,
+        defaultValue: def,
+        badge: r === 14 ? "领袖" : r === 15 ? "隐秘" : undefined,
+        subInfo: parts.length > 0 ? parts.join(" · ") : undefined,
+      };
+    });
+  }, [remoteCustomRules.round_wave_scores, defaultWaveScores, catalog?.default_round_wave_slots]);
 
   const bannedCoreCount = useMemo(
     () => (catalog?.bonds ?? []).filter((b) => b.is_power && effectiveBannedBonds.has(b.bond_id)).length,
@@ -1687,19 +2115,38 @@ export const AutoChessView: React.FC = () => {
     () =>
       diySelections.filter((d) => {
         const cand = diyCandidateMap.get(d.char_id);
-        return cand ? !isBondListBanned(cand.bond_ids) : true;
+        if (cand) return !isBondListBanned(cand.bond_ids);
+        // When joining a remote host, never leak unshared local-only custom units
+        if (isJoinRole && diyCandidateMap.size > 0) return false;
+        return true;
       }),
-    [diySelections, diyCandidateMap, isBondListBanned]
+    [diySelections, diyCandidateMap, isBondListBanned, isJoinRole]
   );
 
-  // Live dependency & conflict resolution for both explicit packs and implicit custom DIY units
+  // Live dependency & conflict resolution for explicit packs + Host & seated teammates' custom DIY units
   const diyOpIds = useMemo(
     () => Array.from(new Set(validDiySelections.map((d) => d.char_id))).sort(),
     [validDiySelections]
   );
-  const diyOpIdsKey = diyOpIds.join(",");
+  const lobbyGuestDiyOpIds = useMemo(() => {
+    if (isJoinRole || status?.phase !== "lobby" || !status.lobby?.members) return [];
+    const out: string[] = [];
+    for (const m of status.lobby.members) {
+      if (m.is_host) continue;
+      for (const d of m.diy_selections || []) {
+        const cid = String(d?.char_id || "").trim();
+        if (cid && !out.includes(cid)) out.push(cid);
+      }
+    }
+    return out;
+  }, [isJoinRole, status?.phase, status?.lobby?.members]);
+  const allLobbyDiyOpIds = useMemo(
+    () => Array.from(new Set([...diyOpIds, ...lobbyGuestDiyOpIds])).sort(),
+    [diyOpIds, lobbyGuestDiyOpIds]
+  );
+  const diyOpIdsKey = allLobbyDiyOpIds.join(",");
   useEffect(() => {
-    if (selectedPackIds.length === 0 && diyOpIds.length === 0) {
+    if (selectedPackIds.length === 0 && allLobbyDiyOpIds.length === 0) {
       setPackMountPlan(null);
       return;
     }
@@ -1708,7 +2155,7 @@ export const AutoChessView: React.FC = () => {
       .resolvePacks({
         mode: "autochess",
         pack_ids: selectedPackIds,
-        operator_ids: diyOpIds,
+        operator_ids: allLobbyDiyOpIds,
       })
       .then((res) => {
         if (!cancelled) setPackMountPlan(res);
@@ -4246,93 +4693,195 @@ export const AutoChessView: React.FC = () => {
                             </div>
                           )}
 
-                          {/* Difficulty curve read-only table */}
+                          {/* Difficulty curve read-only interactive chart */}
                           {remoteCustomRules.round_difficulty_curve &&
-                            Object.keys(remoteCustomRules.round_difficulty_curve).length > 0 && (
-                              <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2">
-                                <div className="text-[11px] font-semibold text-slate-300">
-                                  每波次敌人难度加成曲线
-                                </div>
-                                <div className="overflow-x-auto">
-                                  <table className="w-full text-[11px] font-mono border-collapse">
-                                    <thead>
-                                      <tr className="text-slate-400 border-b border-[#1f2c42]">
-                                        <th className="py-1 px-2 text-left font-medium">波次</th>
-                                        <th className="py-1 px-2 text-right font-medium">生命倍率</th>
-                                        <th className="py-1 px-2 text-right font-medium">攻击倍率</th>
-                                        <th className="py-1 px-2 text-right font-medium">攻速 (+)</th>
-                                        <th className="py-1 px-2 text-right font-medium">移速 (+%)</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {Object.entries(remoteCustomRules.round_difficulty_curve).map(([rk, entry]) => (
-                                        <tr key={rk} className="border-b border-[#162032] last:border-0">
-                                          <td className="py-1 px-2 text-slate-300">R{rk}</td>
-                                          <td className="py-1 px-2 text-right text-amber-200">×{entry.hp}</td>
-                                          <td className="py-1 px-2 text-right text-rose-200">×{entry.atk}</td>
-                                          <td className="py-1 px-2 text-right text-sky-200">
-                                            {entry.aspd >= 0 ? `+${entry.aspd}` : entry.aspd}
-                                          </td>
-                                          <td className="py-1 px-2 text-right text-emerald-200">
-                                            {entry.mspd >= 0 ? `+${cleanFloat(entry.mspd * 100, 2)}%` : `${cleanFloat(entry.mspd * 100, 2)}%`}
-                                          </td>
-                                        </tr>
+                            Object.keys(remoteCustomRules.round_difficulty_curve).length > 0 && (() => {
+                              const rk = String(remoteDiffRound);
+                              const def = defaultDifficultyCurve[rk] ?? {
+                                hp: 1,
+                                atk: 1,
+                                aspd: 0,
+                                mspd: 0,
+                              };
+                              const cur = remoteCustomRules.round_difficulty_curve?.[rk] ?? def;
+                              return (
+                                <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2.5">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[11px] font-semibold text-slate-200">
+                                      各回合敌人难度曲线（R1~R15）
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                      {DIFF_METRICS.map((m) => {
+                                        const isActive = remoteDiffMetric === m.key;
+                                        const modCnt = remoteDiffModifiedCounts[m.key];
+                                        return (
+                                          <button
+                                            key={m.key}
+                                            type="button"
+                                            onClick={() => setRemoteDiffMetric(m.key)}
+                                            className={`h-6 px-2 rounded border text-[10px] flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                              isActive
+                                                ? m.activeBtnClass
+                                                : "bg-[#090e18] border-[#22314a] text-slate-400 hover:text-slate-200"
+                                            }`}
+                                          >
+                                            <span
+                                              className="w-1.5 h-1.5 rounded-full"
+                                              style={{ backgroundColor: m.accent }}
+                                            />
+                                            <span>{m.label}</span>
+                                            {modCnt > 0 && (
+                                              <span className="px-1 rounded bg-black/30 font-mono text-[9px]">
+                                                {modCnt}
+                                              </span>
+                                            )}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
+                                  <InteractiveCurveChart
+                                    points={remoteDiffChartPoints}
+                                    accentColor={remoteDiffMeta.accent}
+                                    min={remoteDiffMeta.min}
+                                    max={remoteDiffMeta.max}
+                                    step={remoteDiffMeta.step}
+                                    eps={remoteDiffMeta.eps}
+                                    selectedKey={String(remoteDiffRound)}
+                                    onSelectKey={(k) => setRemoteDiffRound(Number(k))}
+                                    disabled
+                                    height={196}
+                                    formatValue={remoteDiffMeta.formatValue}
+                                    formatAxisTick={remoteDiffMeta.formatTick}
+                                    formatDelta={remoteDiffMeta.formatDelta}
+                                    activeLabel={`房主 · ${remoteDiffMeta.label}`}
+                                  />
+
+                                  <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#090e18] border border-[#1d2a40] text-[11px] font-mono">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-semibold text-slate-100">R{remoteDiffRound}</span>
+                                      {remoteDiffRound === 14 && (
+                                        <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-200">
+                                          领袖
+                                        </span>
+                                      )}
+                                      {remoteDiffRound === 15 && (
+                                        <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-200">
+                                          隐秘
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                      {DIFF_METRICS.map((m) => (
+                                        <span key={m.key} className="inline-flex items-center gap-1">
+                                          <span className="text-slate-400">{m.shortLabel}</span>
+                                          <span style={{ color: m.accent }}>
+                                            {m.formatValue(m.toDisplay(cur))}
+                                          </span>
+                                          <span className="text-slate-500 text-[10px]">
+                                            ({m.formatValue(m.toDisplay(def))})
+                                          </span>
+                                        </span>
                                       ))}
-                                    </tbody>
-                                  </table>
+                                    </div>
+                                  </div>
                                 </div>
-                              </div>
-                            )}
+                              );
+                            })()}
 
                           {/* Wave hidden score / slot capacity read-only */}
-                          {(remoteCustomRules.wave_score_scale !== 1 ||
-                            remoteCustomRules.min_replaced_enemy_count !== null ||
+                          {(remoteCustomRules.min_replaced_enemy_count !== null ||
                             remoteCustomRules.max_replaced_enemy_count !== null ||
-                            (remoteCustomRules.round_wave_score_scales &&
-                              Object.keys(remoteCustomRules.round_wave_score_scales).length > 0)) && (
-                            <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2">
-                              <div className="text-[11px] font-semibold text-slate-300">
-                                每波次出怪隐藏分 / 槽位容量
-                              </div>
-                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
-                                <span>
-                                  <span className="text-slate-400">全局倍率：</span>
-                                  <span className="font-mono text-amber-200">
-                                    ×{remoteCustomRules.wave_score_scale}
+                            (remoteCustomRules.round_wave_scores &&
+                              Object.keys(remoteCustomRules.round_wave_scores).length > 0)) && (() => {
+                            const hasScores = Boolean(
+                              remoteCustomRules.round_wave_scores &&
+                                Object.keys(remoteCustomRules.round_wave_scores).length > 0
+                            );
+                            const rk = String(remoteWaveRound);
+                            const def = defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+                            const cur = remoteCustomRules.round_wave_scores?.[rk] ?? def;
+                            const slotInfo = catalog?.default_round_wave_slots?.[rk];
+                            const slots = slotInfo?.slots ?? 0;
+                            const avg = slots > 0 ? Math.round(cur / slots) : null;
+                            return (
+                              <div className="p-3 rounded-lg bg-[#0b111c] border border-[#223047] space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-[11px] font-semibold text-slate-200">
+                                    波次隐藏分（出怪容量）
                                   </span>
-                                </span>
-                                {remoteCustomRules.min_replaced_enemy_count !== null && (
-                                  <span>
-                                    <span className="text-slate-400">单槽最少：</span>
-                                    <span className="font-mono text-slate-100">
-                                      {remoteCustomRules.min_replaced_enemy_count}
-                                    </span>
-                                  </span>
-                                )}
-                                {remoteCustomRules.max_replaced_enemy_count !== null && (
-                                  <span>
-                                    <span className="text-slate-400">单槽最多：</span>
-                                    <span className="font-mono text-slate-100">
-                                      {remoteCustomRules.max_replaced_enemy_count}
-                                    </span>
-                                  </span>
-                                )}
-                              </div>
-                              {remoteCustomRules.round_wave_score_scales &&
-                                Object.keys(remoteCustomRules.round_wave_score_scales).length > 0 && (
-                                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#1e2a3d]">
-                                    {Object.entries(remoteCustomRules.round_wave_score_scales).map(([rk, sc]) => (
-                                      <span
-                                        key={rk}
-                                        className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-[11px] font-mono text-sky-100"
-                                      >
-                                        R{rk} ×{sc}
+                                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                                    {remoteCustomRules.min_replaced_enemy_count !== null && (
+                                      <span>
+                                        <span className="text-slate-400">单槽最少：</span>
+                                        <span className="font-mono text-slate-100">
+                                          {remoteCustomRules.min_replaced_enemy_count}
+                                        </span>
                                       </span>
-                                    ))}
+                                    )}
+                                    {remoteCustomRules.max_replaced_enemy_count !== null && (
+                                      <span>
+                                        <span className="text-slate-400">单槽最多：</span>
+                                        <span className="font-mono text-slate-100">
+                                          {remoteCustomRules.max_replaced_enemy_count}
+                                        </span>
+                                      </span>
+                                    )}
                                   </div>
+                                </div>
+
+                                {hasScores && (
+                                  <>
+                                    <InteractiveCurveChart
+                                      points={remoteWaveChartPoints}
+                                      accentColor="#a78bfa"
+                                      min={0}
+                                      max={50_000_000}
+                                      step={5000}
+                                      eps={0.5}
+                                      selectedKey={String(remoteWaveRound)}
+                                      onSelectKey={(k) => setRemoteWaveRound(Number(k))}
+                                      disabled
+                                      height={196}
+                                      formatValue={formatWaveScoreExact}
+                                      formatAxisTick={formatWaveScoreAxis}
+                                      formatDelta={(d) =>
+                                        `${d > 0 ? "+" : "-"}${formatWaveScoreExact(Math.abs(d))}`
+                                      }
+                                      activeLabel="房主 · 波次隐藏分"
+                                    />
+                                    <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#090e18] border border-[#1d2a40] text-[11px] font-mono">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-semibold text-slate-100">
+                                          R{remoteWaveRound}
+                                        </span>
+                                        {remoteWaveRound >= 14 && (
+                                          <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-200">
+                                            领袖波次小怪
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300">
+                                        <span>
+                                          隐藏分{" "}
+                                          <span className="text-violet-300 font-semibold">
+                                            {formatWaveScoreExact(cur)}
+                                          </span>
+                                        </span>
+                                        <span className="text-slate-400">
+                                          默认 {formatWaveScoreExact(def)}
+                                          {slots > 0 && avg !== null
+                                            ? ` · ${slots} 槽位 · 均分 ${formatWaveScoreExact(avg)} / 槽`
+                                            : ""}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </>
                                 )}
-                            </div>
-                          )}
+                              </div>
+                            );
+                          })()}
 
                           {showRemoteRulesJson && (
                             <div className="space-y-1.5">
@@ -4395,7 +4944,9 @@ export const AutoChessView: React.FC = () => {
                               const isActivePreset =
                                 !rulesJsonDirty &&
                                 serializeCustomRulesJson(customRules) ===
-                                  serializeCustomRulesJson(normalizeCustomRules(p.sandbox_overrides));
+                                  serializeCustomRulesJson(
+                                    normalizeCustomRules(p.sandbox_overrides, defaultWaveScores)
+                                  );
                               return (
                                 <button
                                   key={p.id}
@@ -4468,7 +5019,7 @@ export const AutoChessView: React.FC = () => {
                         )}
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[11px] text-slate-400">
-                            支持 round_gold_curve、boss_hp_override、hidden_boss_hp_scale、boss_hp_overrides、round_difficulty_curve、wave_score_scale、round_wave_score_scales 等全部字段
+                            支持 round_gold_curve、boss_hp_override、hidden_boss_hp_scale、boss_hp_overrides、round_difficulty_curve、round_wave_scores、min_replaced_enemy_count、max_replaced_enemy_count 等全部字段
                           </span>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
@@ -4894,365 +5445,579 @@ export const AutoChessView: React.FC = () => {
                             )}
                         </div>
 
-                        {/* D. 每波次敌人难度加成曲线（R1~R15） */}
-                        <div className="rounded-lg bg-[#0d1421] border border-[#223047] overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => setShowDifficultySection((v) => !v)}
-                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#111a2b] transition-colors cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2">
-                              {showDifficultySection ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                              ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                              )}
-                              <span className="text-xs font-semibold text-slate-200">
-                                每波次敌人难度加成曲线（R1~R15）
-                              </span>
-                              {customRules.round_difficulty_curve && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-200">
-                                  已自定义
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-400">
-                              {showDifficultySection ? "收起" : "展开"}
-                            </span>
-                          </button>
+                        {/* D. 各回合敌人难度曲线（R1~R15） */}
+                        {(() => {
+                          const selRk = String(selectedDiffRound);
+                          const selDef = defaultDifficultyCurve[selRk] ?? {
+                            hp: 1,
+                            atk: 1,
+                            aspd: 0,
+                            mspd: 0,
+                          };
+                          const selCur = customRules.round_difficulty_curve?.[selRk] ?? selDef;
+                          const selModified = !isDiffEntryEqual(selCur, selDef);
+                          const activeModCount = diffModifiedCounts[activeDiffMetric];
+                          const diffRefByMetric: Record<
+                            DifficultyMetricKey,
+                            React.RefObject<HTMLInputElement | null>
+                          > = {
+                            hp: diffHpInputRef,
+                            atk: diffAtkInputRef,
+                            aspd: diffAspdInputRef,
+                            mspd: diffMspdInputRef,
+                          };
 
-                          {showDifficultySection && (
-                            <div className="px-3.5 pb-3.5 pt-2 border-t border-[#1e2a3d] space-y-2.5">
+                          return (
+                            <div className="p-3.5 rounded-lg bg-[#0d1421] border border-[#223047] space-y-3">
+                              {/* Top bar */}
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <button
-                                  type="button"
-                                  onClick={loadDefaultDifficultyCurve}
-                                  className="h-7 px-2.5 rounded bg-[#141e30] hover:bg-[#1a2740] border border-[#2a3b57] text-[11px] text-sky-200 cursor-pointer"
-                                >
-                                  载入当前版本默认曲线
-                                </button>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-semibold text-slate-200">
+                                    各回合敌人难度曲线（R1~R15）
+                                  </span>
+                                  {diffTotalModifiedRounds > 0 && (
+                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-500/35 text-amber-200">
+                                      已修改 {diffTotalModifiedRounds} 波
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <button
                                     type="button"
-                                    onClick={() => scaleDifficultyCurve("hp", 1.5)}
-                                    className="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-200 cursor-pointer"
+                                    disabled={activeModCount === 0}
+                                    onClick={() => resetDifficultyMetric(activeDiffMetric)}
+                                    className="h-6 px-2 rounded bg-[#141e30] hover:bg-[#1a2740] border border-[#263650] text-[11px] text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                   >
-                                    生命 ×1.5
+                                    恢复当前指标默认
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => scaleDifficultyCurve("hp", 0.5)}
-                                    className="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-emerald-200 cursor-pointer"
+                                    disabled={diffTotalModifiedRounds === 0}
+                                    onClick={() => patchCustomRules({ round_difficulty_curve: null })}
+                                    className="h-6 px-2 rounded bg-rose-950/45 hover:bg-rose-950/75 border border-rose-500/35 text-[11px] text-rose-200 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                   >
-                                    生命 ×0.5
+                                    <RotateCcw className="w-3 h-3" />
+                                    <span>全部恢复默认</span>
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => scaleDifficultyCurve("atk", 1.5)}
-                                    className="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-rose-200 cursor-pointer"
+                                    onClick={() => setShowDiffTable((v) => !v)}
+                                    className={`h-6 px-2 rounded border text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                                      showDiffTable
+                                        ? "bg-sky-500/20 border-sky-400/55 text-sky-100"
+                                        : "bg-[#0c111b] hover:bg-[#162033] border-[#263650] text-slate-300"
+                                    }`}
                                   >
-                                    攻击 ×1.5
+                                    <Table2 className="w-3 h-3" />
+                                    <span>{showDiffTable ? "收起数值表" : "展开数值表"}</span>
                                   </button>
-                                  {customRules.round_difficulty_curve && (
-                                    <button
-                                      type="button"
-                                      onClick={() => patchCustomRules({ round_difficulty_curve: null })}
-                                      className="h-7 px-2 rounded bg-rose-950/50 hover:bg-rose-950/75 border border-rose-500/35 text-[11px] text-rose-200 flex items-center gap-1 cursor-pointer"
-                                    >
-                                      <RotateCcw className="w-3 h-3" />
-                                      <span>重置</span>
-                                    </button>
-                                  )}
                                 </div>
                               </div>
 
-                              <div className="overflow-x-auto">
-                                <table className="w-full text-[11px] border-collapse">
-                                  <thead>
-                                    <tr className="text-slate-400 border-b border-[#1f2c42]">
-                                      <th className="py-1.5 px-1.5 text-left font-medium w-20">波次</th>
-                                      <th className="py-1.5 px-1 text-center font-medium">生命倍率</th>
-                                      <th className="py-1.5 px-1 text-center font-medium">攻击倍率</th>
-                                      <th className="py-1.5 px-1 text-center font-medium">攻速 (+)</th>
-                                      <th className="py-1.5 px-1 text-center font-medium">移速 (+%)</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {ROUND_NUMBERS_15.map((r) => {
-                                      const rk = String(r);
-                                      const def = defaultDifficultyCurve[rk] ?? {
-                                        hp: 1,
-                                        atk: 1,
-                                        aspd: 0,
-                                        mspd: 0,
-                                      };
-                                      const cur = customRules.round_difficulty_curve?.[rk] ?? def;
-                                      const hasCustom = Boolean(customRules.round_difficulty_curve);
-                                      const hpMod = hasCustom && cur.hp !== def.hp;
-                                      const atkMod = hasCustom && cur.atk !== def.atk;
-                                      const aspdMod = hasCustom && cur.aspd !== def.aspd;
-                                      const mspdMod = hasCustom && cur.mspd !== def.mspd;
-                                      return (
-                                        <tr
-                                          key={r}
-                                          className="border-b border-[#162032] last:border-0 hover:bg-[#111a2b]/60"
-                                        >
-                                          <td className="py-1 px-1.5 font-mono text-slate-300 whitespace-nowrap">
-                                            <span>R{r}</span>
-                                            {r === 14 && (
-                                              <span className="ml-1 text-[10px] text-rose-300">领袖</span>
-                                            )}
-                                            {r === 15 && (
-                                              <span className="ml-1 text-[10px] text-purple-300">隐秘</span>
-                                            )}
-                                          </td>
-                                          <td className="py-1 px-1">
-                                            <NumericRuleInput
-                                              integer={false}
-                                              min={0.05}
-                                              max={100}
-                                              fallback={def.hp}
-                                              value={cur.hp}
-                                              onCommit={(v) =>
-                                                updateDifficultyCell(r, {
-                                                  hp: cleanFloat(v ?? def.hp, 4),
-                                                })
-                                              }
-                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
-                                                hpMod
-                                                  ? "border-amber-500/55 text-amber-100"
-                                                  : "border-[#23324b] text-slate-200"
-                                              }`}
-                                            />
-                                          </td>
-                                          <td className="py-1 px-1">
-                                            <NumericRuleInput
-                                              integer={false}
-                                              min={0.05}
-                                              max={100}
-                                              fallback={def.atk}
-                                              value={cur.atk}
-                                              onCommit={(v) =>
-                                                updateDifficultyCell(r, {
-                                                  atk: cleanFloat(v ?? def.atk, 4),
-                                                })
-                                              }
-                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
-                                                atkMod
-                                                  ? "border-amber-500/55 text-amber-100"
-                                                  : "border-[#23324b] text-slate-200"
-                                              }`}
-                                            />
-                                          </td>
-                                          <td className="py-1 px-1">
-                                            <NumericRuleInput
-                                              integer={false}
-                                              min={-90}
-                                              max={500}
-                                              fallback={def.aspd}
-                                              value={cur.aspd}
-                                              onCommit={(v) =>
-                                                updateDifficultyCell(r, {
-                                                  aspd: cleanFloat(v ?? def.aspd, 2),
-                                                })
-                                              }
-                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
-                                                aspdMod
-                                                  ? "border-amber-500/55 text-amber-100"
-                                                  : "border-[#23324b] text-slate-200"
-                                              }`}
-                                            />
-                                          </td>
-                                          <td className="py-1 px-1">
-                                            <NumericRuleInput
-                                              integer={false}
-                                              min={-90}
-                                              max={500}
-                                              fallback={cleanFloat(def.mspd * 100, 2)}
-                                              value={cleanFloat(cur.mspd * 100, 2)}
-                                              onCommit={(v) =>
-                                                updateDifficultyCell(r, {
-                                                  mspd: cleanFloat((v ?? cleanFloat(def.mspd * 100, 2)) / 100, 4),
-                                                })
-                                              }
-                                              className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
-                                                mspdMod
-                                                  ? "border-amber-500/55 text-amber-100"
-                                                  : "border-[#23324b] text-slate-200"
-                                              }`}
-                                            />
-                                          </td>
-                                        </tr>
-                                      );
-                                    })}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* E. 每波次出怪隐藏分 / 槽位容量（R1~R15） */}
-                        <div className="rounded-lg bg-[#0d1421] border border-[#223047] overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => setShowWaveScoreSection((v) => !v)}
-                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#111a2b] transition-colors cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2">
-                              {showWaveScoreSection ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                              ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                              )}
-                              <span className="text-xs font-semibold text-slate-200">
-                                每波次出怪隐藏分 / 槽位容量（R1~R15）
-                              </span>
-                              {(customRules.wave_score_scale !== 1 ||
-                                customRules.min_replaced_enemy_count !== null ||
-                                customRules.max_replaced_enemy_count !== null ||
-                                Boolean(
-                                  customRules.round_wave_score_scales &&
-                                    Object.keys(customRules.round_wave_score_scales).length > 0
-                                )) && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-200">
-                                  已自定义
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-400">
-                              {showWaveScoreSection ? "收起" : "展开"}
-                            </span>
-                          </button>
-
-                          {showWaveScoreSection && (
-                            <div className="px-3.5 pb-3.5 pt-2 border-t border-[#1e2a3d] space-y-3">
-                              <div className="text-[11px] text-slate-400">
-                                按槽位容量 ÷ 怪物隐藏分决定每槽位出怪数量（倍率越大，同槽位刷怪越多）。
+                              {/* 4 Metric Switcher Buttons */}
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                {DIFF_METRICS.map((m) => {
+                                  const isActive = activeDiffMetric === m.key;
+                                  const modCnt = diffModifiedCounts[m.key];
+                                  return (
+                                    <button
+                                      key={m.key}
+                                      type="button"
+                                      onClick={() => setActiveDiffMetric(m.key)}
+                                      className={`h-8 px-2.5 rounded-md border text-[11px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                        isActive
+                                          ? `${m.activeBtnClass} font-medium`
+                                          : "bg-[#090e18] border-[#1f2c42] text-slate-300 hover:border-[#2e4161] hover:text-slate-100"
+                                      }`}
+                                    >
+                                      <span className="flex items-center gap-1.5 truncate">
+                                        <span
+                                          className="w-2 h-2 rounded-full shrink-0"
+                                          style={{ backgroundColor: m.accent }}
+                                        />
+                                        <span className="truncate">{m.label}</span>
+                                      </span>
+                                      {modCnt > 0 && (
+                                        <span className="px-1.5 py-0.2 rounded bg-black/35 font-mono text-[10px] shrink-0">
+                                          {modCnt}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
                               </div>
 
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <label className="block space-y-1">
-                                  <span className="text-[11px] text-slate-400">全局隐藏分容量倍率</span>
-                                  <NumericRuleInput
-                                    integer={false}
-                                    min={0.1}
-                                    max={20}
-                                    fallback={1}
-                                    value={customRules.wave_score_scale}
-                                    onCommit={(v) => editCustomRule({ wave_score_scale: v ?? 1 })}
-                                  />
-                                </label>
-                                <label className="block space-y-1">
-                                  <span className="text-[11px] text-slate-400">单槽位最少出怪数</span>
+                              {/* Interactive Draggable Curve Chart */}
+                              <InteractiveCurveChart
+                                points={diffChartPoints}
+                                accentColor={activeDiffMeta.accent}
+                                min={activeDiffMeta.min}
+                                max={activeDiffMeta.max}
+                                step={activeDiffMeta.step}
+                                eps={activeDiffMeta.eps}
+                                selectedKey={selRk}
+                                onSelectKey={(k) => setSelectedDiffRound(Number(k))}
+                                onChangePoint={(k, nextVal) =>
+                                  updateDifficultyCell(Number(k), activeDiffMeta.fromDisplay(nextVal))
+                                }
+                                onPointClick={(k) => {
+                                  setSelectedDiffRound(Number(k));
+                                  focusDiffInput(activeDiffMetric);
+                                }}
+                                height={210}
+                                formatValue={activeDiffMeta.formatValue}
+                                formatAxisTick={activeDiffMeta.formatTick}
+                                formatDelta={activeDiffMeta.formatDelta}
+                                activeLabel={activeDiffMeta.label}
+                                baselineLabel="原版默认"
+                              />
+
+                              {/* Selected-Round Direct Input Bar */}
+                              <div className="p-2.5 rounded-md bg-[#090e18] border border-[#1f2d45] space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={selectedDiffRound <= 1}
+                                      onClick={() => setSelectedDiffRound((r) => Math.max(1, r - 1))}
+                                      title="上一波次"
+                                      className="w-6 h-6 rounded bg-[#111928] hover:bg-[#19263d] border border-[#253550] flex items-center justify-center text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                      <ChevronLeft className="w-3.5 h-3.5" />
+                                    </button>
+                                    <span className="px-2 h-6 rounded bg-[#131d2f] border border-[#2a3c59] font-mono text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5">
+                                      <span>R{selectedDiffRound}</span>
+                                      {selectedDiffRound === 14 && (
+                                        <span className="text-[9px] text-rose-300 font-normal">领袖</span>
+                                      )}
+                                      {selectedDiffRound === 15 && (
+                                        <span className="text-[9px] text-purple-300 font-normal">隐秘</span>
+                                      )}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={selectedDiffRound >= 15}
+                                      onClick={() => setSelectedDiffRound((r) => Math.min(15, r + 1))}
+                                      title="下一波次"
+                                      className="w-6 h-6 rounded bg-[#111928] hover:bg-[#19263d] border border-[#253550] flex items-center justify-center text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                      <ChevronRight className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={!selModified}
+                                      onClick={() => resetDifficultyRound(selectedDiffRound)}
+                                      className="h-6 px-2 rounded bg-[#111928] hover:bg-[#1a2740] border border-[#253550] text-[10px] text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                      恢复 R{selectedDiffRound} 默认
+                                    </button>
+                                  </div>
+                                  <span className="text-[10px] text-slate-400">
+                                    拖动圆点实时调曲线，或点击圆点直接输入精确数值
+                                  </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                  {DIFF_METRICS.map((m) => {
+                                    const isActive = activeDiffMetric === m.key;
+                                    const curVal = m.toDisplay(selCur);
+                                    const defVal = m.toDisplay(selDef);
+                                    const isMod = Math.abs(curVal - defVal) > m.eps;
+                                    return (
+                                      <label key={m.key} className="block space-y-1">
+                                        <div className="flex items-center justify-between text-[10px]">
+                                          <span className="inline-flex items-center gap-1 text-slate-300">
+                                            <span
+                                              className="w-1.5 h-1.5 rounded-full"
+                                              style={{ backgroundColor: m.accent }}
+                                            />
+                                            <span>{m.label}</span>
+                                          </span>
+                                          {isMod && (
+                                            <span style={{ color: m.accent }} className="font-mono">
+                                              已改
+                                            </span>
+                                          )}
+                                        </div>
+                                        <NumericRuleInput
+                                          inputRef={diffRefByMetric[m.key]}
+                                          resetKey={selectedDiffRound}
+                                          integer={false}
+                                          min={m.min}
+                                          max={m.max}
+                                          fallback={defVal}
+                                          value={curVal}
+                                          onCommit={(v) =>
+                                            updateDifficultyCell(
+                                              selectedDiffRound,
+                                              m.fromDisplay(v ?? defVal)
+                                            )
+                                          }
+                                          className={`w-full h-7 px-2 rounded bg-[#0c1322] border font-mono text-[11px] text-slate-100 focus:outline-none ${
+                                            isActive
+                                              ? m.activeInputClass
+                                              : isMod
+                                                ? "border-amber-500/45"
+                                                : "border-[#253550]"
+                                          }`}
+                                        />
+                                        <div className="text-[10px] font-mono text-slate-500">
+                                          默认 {m.formatValue(defVal)}
+                                        </div>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              {/* Collapsible 15-row Table */}
+                              {showDiffTable && (
+                                <div className="pt-1 border-t border-[#1e2a3d] overflow-x-auto">
+                                  <table className="w-full text-[11px] border-collapse">
+                                    <thead>
+                                      <tr className="text-slate-400 border-b border-[#1f2c42]">
+                                        <th className="py-1.5 px-1.5 text-left font-medium w-20">波次</th>
+                                        <th className="py-1.5 px-1 text-center font-medium">生命倍率</th>
+                                        <th className="py-1.5 px-1 text-center font-medium">攻击倍率</th>
+                                        <th className="py-1.5 px-1 text-center font-medium">攻速 (+)</th>
+                                        <th className="py-1.5 px-1 text-center font-medium">移速 (+%)</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {ROUND_NUMBERS_15.map((r) => {
+                                        const rk = String(r);
+                                        const def = defaultDifficultyCurve[rk] ?? {
+                                          hp: 1,
+                                          atk: 1,
+                                          aspd: 0,
+                                          mspd: 0,
+                                        };
+                                        const cur = customRules.round_difficulty_curve?.[rk] ?? def;
+                                        const isSelRow = r === selectedDiffRound;
+                                        return (
+                                          <tr
+                                            key={r}
+                                            onClick={() => setSelectedDiffRound(r)}
+                                            className={`border-b border-[#162032] last:border-0 transition-colors cursor-pointer ${
+                                              isSelRow ? "bg-[#142035]" : "hover:bg-[#111a2b]/60"
+                                            }`}
+                                          >
+                                            <td className="py-1 px-1.5 font-mono text-slate-300 whitespace-nowrap">
+                                              <span className={isSelRow ? "text-amber-200 font-semibold" : ""}>
+                                                R{r}
+                                              </span>
+                                              {r === 14 && (
+                                                <span className="ml-1 text-[10px] text-rose-300">领袖</span>
+                                              )}
+                                              {r === 15 && (
+                                                <span className="ml-1 text-[10px] text-purple-300">隐秘</span>
+                                              )}
+                                            </td>
+                                            {DIFF_METRICS.map((m) => {
+                                              const curVal = m.toDisplay(cur);
+                                              const defVal = m.toDisplay(def);
+                                              const mod = Math.abs(curVal - defVal) > m.eps;
+                                              return (
+                                                <td key={m.key} className="py-1 px-1">
+                                                  <NumericRuleInput
+                                                    integer={false}
+                                                    min={m.min}
+                                                    max={m.max}
+                                                    fallback={defVal}
+                                                    value={curVal}
+                                                    onCommit={(v) =>
+                                                      updateDifficultyCell(r, m.fromDisplay(v ?? defVal))
+                                                    }
+                                                    className={`w-full h-6 px-1.5 rounded bg-[#090e18] border font-mono text-[11px] text-center ${
+                                                      mod
+                                                        ? "border-amber-500/55 text-amber-100"
+                                                        : "border-[#23324b] text-slate-200"
+                                                    }`}
+                                                  />
+                                                </td>
+                                              );
+                                            })}
+                                          </tr>
+                                        );
+                                      })}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+
+                        {/* E. 波次隐藏分（出怪容量，R1~R15） */}
+                        {(() => {
+                          const selRk = String(selectedWaveRound);
+                          const selDef =
+                            defaultWaveScores[selRk] ?? DEFAULT_FALLBACK_WAVE_SCORES[selRk] ?? 0;
+                          const selCur = customRules.round_wave_scores?.[selRk] ?? selDef;
+                          const selModified = selCur !== selDef;
+                          const selSlotInfo = catalog.default_round_wave_slots?.[selRk];
+                          const selSlots = selSlotInfo?.slots ?? 0;
+                          const selAvg = selSlots > 0 ? Math.round(selCur / selSlots) : null;
+
+                          return (
+                            <div className="p-3.5 rounded-lg bg-[#0d1421] border border-[#223047] space-y-3">
+                              {/* Top bar */}
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-semibold text-slate-200">
+                                    波次隐藏分（出怪容量）
+                                  </span>
+                                  {waveHasAnyCustom && (
+                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-violet-500/20 border border-violet-400/35 text-violet-200">
+                                      {waveModifiedCount > 0
+                                        ? `已修改 ${waveModifiedCount} 波`
+                                        : "已自定义出怪上下限"}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={!waveHasAnyCustom}
+                                    onClick={() =>
+                                      patchCustomRules({
+                                        round_wave_scores: null,
+                                        min_replaced_enemy_count: null,
+                                        max_replaced_enemy_count: null,
+                                      })
+                                    }
+                                    className="h-6 px-2 rounded bg-rose-950/45 hover:bg-rose-950/75 border border-rose-500/35 text-[11px] text-rose-200 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                  >
+                                    <RotateCcw className="w-3 h-3" />
+                                    <span>全部恢复默认</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowWaveTable((v) => !v)}
+                                    className={`h-6 px-2 rounded border text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                                      showWaveTable
+                                        ? "bg-violet-500/20 border-violet-400/55 text-violet-100"
+                                        : "bg-[#0c111b] hover:bg-[#162033] border-[#263650] text-slate-300"
+                                    }`}
+                                  >
+                                    <Table2 className="w-3 h-3" />
+                                    <span>{showWaveTable ? "收起数值表" : "展开数值表"}</span>
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Inline Min/Max Replaced Enemy Count Controls */}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-md bg-[#090e18] border border-[#1f2d45]">
+                                <label className="flex items-center justify-between gap-3">
+                                  <span className="text-[11px] text-slate-300 whitespace-nowrap">
+                                    单槽最少出怪数
+                                    <span className="ml-1 text-[10px] text-slate-500">(默认 1, 1~20)</span>
+                                  </span>
                                   <NumericRuleInput
                                     nullable
                                     integer
                                     min={1}
-                                    max={50}
+                                    max={20}
                                     placeholder="原版 1"
                                     value={customRules.min_replaced_enemy_count}
                                     onCommit={(v) => editCustomRule({ min_replaced_enemy_count: v })}
+                                    className="w-24 h-7 px-2 rounded bg-[#0c1322] border border-[#283956] text-slate-100 font-mono text-[11px] text-center"
                                   />
                                 </label>
-                                <label className="block space-y-1">
-                                  <span className="text-[11px] text-slate-400">单槽位最多出怪数</span>
+                                <label className="flex items-center justify-between gap-3">
+                                  <span className="text-[11px] text-slate-300 whitespace-nowrap">
+                                    单槽最多出怪数
+                                    <span className="ml-1 text-[10px] text-slate-500">(默认 5, 1~30)</span>
+                                  </span>
                                   <NumericRuleInput
                                     nullable
                                     integer
                                     min={1}
-                                    max={50}
+                                    max={30}
                                     placeholder="原版 5"
                                     value={customRules.max_replaced_enemy_count}
                                     onCommit={(v) => editCustomRule({ max_replaced_enemy_count: v })}
+                                    className="w-24 h-7 px-2 rounded bg-[#0c1322] border border-[#283956] text-slate-100 font-mono text-[11px] text-center"
                                   />
                                 </label>
                               </div>
 
                               {customRules.min_replaced_enemy_count !== null &&
                                 customRules.max_replaced_enemy_count !== null &&
-                                customRules.min_replaced_enemy_count > customRules.max_replaced_enemy_count && (
-                                  <div className="text-[11px] text-amber-300">
-                                    单槽位最少出怪数大于最多出怪数，请调整为合理区间。
+                                customRules.min_replaced_enemy_count >
+                                  customRules.max_replaced_enemy_count && (
+                                  <div className="text-[11px] text-amber-300 flex items-center gap-1.5">
+                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                    <span>单槽最少出怪数大于最多出怪数，请调整为合理区间。</span>
                                   </div>
                                 )}
 
-                              <div className="space-y-2 pt-1 border-t border-[#1e2a3d]">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] text-slate-300">
-                                    分波次隐藏分倍率覆写（留空沿用全局）
-                                  </span>
-                                  {customRules.round_wave_score_scales &&
-                                    Object.keys(customRules.round_wave_score_scales).length > 0 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => patchCustomRules({ round_wave_score_scales: null })}
-                                        className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[11px] text-amber-200 cursor-pointer"
-                                      >
-                                        清空分波次覆写
-                                      </button>
-                                    )}
+                              {/* Interactive Draggable Wave Score Chart */}
+                              <InteractiveCurveChart
+                                points={waveChartPoints}
+                                accentColor="#a78bfa"
+                                min={0}
+                                max={50_000_000}
+                                step={waveChartStep}
+                                eps={0.5}
+                                selectedKey={selRk}
+                                onSelectKey={(k) => setSelectedWaveRound(Number(k))}
+                                onChangePoint={(k, nextVal) => updateWaveScore(Number(k), nextVal)}
+                                onPointClick={(k) => {
+                                  setSelectedWaveRound(Number(k));
+                                  focusInputSoon(waveScoreInputRef);
+                                }}
+                                height={210}
+                                formatValue={formatWaveScoreExact}
+                                formatAxisTick={formatWaveScoreAxis}
+                                formatDelta={(d) =>
+                                  `${d > 0 ? "+" : "-"}${formatWaveScoreExact(Math.abs(d))}`
+                                }
+                                activeLabel="目标隐藏分"
+                                baselineLabel="原版默认"
+                              />
+
+                              {/* Selected-Round Direct Score Input Bar */}
+                              <div className="p-2.5 rounded-md bg-[#090e18] border border-[#1f2d45] flex flex-wrap items-center justify-between gap-2.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={selectedWaveRound <= 1}
+                                      onClick={() => setSelectedWaveRound((r) => Math.max(1, r - 1))}
+                                      title="上一波次"
+                                      className="w-6 h-6 rounded bg-[#111928] hover:bg-[#19263d] border border-[#253550] flex items-center justify-center text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                      <ChevronLeft className="w-3.5 h-3.5" />
+                                    </button>
+                                    <span className="px-2 h-6 rounded bg-[#131d2f] border border-[#2a3c59] font-mono text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5">
+                                      <span>R{selectedWaveRound}</span>
+                                      {selectedWaveRound === 14 && (
+                                        <span className="text-[9px] text-rose-300 font-normal">领袖</span>
+                                      )}
+                                      {selectedWaveRound === 15 && (
+                                        <span className="text-[9px] text-purple-300 font-normal">隐秘</span>
+                                      )}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={selectedWaveRound >= 15}
+                                      onClick={() => setSelectedWaveRound((r) => Math.min(15, r + 1))}
+                                      title="下一波次"
+                                      className="w-6 h-6 rounded bg-[#111928] hover:bg-[#19263d] border border-[#253550] flex items-center justify-center text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                      <ChevronRight className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+
+                                  <label className="flex items-center gap-1.5">
+                                    <span className="text-[11px] text-slate-400">本回合隐藏分</span>
+                                    <NumericRuleInput
+                                      inputRef={waveScoreInputRef}
+                                      resetKey={selectedWaveRound}
+                                      integer
+                                      min={0}
+                                      max={50_000_000}
+                                      fallback={selDef}
+                                      value={selCur}
+                                      onCommit={(v) => updateWaveScore(selectedWaveRound, v ?? selDef)}
+                                      className="w-32 h-7 px-2 rounded bg-[#0c1322] border border-violet-400/70 ring-1 ring-violet-400/25 font-mono text-xs text-slate-100 focus:outline-none"
+                                    />
+                                  </label>
+
+                                  <button
+                                    type="button"
+                                    disabled={!selModified}
+                                    onClick={() => updateWaveScore(selectedWaveRound, null)}
+                                    className="h-7 px-2 rounded bg-[#111928] hover:bg-[#1a2740] border border-[#253550] text-[10px] text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                  >
+                                    恢复 R{selectedWaveRound} 默认
+                                  </button>
                                 </div>
 
-                                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                                <div className="text-[11px] font-mono text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                  <span>默认 {formatWaveScoreExact(selDef)}</span>
+                                  {selSlots > 0 && selAvg !== null && (
+                                    <>
+                                      <span>·</span>
+                                      <span>{selSlots} 槽位</span>
+                                      <span>·</span>
+                                      <span className="text-violet-200">
+                                        均分 {formatWaveScoreExact(selAvg)} / 槽
+                                      </span>
+                                    </>
+                                  )}
+                                  {selectedWaveRound >= 14 && (
+                                    <span className="text-purple-300/90">(领袖波次小怪)</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Collapsible 15-Round Score Grid */}
+                              {showWaveTable && (
+                                <div className="pt-2 border-t border-[#1e2a3d] grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                                   {ROUND_NUMBERS_15.map((r) => {
                                     const rk = String(r);
+                                    const def =
+                                      defaultWaveScores[rk] ?? DEFAULT_FALLBACK_WAVE_SCORES[rk] ?? 0;
+                                    const cur = customRules.round_wave_scores?.[rk] ?? def;
+                                    const mod = cur !== def;
+                                    const isSel = r === selectedWaveRound;
                                     const slotInfo = catalog.default_round_wave_slots?.[rk];
-                                    const isBossRound = slotInfo ? slotInfo.is_boss : r >= 14;
-                                    const val = customRules.round_wave_score_scales?.[rk] ?? null;
-                                    if (isBossRound) {
-                                      return (
-                                        <div
-                                          key={r}
-                                          className="px-2 py-1.5 rounded bg-[#090d16] border border-[#1b2639] flex items-center justify-between text-[11px] opacity-60"
-                                        >
-                                          <span className="font-mono text-slate-400">R{r}</span>
-                                          <span className="text-[10px] text-rose-300">
-                                            {r === 15 ? "隐秘战" : "领袖战"}
-                                          </span>
-                                        </div>
-                                      );
-                                    }
+                                    const slots = slotInfo?.slots ?? 0;
+                                    const avg = slots > 0 ? Math.round(cur / slots) : null;
                                     return (
                                       <div
                                         key={r}
+                                        onClick={() => setSelectedWaveRound(r)}
                                         title={
-                                          slotInfo
-                                            ? `第 ${r} 波：${slotInfo.slots} 个替换槽位 / 共 ${slotInfo.total_template_units} 模板单位`
-                                            : `第 ${r} 波隐藏分倍率`
+                                          slots > 0 && avg !== null
+                                            ? `R${r}${r >= 14 ? " (领袖波次小怪)" : ""}：${slots} 槽位，均分 ${formatWaveScoreExact(avg)} / 槽，默认 ${formatWaveScoreExact(def)}`
+                                            : `R${r} 默认 ${formatWaveScoreExact(def)}`
                                         }
-                                        className={`p-1.5 rounded bg-[#090e18] border space-y-1 ${
-                                          val !== null ? "border-amber-500/50" : "border-[#23324b]"
+                                        className={`p-1.5 rounded bg-[#090e18] border space-y-1 cursor-pointer transition-colors ${
+                                          isSel
+                                            ? "border-violet-400/70 bg-[#121a2d]"
+                                            : mod
+                                              ? "border-violet-500/45"
+                                              : "border-[#23324b]"
                                         }`}
                                       >
                                         <div className="flex items-center justify-between text-[10px]">
-                                          <span className="font-mono text-slate-300 font-medium">R{r}</span>
-                                          {slotInfo && (
-                                            <span className="text-slate-500">{slotInfo.slots}槽</span>
+                                          <span className="font-mono text-slate-200 font-medium">
+                                            R{r}
+                                            {r === 14 && (
+                                              <span className="ml-1 text-[9px] text-rose-300">领袖</span>
+                                            )}
+                                            {r === 15 && (
+                                              <span className="ml-1 text-[9px] text-purple-300">隐秘</span>
+                                            )}
+                                          </span>
+                                          {slots > 0 && (
+                                            <span className="text-slate-500 font-mono">{slots}槽</span>
                                           )}
                                         </div>
                                         <NumericRuleInput
-                                          nullable
-                                          integer={false}
-                                          min={0.1}
-                                          max={20}
-                                          placeholder={
-                                            customRules.wave_score_scale === 1
-                                              ? "1.0"
-                                              : String(customRules.wave_score_scale)
-                                          }
-                                          value={val}
-                                          onCommit={(v) => updateRoundWaveScoreScale(r, v)}
-                                          className="w-full h-6 px-1.5 rounded bg-[#0f1726] border border-[#2a3952] text-slate-100 font-mono text-[11px] text-center"
+                                          integer
+                                          min={0}
+                                          max={50_000_000}
+                                          fallback={def}
+                                          value={cur}
+                                          onCommit={(v) => updateWaveScore(r, v ?? def)}
+                                          className={`w-full h-6 px-1.5 rounded bg-[#0f1726] border font-mono text-[11px] text-center ${
+                                            mod
+                                              ? "border-violet-400/60 text-violet-100"
+                                              : "border-[#2a3952] text-slate-200"
+                                          }`}
                                         />
                                       </div>
                                     );
                                   })}
                                 </div>
-                              </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
