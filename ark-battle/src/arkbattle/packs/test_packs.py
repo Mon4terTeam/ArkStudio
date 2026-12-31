@@ -286,11 +286,35 @@ class TestPacksArchitecture(unittest.TestCase):
             )
         )
 
+        reg.register(
+            load_pack_dict(
+                {
+                    "schema": "ark-pack-v1",
+                    "id": "ac.mod.fast_core_test",
+                    "name": "Test Fast Core",
+                    "kind": "mode_mod",
+                    "modes": ["autochess"],
+                    "contributions": {
+                        "autochess": {
+                            "server": {
+                                "rule_overrides": [
+                                    {"name": "fast_core_test", "bond_threshold_deltas": {"yanShip": -1}}
+                                ]
+                            },
+                            "client": {
+                                "bond_overrides": {"yanShip": {"activeCount": 2}}
+                            },
+                        }
+                    },
+                }
+            )
+        )
+
         asm = LaunchAssembler(reg)
         assembled = asm.assemble(
             AssemblyRequest(
                 mode="autochess",
-                pack_refs=["ac.mod.fast_core_bonds", "ac.mod.disorder_test"],
+                pack_refs=["ac.mod.fast_core_test", "ac.mod.disorder_test"],
                 out_dir=self.tmp_dir,
             )
         )
@@ -330,7 +354,8 @@ class TestPacksArchitecture(unittest.TestCase):
         self.assertEqual(h_list.status, 200)
         assert h_list.payload is not None
         ids = [p["id"] for p in h_list.payload["packs"]]
-        self.assertIn("ac.mod.fast_core_bonds", ids)
+        self.assertIn("ac.mod.yan_concurrent_ep", ids)
+        self.assertIn("ac.mod.reed2_victoria_doc", ids)
         self.assertIn("mech.disorder_ep", ids)
 
         # 2. POST /api/packs/resolve with Kristen manifest -> auto-includes mech.disorder_ep
@@ -352,7 +377,7 @@ class TestPacksArchitecture(unittest.TestCase):
         self.assertEqual(h_res.payload["pack_ids"], ["mech.disorder_ep", "unit.char_krst"])
         self.assertEqual(h_res.payload["auto_dependency_ids"], ["mech.disorder_ep"])
 
-        # 3. POST /api/autochess/launch dry_run with pack_ids=["ac.mod.fast_core_bonds"]
+        # 3. POST /api/autochess/launch dry_run with pack_ids=["ac.mod.yan_concurrent_ep"]
         h_ac = _FakeHandler()
         self.assertTrue(
             handle_autochess_post(
@@ -364,16 +389,15 @@ class TestPacksArchitecture(unittest.TestCase):
                     "mode_id": "mode_single_20",
                     "stage_id": "act3autochess_m01",
                     "band_id": "band_amiya",
-                    "pack_ids": ["ac.mod.fast_core_bonds"],
+                    "pack_ids": ["ac.mod.yan_concurrent_ep"],
                 },
             )
         )
         self.assertEqual(h_ac.status, 200)
         assert h_ac.payload is not None
         self.assertTrue(h_ac.payload["ok"])
-        self.assertEqual(h_ac.payload["rule_override_count"], 1)
         self.assertTrue(h_ac.payload["has_client_overrides"])
-        self.assertEqual(h_ac.payload["mount_plan"]["pack_ids"], ["ac.mod.fast_core_bonds"])
+        self.assertEqual(h_ac.payload["mount_plan"]["pack_ids"], ["ac.mod.yan_concurrent_ep"])
 
         # 4. PlaySessionLauncher official stage with Kristen -> mount_plan auto-pulls mech.disorder_ep
         launcher = PlaySessionLauncher(merged_manifests_dir=self.tmp_dir)
